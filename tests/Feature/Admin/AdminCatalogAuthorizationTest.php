@@ -98,7 +98,7 @@ class AdminCatalogAuthorizationTest extends TestCase
         ], $securityStack);
     }
 
-    public function test_catalog_policies_allow_every_ability_only_for_verified_admins(): void
+    public function test_catalog_policies_allow_write_abilities_only_for_permitted_verified_staff(): void
     {
         if (! class_exists(ServiceCategoryPolicy::class) || ! class_exists(ServicePolicy::class)) {
             $this->fail('The catalog policies have not been implemented.');
@@ -108,19 +108,26 @@ class AdminCatalogAuthorizationTest extends TestCase
         $servicePolicy = new ServicePolicy;
         $category = ServiceCategory::query()->create($this->categoryAttributes('body-care'));
         $service = Service::query()->create($this->serviceAttributes($category, 'body-treatment'));
-        $verifiedAdmin = User::factory()->admin()->create();
+        $permittedStaff = User::factory()->bookingStaff()->create();
+        $owner = User::factory()->owner()->create();
+        $readOnlyAdmin = User::factory()->admin()->create();
         $deniedUsers = [
             User::factory()->admin()->unverified()->create(),
             User::factory()->create(),
         ];
 
         foreach ($deniedUsers as $user) {
-            $this->assertCategoryAbilities($categoryPolicy, $user, $category, false);
-            $this->assertServiceAbilities($servicePolicy, $user, $service, false);
+            $this->assertCategoryAbilities($categoryPolicy, $user, $category, false, false);
+            $this->assertServiceAbilities($servicePolicy, $user, $service, false, false);
         }
 
-        $this->assertCategoryAbilities($categoryPolicy, $verifiedAdmin, $category, true);
-        $this->assertServiceAbilities($servicePolicy, $verifiedAdmin, $service, true);
+        $this->assertCategoryAbilities($categoryPolicy, $readOnlyAdmin, $category, true, false);
+        $this->assertServiceAbilities($servicePolicy, $readOnlyAdmin, $service, true, false);
+
+        foreach ([$permittedStaff, $owner] as $writer) {
+            $this->assertCategoryAbilities($categoryPolicy, $writer, $category, true, true);
+            $this->assertServiceAbilities($servicePolicy, $writer, $service, true, true);
+        }
     }
 
     public function test_catalog_write_limiter_uses_admin_and_ip_then_ip_only_without_replacing_existing_limiters(): void
@@ -148,32 +155,34 @@ class AdminCatalogAuthorizationTest extends TestCase
         ServiceCategoryPolicy $policy,
         User $user,
         ServiceCategory $category,
-        bool $expected,
+        bool $canRead,
+        bool $canWrite,
     ): void {
-        $this->assertSame($expected, $policy->viewAny($user));
-        $this->assertSame($expected, $policy->view($user, $category));
-        $this->assertSame($expected, $policy->create($user));
-        $this->assertSame($expected, $policy->update($user, $category));
-        $this->assertSame($expected, $policy->publish($user, $category));
-        $this->assertSame($expected, $policy->archive($user, $category));
-        $this->assertSame($expected, $policy->restore($user, $category));
-        $this->assertSame($expected, $policy->delete($user, $category));
+        $this->assertSame($canRead, $policy->viewAny($user));
+        $this->assertSame($canRead, $policy->view($user, $category));
+        $this->assertSame($canWrite, $policy->create($user));
+        $this->assertSame($canWrite, $policy->update($user, $category));
+        $this->assertSame($canWrite, $policy->publish($user, $category));
+        $this->assertSame($canWrite, $policy->archive($user, $category));
+        $this->assertSame($canWrite, $policy->restore($user, $category));
+        $this->assertSame($canWrite, $policy->delete($user, $category));
     }
 
     private function assertServiceAbilities(
         ServicePolicy $policy,
         User $user,
         Service $service,
-        bool $expected,
+        bool $canRead,
+        bool $canWrite,
     ): void {
-        $this->assertSame($expected, $policy->viewAny($user));
-        $this->assertSame($expected, $policy->view($user, $service));
-        $this->assertSame($expected, $policy->create($user));
-        $this->assertSame($expected, $policy->update($user, $service));
-        $this->assertSame($expected, $policy->publish($user, $service));
-        $this->assertSame($expected, $policy->archive($user, $service));
-        $this->assertSame($expected, $policy->restore($user, $service));
-        $this->assertSame($expected, $policy->delete($user, $service));
+        $this->assertSame($canRead, $policy->viewAny($user));
+        $this->assertSame($canRead, $policy->view($user, $service));
+        $this->assertSame($canWrite, $policy->create($user));
+        $this->assertSame($canWrite, $policy->update($user, $service));
+        $this->assertSame($canWrite, $policy->publish($user, $service));
+        $this->assertSame($canWrite, $policy->archive($user, $service));
+        $this->assertSame($canWrite, $policy->restore($user, $service));
+        $this->assertSame($canWrite, $policy->delete($user, $service));
     }
 
     /** @return array<string, mixed> */

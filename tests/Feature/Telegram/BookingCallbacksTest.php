@@ -99,7 +99,7 @@ class BookingCallbacksTest extends TestCase
     {
         config(['booking.scheduling_enabled' => true]);
         [$booking, $room] = (new RoomAllocationTest('fixture'))->fixture();
-        $booking->forceFill(['starts_at' => '2026-11-20 03:30:00'])->save();
+        $booking->forceFill(['appointment_date' => '2026-11-20', 'appointment_time' => '10:30', 'starts_at' => '2026-11-20 03:30:00'])->save();
         $this->staff();
 
         [$approve] = $this->render($booking);
@@ -576,7 +576,7 @@ class BookingCallbacksTest extends TestCase
         // the staff chat holds two copies of one booking. Delivery is at least once; the buttons keep that safe.
         config(['booking.scheduling_enabled' => true]);
         [$booking] = (new RoomAllocationTest('fixture'))->fixture();
-        $booking->forceFill(['starts_at' => '2026-11-20 03:30:00'])->save();
+        $booking->forceFill(['appointment_date' => '2026-11-20', 'appointment_time' => '10:30', 'starts_at' => '2026-11-20 03:30:00'])->save();
         $this->staff();
 
         // The first copy reached the chat, but nothing recorded it. The row stays "sending", which the admin

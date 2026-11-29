@@ -23,7 +23,7 @@ class AdminCatalogLifecycleTest extends TestCase
     // Production break caught: first publish must atomically make a complete package and its active child public.
     public function test_complete_draft_can_be_first_published_with_its_active_children(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
         $category = $this->publishedCategory();
         $service = $this->draftPackage($category);
         $variant = ServiceVariant::query()->create([
@@ -50,7 +50,7 @@ class AdminCatalogLifecycleTest extends TestCase
     // Production break caught: publish and restore are different intents and publication completeness is fail-closed.
     public function test_publish_rejects_incomplete_or_wrong_state_and_restore_rejects_a_draft(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
         $category = $this->publishedCategory();
         $incomplete = $this->draftPackage($category, ['image_path' => null]);
 
@@ -71,7 +71,7 @@ class AdminCatalogLifecycleTest extends TestCase
     // Production break caught: archive must change only parent visibility and restore must preserve publication identity.
     public function test_archive_and_restore_preserve_timestamps_and_child_state(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
         $category = $this->publishedCategory();
         $publishedAt = now()->subDay()->startOfSecond();
         $service = $this->draftPackage($category, [
@@ -111,7 +111,7 @@ class AdminCatalogLifecycleTest extends TestCase
     public function test_only_unpublished_unreferenced_drafts_can_be_deleted(): void
     {
         Storage::fake('public');
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
         $category = $this->publishedCategory();
         $managed = 'catalog/packages/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222.jpg';
         Storage::disk('public')->put($managed, 'cover');
@@ -255,7 +255,7 @@ class AdminCatalogLifecycleTest extends TestCase
     // Production break caught: a package cannot publish or restore beneath a draft or archived category.
     public function test_publish_and_restore_require_an_active_published_category(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
 
         foreach ([
             ['category' => ['published_at' => null, 'is_active' => false], 'package' => ['published_at' => null]],
@@ -293,7 +293,7 @@ class AdminCatalogLifecycleTest extends TestCase
     // Production break caught: publishing must reject a variant duration every booking would refuse.
     public function test_publish_rejects_a_variant_longer_than_the_booking_limit(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
         $service = $this->draftPackage($this->publishedCategory());
         ServiceVariant::query()->create([
             'service_id' => $service->id,
@@ -318,7 +318,7 @@ class AdminCatalogLifecycleTest extends TestCase
     // Production break caught: publishing must reject a choice code longer than every booking accepts.
     public function test_publish_rejects_a_choice_code_longer_than_the_booking_limit(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
         $service = $this->draftPackage($this->publishedCategory());
         ServiceVariant::query()->create([
             'service_id' => $service->id,
@@ -343,7 +343,7 @@ class AdminCatalogLifecycleTest extends TestCase
     // Production break caught: a same-mode variant plus extension that outlasts the service day must not publish.
     public function test_publish_rejects_a_same_mode_variant_and_extension_over_the_service_day(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
         $service = $this->draftPackage($this->publishedCategory());
         ServiceVariant::query()->create([
             'service_id' => $service->id,
@@ -378,7 +378,7 @@ class AdminCatalogLifecycleTest extends TestCase
     // Guard: a same-mode variant plus extension that fits the service day exactly must publish.
     public function test_publish_accepts_a_same_mode_total_exactly_at_the_service_day(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
         $service = $this->draftPackage($this->publishedCategory());
         $variant = ServiceVariant::query()->create([
             'service_id' => $service->id,
@@ -413,7 +413,7 @@ class AdminCatalogLifecycleTest extends TestCase
     // Guard: the total check only pairs an extension with a variant of the same mode.
     public function test_publish_ignores_the_total_check_for_an_extension_in_a_different_mode(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
         $service = $this->draftPackage($this->publishedCategory());
         ServiceVariant::query()->create([
             'service_id' => $service->id,
@@ -446,7 +446,7 @@ class AdminCatalogLifecycleTest extends TestCase
     // Production break caught: restoring must revalidate durations before reactivating a published package.
     public function test_restore_rejects_a_variant_longer_than_the_booking_limit(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
         $service = $this->draftPackage($this->publishedCategory(), [
             'published_at' => now(),
             'is_active' => false,
@@ -475,7 +475,7 @@ class AdminCatalogLifecycleTest extends TestCase
     // so booking limits must not block restore on a choice customers can never pick.
     public function test_restore_ignores_booking_limits_on_an_inactive_legacy_choice(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
         $service = $this->draftPackage($this->publishedCategory(), [
             'published_at' => now(),
             'is_active' => false,

@@ -85,9 +85,18 @@ export function todayIso(date = new Date()): string {
 // The furthest a booking may be made ahead; mirrors BookingSelectionLimits::ADVANCE_DAYS.
 const maxAdvanceDays = 365;
 
-export function latestBookingDate(today = todayIso()): string {
+export function latestBookingDate(
+  today = todayIso(),
+  advanceDays: number = maxAdvanceDays,
+): string {
+  const days =
+    Number.isInteger(advanceDays) &&
+    advanceDays >= 1 &&
+    advanceDays <= maxAdvanceDays
+      ? advanceDays
+      : maxAdvanceDays;
   const date = new Date(`${today}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + maxAdvanceDays);
+  date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
 }
 
@@ -114,6 +123,7 @@ export function validateBooking(
   packages: readonly PackageData[],
   today = todayIso(),
   currentTime = jakartaTimeIso(),
+  advanceDays: number = maxAdvanceDays,
 ): BookingErrors {
   const errors: BookingErrors = {};
   if (!form.name.trim()) errors.name = "b.err.name";
@@ -152,7 +162,7 @@ export function validateBooking(
 
   if (!isCalendarDate(form.date) || form.date < today)
     errors.date = "b.err.date";
-  else if (form.date > latestBookingDate(today))
+  else if (form.date > latestBookingDate(today, advanceDays))
     errors.date = "b.err.dateTooFar";
   if (!timeSlots.includes(form.time)) errors.time = "b.err.time";
   if (form.date === today && form.time <= currentTime)

@@ -190,7 +190,7 @@ const data = {
 };
 const ok = (value: unknown = data) =>
   ({ ok: true, status: 200, json: async () => value }) as Response;
-function mountPage(enabled?: unknown) {
+function mountPage(enabled?: unknown, extra: Record<string, unknown> = {}) {
   return mount(Booking, {
     props: {
       packages,
@@ -199,6 +199,7 @@ function mountPage(enabled?: unknown) {
       ...(enabled === undefined
         ? {}
         : { availabilityEnabled: enabled as boolean }),
+      ...extra,
     },
   });
 }
@@ -591,6 +592,19 @@ describe("booking page availability integration", () => {
       expect(
         wrapper.get("[data-booking-confirm]").attributes("disabled"),
       ).toBeUndefined();
+      wrapper.unmount();
+    });
+
+    it("caps calendar dates to the configured bookingHorizonDays", async () => {
+      vi.mocked(fetch).mockResolvedValue(ok(labelled(true)));
+      const wrapper = mountPage(true, { bookingHorizonDays: 3 });
+      await flushPromises();
+      expect(
+        wrapper.get('[data-date="2099-09-04"]').attributes("disabled"),
+      ).toBeUndefined();
+      expect(
+        wrapper.get('[data-date="2099-09-05"]').attributes("disabled"),
+      ).toBeDefined();
       wrapper.unmount();
     });
   });

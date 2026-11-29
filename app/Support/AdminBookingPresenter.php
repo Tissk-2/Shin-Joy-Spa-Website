@@ -57,10 +57,10 @@ final class AdminBookingPresenter
         return [
             ...$this->summary($booking),
             'roomSchedulingEnabled' => (bool) config('booking.scheduling_enabled'),
-            // From when staff may mark a confirmed visit done (its start) or record a no-show (its end);
+            // From when staff may mark a confirmed visit done (its start) or record a no-show (15 minutes after start);
             // CompleteBooking and RecordNoShow refuse earlier attempts.
             'completeFrom' => $booking->status === BookingStatus::Confirmed ? (new BookingSchedule)->startsAt($booking)->toISOString() : null,
-            'noShowFrom' => $booking->status === BookingStatus::Confirmed ? (new BookingSchedule)->treatmentEndsAt($booking)->toISOString() : null,
+            'noShowFrom' => $booking->status === BookingStatus::Confirmed ? (new BookingSchedule)->noShowFrom($booking)->toISOString() : null,
             'assignedRoom' => $reservation === null ? null : [
                 'name' => $reservation->room->name, 'code' => $reservation->room->code,
                 'type' => $reservation->room->type, 'capacity' => $reservation->room->capacity,

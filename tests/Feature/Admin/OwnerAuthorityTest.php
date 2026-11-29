@@ -281,4 +281,20 @@ class OwnerAuthorityTest extends TestCase
         $this->expectException(QueryException::class);
         User::whereKey($user->id)->update(['role' => 'superuser']);
     }
+
+    public function test_sole_verified_admin_is_protected_when_other_admin_is_unverified_and_no_verified_owner_exists(): void
+    {
+        $verifiedAdmin = User::factory()->admin()->create();
+        User::factory()->admin()->unverified()->create();
+
+        $this->artisan('admin:revoke', ['email' => $verifiedAdmin->email, '--yes' => true])->assertFailed();
+        $this->actingAs($verifiedAdmin)->delete('/settings/profile', ['password' => 'password'])
+            ->assertSessionHasErrors('password');
+        $this->actingAs($verifiedAdmin)->patch('/settings/profile', [
+            'name' => $verifiedAdmin->name,
+            'email' => 'changed-admin@example.com',
+            'current_password' => 'password',
+        ])->assertSessionHasErrors('email');
+        $this->assertNotNull($verifiedAdmin->fresh());
+    }
 }

@@ -35,8 +35,13 @@ final class StaffAuthority
     public static function protectEmailChange(User $user): void
     {
         (new StaffAccessLock)->assertHeld();
-        if ($user->isOwner() && $user->hasVerifiedEmail() && self::verifiedOwners(self::currentStaff()) <= 1) {
+        $staff = self::currentStaff();
+        if ($user->isOwner() && $user->hasVerifiedEmail() && self::verifiedOwners($staff) <= 1) {
             throw ValidationException::withMessages(['email' => __('auth.final_owner_email')]);
+        }
+        if ($user->role === UserRole::Admin && $user->hasVerifiedEmail() && self::verifiedOwners($staff) === 0
+            && self::verifiedAdmins($staff) <= 1) {
+            throw ValidationException::withMessages(['email' => __('auth.final_admin_email')]);
         }
     }
 
@@ -49,7 +54,8 @@ final class StaffAuthority
     private static function assertFinalAdmin(User $user, Collection $staff): void
     {
         if ($user->role === UserRole::Admin && self::verifiedOwners($staff) === 0
-            && $staff->filter(fn (User $member) => $member->role === UserRole::Admin)->count() <= 1) {
+            && ($staff->filter(fn (User $member) => $member->role === UserRole::Admin)->count() <= 1
+                || ($user->hasVerifiedEmail() && self::verifiedAdmins($staff) <= 1))) {
             throw new FinalAdministratorException;
         }
     }
@@ -66,5 +72,10 @@ final class StaffAuthority
     private static function verifiedOwners(Collection $staff): int
     {
         return $staff->filter(fn (User $member) => $member->isOwner() && $member->hasVerifiedEmail())->count();
+    }
+
+    private static function verifiedAdmins(Collection $staff): int
+    {
+        return $staff->filter(fn (User $member) => $member->role === UserRole::Admin && $member->hasVerifiedEmail())->count();
     }
 }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\CreateBooking;
 use App\Http\Requests\StoreBookingRequest;
 use App\Models\Booking;
+use App\Models\BookingSettings;
 use App\Queries\PublicCatalogQuery;
 use App\Support\BookingDraft;
 use App\Support\BookingPresenter;
@@ -12,6 +13,7 @@ use App\Support\BookingSelectionResolver;
 use App\Support\ServiceCatalogPresenter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Inertia\Response;
 
@@ -37,6 +39,15 @@ class BookingController extends Controller
         $services = $catalog->categories()->flatMap->services;
         $draft = BookingDraft::pull($request);
 
+        $availabilityEnabled = config('booking.scheduling_enabled') === true;
+        $bookingHorizonDays = null;
+        if ($availabilityEnabled && Schema::hasTable('booking_settings')) {
+            $configured = BookingSettings::query()->whereKey(1)->value('booking_horizon_days');
+            if (is_numeric($configured) && (int) $configured >= 1 && (int) $configured <= 365) {
+                $bookingHorizonDays = (int) $configured;
+            }
+        }
+
         return inertia('Booking', [
             'packages' => $services->map($presenter->package(...))->values(),
             // A draft kept from an expired session holds the choice made on the form itself.
@@ -46,7 +57,8 @@ class BookingController extends Controller
             ),
             'draft' => $draft['details'] ?? null,
             'submissionKey' => (string) Str::uuid(),
-            'availabilityEnabled' => config('booking.scheduling_enabled') === true,
+            'availabilityEnabled' => $availabilityEnabled,
+            'bookingHorizonDays' => $bookingHorizonDays,
         ]);
     }
 

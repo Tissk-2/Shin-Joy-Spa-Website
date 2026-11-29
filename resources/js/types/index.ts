@@ -43,6 +43,7 @@ export interface AdminCatalogPackageData {
   readonly nameEn: string;
   readonly image: string | null;
   readonly isVip: boolean;
+  readonly pricingVerified?: boolean;
   readonly status: CatalogStatus;
   readonly variantCount: number;
   readonly extensionCount: number;

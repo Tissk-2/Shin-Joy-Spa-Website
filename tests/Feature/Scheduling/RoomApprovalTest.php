@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Support\AdminBookingPresenter;
 use App\Support\Scheduling\RoomAllocator;
 use App\Support\Scheduling\ScheduleLock;
+use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -21,6 +22,12 @@ use Tests\TestCase;
 class RoomApprovalTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo(CarbonImmutable::parse('2026-10-24 09:00:00', 'Asia/Jakarta'));
+    }
 
     private function transition(User $actor, Booking $booking, bool $confirmed = false, BookingStatus $next = BookingStatus::Confirmed)
     {
@@ -124,17 +131,18 @@ class RoomApprovalTest extends TestCase
 
     public function test_cancellation_respects_start_and_feature_toggle_and_completion_retains_cleaning(): void
     {
-        foreach ([-1, 0, 1] as $offset) {
+        foreach ([['starts_at', -1, true], ['starts_at', 0, true], ['starts_at', 1, true], ['ends_at', -1, true], ['ends_at', 0, false]] as [$boundary, $offset, $shouldRelease]) {
+            $this->travelTo(CarbonImmutable::parse('2026-10-24 09:00:00', 'Asia/Jakarta'));
             config(['booking.scheduling_enabled' => true]);
             [$booking] = (new RoomAllocationTest('fixture'))->fixture();
             $actor = User::factory()->bookingStaff()->create();
             $this->transition($actor, $booking, true);
             $reservation = RoomReservation::where('booking_id', $booking->id)->firstOrFail();
-            $this->travelTo($reservation->starts_at->addSeconds($offset));
+            $this->travelTo($reservation->{$boundary}->addSeconds($offset));
             config(['booking.scheduling_enabled' => false]);
             (new TransitionBookingStatus)($actor, $booking, BookingStatus::Confirmed, BookingStatus::Cancelled, str_repeat('x', 500), null, null);
-            $this->assertSame($offset < 0, $reservation->fresh()->released_at !== null);
-            if ($offset < 0) {
+            $this->assertSame($shouldRelease, $reservation->fresh()->released_at !== null);
+            if ($shouldRelease) {
                 $this->assertSame('booking_cancelled', $reservation->fresh()->release_reason);
             }
             $this->travelBack();
@@ -186,11 +194,10 @@ class RoomApprovalTest extends TestCase
         $actor = User::factory()->bookingStaff()->create();
         $this->transition($actor, $booking, true);
         $hold = RoomReservation::firstOrFail();
-        $end = $hold->ends_at;
         $this->travelTo($hold->starts_at);
         $this->transition($actor, $booking->fresh(), false, BookingStatus::Completed);
         $this->assertNull($hold->fresh()->released_at);
-        $this->assertTrue($end->equalTo($hold->fresh()->ends_at));
+        $this->assertTrue($hold->starts_at->addMinutes((int) $hold->cleaning_minutes)->equalTo($hold->fresh()->ends_at));
         $legacy = Booking::factory()->create(['status' => 'confirmed', 'appointment_date' => '2026-10-24']);
         $this->transition($actor, $legacy, false, BookingStatus::Completed);
         $pending = Booking::factory()->create();

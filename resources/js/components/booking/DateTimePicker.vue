@@ -27,6 +27,8 @@ const props = withDefaults(
     timeStates?: Readonly<Record<string, TimeState>>;
     // Bookable dates in the visible month that have zero free rooms left.
     fullDates?: readonly string[];
+    // Furthest number of days ahead a booking can be placed (defaults to 365).
+    maxAdvanceDays?: number;
   }>(),
   { tone: "site", timeStates: () => ({}), fullDates: () => [] },
 );
@@ -53,7 +55,7 @@ const addMonths = (iso: string, months: number) => {
 const weekday = (iso: string) => (new Date(toMs(iso)).getUTCDay() + 6) % 7; // Monday = 0
 
 const today = todayIso();
-const latest = latestBookingDate(today);
+const latest = computed(() => latestBookingDate(today, props.maxAdvanceDays));
 // A date already in the past (an old draft) still shows with its times; the form's
 // own validation reports it. Only new picks are kept between today and the latest date.
 const chosen = computed(() => (isDate(props.date) ? props.date : ""));
@@ -138,7 +140,7 @@ const days = computed(() => {
       iso,
       number: Number(iso.slice(8)),
       inMonth: iso.slice(0, 7) === viewMonth,
-      unavailable: iso < today || iso > latest,
+      unavailable: iso < today || iso > latest.value,
       label: formatter.format(new Date(ms)),
     };
   });
@@ -156,11 +158,11 @@ const tabbable = computed(
       ?.iso ?? days.value.find((day) => day.inMonth && !day.unavailable)?.iso,
 );
 const canGoBack = computed(() => view.value > monthOf(today));
-const canGoForward = computed(() => view.value < monthOf(latest));
+const canGoForward = computed(() => view.value < monthOf(latest.value));
 
 const grid = ref<HTMLTableElement>();
 function choose(iso: string): void {
-  if (iso < today || iso > latest) return;
+  if (iso < today || iso > latest.value) return;
   focusDate.value = iso;
   view.value = monthOf(iso);
   emit("update:date", iso);
@@ -184,7 +186,8 @@ async function onKey(event: KeyboardEvent): Promise<void> {
   if (!move) return;
   event.preventDefault();
   const target = move();
-  const next = target < today ? today : target > latest ? latest : target;
+  const next =
+    target < today ? today : target > latest.value ? latest.value : target;
   focusDate.value = next;
   view.value = monthOf(next);
   await nextTick();

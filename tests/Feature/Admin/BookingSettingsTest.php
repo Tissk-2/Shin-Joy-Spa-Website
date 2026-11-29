@@ -319,4 +319,18 @@ class BookingSettingsTest extends TestCase
             $this->expectCorrupt($owner);
         }
     }
+
+    public function test_minimum_lead_minutes_cannot_equal_or_exceed_booking_horizon_days(): void
+    {
+        $owner = User::factory()->owner()->create();
+        $this->actingAs($owner)->patchJson('/admin/settings/booking', self::input([
+            'booking_horizon_days' => 1,
+            'minimum_lead_minutes' => 1440,
+        ]))->assertUnprocessable()->assertJsonValidationErrors('minimum_lead_minutes');
+
+        $this->actingAs($owner)->patchJson('/admin/settings/booking', self::input([
+            'booking_horizon_days' => 1,
+            'minimum_lead_minutes' => 1439,
+        ]))->assertRedirect();
+    }
 }

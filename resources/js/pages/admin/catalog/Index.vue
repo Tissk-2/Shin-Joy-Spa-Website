@@ -94,6 +94,13 @@ function otherName(record: AdminCatalogPackageData): string {
                 </p>
               </div>
               <div class="catalog-record-meta">
+                <span
+                  v-if="packageItem.pricingVerified === false"
+                  class="catalog-status catalog-status--unverified"
+                  data-catalog-pricing-unverified
+                >
+                  {{ tr("ad.catalog.pricingUnverified") }}
+                </span>
                 <CatalogStatusBadge :status="packageItem.status" />
                 <div
                   class="catalog-actions"

@@ -24,6 +24,9 @@ final class BookingSettingsInput
             }
             $result[$field] = (int) $input[$field];
         }
+        if ($result['minimum_lead_minutes'] >= $result['booking_horizon_days'] * 1440) {
+            $this->fail('minimum_lead_minutes', 'lead_exceeds_horizon');
+        }
         $this->provider($result['minimum_checkout_minutes']);
         $result['review_intervals'] = $this->intervals($input['review_intervals'] ?? null);
 

@@ -183,6 +183,41 @@ class AdminCatalogPricingTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->where('package.can.attestPricing', false));
     }
 
+    public function test_unverified_package_allows_single_guest_booking_even_when_scheduling_is_enabled(): void
+    {
+        config(['booking.scheduling_enabled' => true]);
+        $category = $this->category(['is_active' => true, 'published_at' => now()]);
+        $service = $this->service($category, ['is_active' => true, 'published_at' => now()]);
+        $this->variant($service, 'priced-regular-60', 60)->forceFill([
+            'is_active' => true,
+            'published_at' => now(),
+        ])->save();
+
+        $resolver = app(\App\Support\BookingQuoteResolver::class);
+        $base = [
+            'name' => 'Sari',
+            'phone' => '+6281211112222',
+            'service' => $service->slug,
+            'mode' => 'regular',
+            'duration' => 60,
+            'extension' => null,
+            'appointment_date' => '2099-09-06',
+            'appointment_time' => '10:00',
+            'guests' => 1,
+            'notes' => null,
+        ];
+
+        $quote = $resolver->resolveForContact($base, 'sari@example.test');
+        $this->assertSame(180000, $quote->bookingAttributes()['total_price_idr']);
+
+        try {
+            $resolver->resolveForContact([...$base, 'guests' => 2], 'sari@example.test');
+            $this->fail('Expected multi-guest quote on unverified package to be refused.');
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            $this->assertSame([__('validation.booking.single_guest_until_verified')], $exception->errors()['guests']);
+        }
+    }
+
     /** @param array<string, mixed> $authorityChanges */
     private function assertStaleOwnerCannotAttest(array $authorityChanges): void
     {

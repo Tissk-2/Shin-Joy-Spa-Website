@@ -97,7 +97,7 @@ export const staffGuide: Record<Locale, GuideCopy> = {
           "Semua pembayaran dilakukan langsung di spa setelah perawatan (tunai, kartu, atau QRIS). Situs web tidak mencatat pembayaran.",
         steps: [
           "Tombol Selesai baru bisa diklik mulai jam janji temu dimulai. Sebelum jamnya tiba, tombol memang terkunci dengan keterangan waktu tunggu.",
-          "Tombol Tidak hadir baru bisa diklik setelah durasi perawatan dijadwalkan selesai.",
+          "Tombol Tidak hadir baru bisa diklik 15 menit setelah jam janji temu dimulai, dan langsung melepaskan ruangan untuk tamu lain.",
           "Menandai Tidak hadir akan mengirim email pemberitahuan ke pelanggan bila email status sedang aktif.",
         ],
         links: [{ href: "/admin/schedule", label: "Lihat jadwal hari ini" }],
@@ -203,7 +203,7 @@ export const staffGuide: Record<Locale, GuideCopy> = {
           "Every booking is paid at the spa after treatment (cash, card, or QRIS). The website does not record payments.",
         steps: [
           "Mark completed unlocks once the appointment start time arrives. Until then the button stays disabled with a wait note.",
-          "Mark no-show unlocks after the scheduled end of the treatment.",
+          "Mark no-show unlocks 15 minutes after the appointment start time and frees the room for other guests right away.",
           "Marking No-show sends a notice email to the guest when customer status emails are on.",
         ],
         links: [{ href: "/admin/schedule", label: "Open today's schedule" }],

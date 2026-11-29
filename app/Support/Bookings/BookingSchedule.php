@@ -10,6 +10,8 @@ use Throwable;
 
 final class BookingSchedule
 {
+    public const NO_SHOW_GRACE_MINUTES = 15;
+
     public function startsAt(Booking $booking): CarbonImmutable
     {
         $date = $booking->getRawOriginal('appointment_date');
@@ -38,5 +40,10 @@ final class BookingSchedule
     public function treatmentEndsAt(Booking $booking): CarbonImmutable
     {
         return $this->startsAt($booking)->addMinutes((int) $booking->total_duration_minutes);
+    }
+
+    public function noShowFrom(Booking $booking): CarbonImmutable
+    {
+        return $this->startsAt($booking)->addMinutes(self::NO_SHOW_GRACE_MINUTES);
     }
 }

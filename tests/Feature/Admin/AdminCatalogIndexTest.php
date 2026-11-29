@@ -71,7 +71,7 @@ class AdminCatalogIndexTest extends TestCase
         );
         $this->assertSame([
             'version', 'slug', 'categorySlug', 'nameId', 'nameEn', 'image', 'isVip',
-            'status', 'variantCount', 'extensionCount', 'displayOrder', 'can',
+            'pricingVerified', 'status', 'variantCount', 'extensionCount', 'displayOrder', 'can',
         ], array_keys($packages[0]));
         $this->assertSame(
             ['update', 'publish', 'archive', 'restore', 'delete'],
@@ -121,7 +121,7 @@ class AdminCatalogIndexTest extends TestCase
             ->forceFill(['is_active' => false])->save();
 
         $packages = collect(
-            $this->actingAs(User::factory()->admin()->create())
+            $this->actingAs(User::factory()->bookingStaff()->create())
                 ->get('/admin/catalog')->inertiaProps('packages'),
         )->keyBy('slug');
 

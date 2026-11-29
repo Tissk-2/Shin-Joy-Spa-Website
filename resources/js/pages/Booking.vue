@@ -71,6 +71,7 @@ const props = defineProps<{
   selection: ServiceSelection;
   submissionKey: string;
   availabilityEnabled?: boolean;
+  bookingHorizonDays?: number | null;
   // What was typed before the session ended, kept on the server for after sign-in.
   draft?: {
     date: string | null;
@@ -554,6 +555,9 @@ function submit(): void {
       notes: bookingForm.notes,
     },
     props.packages,
+    undefined,
+    undefined,
+    props.bookingHorizonDays ?? undefined,
   );
   if (!availabilityAllowsTime.value && !nextErrors.time) {
     nextErrors.time = tr("b.err.time");
@@ -916,6 +920,7 @@ function confirm(): void {
                       )
                     "
                     :empty-text="timesEmptyText"
+                    :max-advance-days="props.bookingHorizonDays ?? undefined"
                     @update:month="visibleMonth = $event"
                   />
                   <div class="field">

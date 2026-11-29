@@ -88,7 +88,9 @@ final class AdminRoomIndexQuery
             ->where('starts_at', '<=', $now->endOfSecond()->format('Y-m-d H:i:s.u'))
             ->where('ends_at', '>=', $now->startOfSecond()->format('Y-m-d H:i:s'))
             ->orderBy('starts_at')->orderBy('id')->get()
-            ->filter(fn (RoomReservation $held) => $interval->instant($held, 'starts_at') <= $now && $interval->instant($held, 'ends_at') > $now)
+            ->filter(fn (RoomReservation $held) => $interval->instant($held, 'starts_at') <= $now
+                && $interval->instant($held, 'ends_at') > $now
+                && ! ($held->booking->status === BookingStatus::Completed && (int) $held->cleaning_minutes <= 0))
             ->keyBy('room_id')
             ->map(fn (RoomReservation $held): array => [
                 // A booking marked completed means the guest has left, so the room is being cleaned.

@@ -4,6 +4,7 @@ namespace App\Actions\Telegram;
 
 use App\Models\TelegramEnrollment;
 use App\Models\TelegramStaffLink;
+use App\Models\User;
 use App\Support\Staff\StaffAccessLock;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\ValidationException;
@@ -33,6 +34,10 @@ final class ClaimStaffEnrollment
             $enrollment = TelegramEnrollment::query()->where('token_hash', hash('sha256', $token))->lockForUpdate()->first();
             $now = CarbonImmutable::now('UTC')->setMicrosecond(0);
             if (! $enrollment || $enrollment->cancelled_at !== null || $enrollment->claimed_at !== null || $enrollment->expires_at <= ($receivedAt ?? $now)) {
+                throw ValidationException::withMessages(['token' => __('admin.telegram.invalid_token')]);
+            }
+            $target = User::query()->whereKey($enrollment->user_id)->lockForUpdate()->first();
+            if (! $target || ! $target->hasVerifiedEmail() || ! $target->isAdmin() || (! $target->isOwner() && $target->can_manage_bookings !== true)) {
                 throw ValidationException::withMessages(['token' => __('admin.telegram.invalid_token')]);
             }
             // Locking read: a caller with an older MySQL snapshot must not miss a newer link.

@@ -4,6 +4,8 @@ namespace App\Console\Commands;
 
 use App\Enums\UserRole;
 use App\Exceptions\FinalAdministratorException;
+use App\Models\TelegramEnrollment;
+use App\Models\TelegramStaffLink;
 use App\Models\User;
 use App\Support\CustomerIdentity;
 use App\Support\Staff\StaffAccessLock;
@@ -11,7 +13,10 @@ use App\Support\Staff\StaffAuthority;
 use App\Support\Staff\StaffPermissionAudit;
 use App\Support\Staff\StaffSchemaException;
 use App\Support\Staff\StaffTargetException;
+use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 final class RevokeAdmin extends Command
 {
@@ -53,6 +58,7 @@ final class RevokeAdmin extends Command
 
                 StaffAuthority::protectFinalAdmin($lockedTarget);
                 StaffPermissionAudit::clearForRoleChange($lockedTarget, 'admin:revoke');
+                $this->clearTelegramAccess($lockedTarget);
 
                 $lockedTarget->forceFill(['role' => UserRole::Customer])->save();
 
@@ -77,5 +83,34 @@ final class RevokeAdmin extends Command
         $this->info('Administrator access revoked.');
 
         return self::SUCCESS;
+    }
+
+    private function clearTelegramAccess(User $lockedTarget): void
+    {
+        $now = CarbonImmutable::now('UTC')->setMicrosecond(0);
+        if (Schema::hasTable('telegram_enrollments')) {
+            TelegramEnrollment::query()
+                ->where('user_id', $lockedTarget->id)
+                ->whereNull('activated_at')
+                ->whereNull('cancelled_at')
+                ->update(['cancelled_at' => $now]);
+        }
+        if (Schema::hasTable('telegram_staff_links')) {
+            $link = TelegramStaffLink::query()->where('user_id', $lockedTarget->id)->lockForUpdate()->first();
+            if ($link !== null) {
+                if (Schema::hasTable('telegram_staff_link_changes')) {
+                    DB::table('telegram_staff_link_changes')->insert([
+                        'target_user_id' => $lockedTarget->id,
+                        'target_name' => $lockedTarget->name,
+                        'telegram_user_id' => $link->telegram_user_id,
+                        'action' => 'revoked',
+                        'actor_user_id' => null,
+                        'actor_name' => 'admin:revoke',
+                        'created_at' => $now,
+                    ]);
+                }
+                $link->delete();
+            }
+        }
     }
 }

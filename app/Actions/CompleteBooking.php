@@ -4,6 +4,7 @@ namespace App\Actions;
 
 use App\Enums\BookingStatus;
 use App\Models\Booking;
+use App\Models\RoomReservation;
 use App\Models\User;
 use App\Policies\BookingPolicy;
 use App\Support\ActionContext;
@@ -41,13 +42,24 @@ class CompleteBooking
                 throw ValidationException::withMessages(['room' => __('admin.status.room_unavailable')]);
             }
 
-            return (new BookingMutation)->run($bookingId, function (Booking $locked) use ($lockedActor, $expected, $context, $reason): Booking {
+            return (new BookingMutation)->run($bookingId, function (Booking $locked) use ($lockedActor, $expected, $context, $reason, $roomAware): Booking {
                 if ($locked->status !== $expected) {
                     throw ValidationException::withMessages(['currentStatus' => __('admin.status.stale')]);
                 }
 
-                if (CarbonImmutable::now('UTC')->lessThan((new BookingSchedule)->startsAt($locked))) {
+                $now = CarbonImmutable::now('UTC')->setMicrosecond(0);
+                if ($now->lessThan((new BookingSchedule)->startsAt($locked))) {
                     throw ValidationException::withMessages(['nextStatus' => __('admin.status.complete_too_early')]);
+                }
+
+                if ($roomAware) {
+                    $reservation = RoomReservation::query()->where('booking_id', $locked->getKey())->lockForUpdate()->first();
+                    if ($reservation && $reservation->released_at === null && $now->lessThan($reservation->treatment_ends_at)) {
+                        $reservation->update([
+                            'treatment_ends_at' => $now,
+                            'ends_at' => $now->addMinutes((int) $reservation->cleaning_minutes),
+                        ]);
+                    }
                 }
 
                 return (new BookingStateWriter)->transitionLocked(

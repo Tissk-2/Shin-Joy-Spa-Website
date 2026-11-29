@@ -19,6 +19,7 @@ return [
         'time' => 'Use HH:mm, from 00:00 through 23:59. Only an end may be 24:00.',
         'end' => 'The end must follow the start on the same day. Split overnight hours across two days.',
         'overlap' => 'Review intervals on the same weekday cannot overlap. Adjacent intervals are allowed.',
+        'lead_exceeds_horizon' => 'Minimum lead time must be shorter than the booking horizon.',
         'provider' => 'The checkout window needs a valid configured payment provider minimum and must be at least that many minutes.',
     ],
     'blocks' => [
@@ -68,7 +69,8 @@ return [
         'invalid' => 'The requested booking status transition is not allowed.',
         'unsupported_field' => 'The request contains an unsupported field.',
         'online_payments_disabled' => 'Online payment is not available yet; this request cannot be approved for online payment.',
-        'no_show_too_early' => "A no-show can only be recorded after the treatment's scheduled end.",
+        'expired' => 'This request has passed its appointment start time and can no longer be approved.',
+        'no_show_too_early' => 'A no-show can only be recorded 15 minutes after the appointment start time.',
         'complete_too_early' => 'A booking can only be completed once its appointment has started.',
         'updated' => 'Booking status updated successfully.',
     ],

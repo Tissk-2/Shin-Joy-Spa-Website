@@ -285,6 +285,40 @@ class StaffLinkTest extends TestCase
         ]);
     }
 
+    public function test_revoking_admin_clears_telegram_link_cancels_enrollments_and_blocks_claims(): void
+    {
+        $owner = User::factory()->owner()->create();
+        $linkedStaff = User::factory()->bookingStaff()->create();
+        $this->link($owner, $linkedStaff, '888111');
+
+        $pendingStaff = User::factory()->bookingStaff()->create();
+        $openToken = (new IssueStaffEnrollment)($owner, $pendingStaff->id);
+
+        $this->artisan('admin:revoke', ['email' => $linkedStaff->email, '--yes' => true])->assertSuccessful();
+
+        $this->assertDatabaseMissing('telegram_staff_links', ['user_id' => $linkedStaff->id]);
+        $this->assertDatabaseHas('telegram_staff_link_changes', [
+            'action' => 'revoked',
+            'actor_user_id' => null,
+            'actor_name' => 'admin:revoke',
+            'target_user_id' => $linkedStaff->id,
+            'telegram_user_id' => '888111',
+        ]);
+
+        // Telegram ID is now free for another staff member.
+        $this->assertSame('888111', $this->link($owner, User::factory()->bookingStaff()->create(), '888111')->telegram_user_id);
+
+        // Open enrollment for a revoked staff member is cancelled and cannot be claimed.
+        $this->artisan('admin:revoke', ['email' => $pendingStaff->email, '--yes' => true])->assertSuccessful();
+        $this->assertRefused(fn () => (new ClaimStaffEnrollment)($openToken, '888222'), 'token', 'admin.telegram.invalid_token');
+
+        // Even an uncancelled enrollment cannot be claimed once permission is removed.
+        $demotedStaff = User::factory()->bookingStaff()->create();
+        $demotedToken = (new IssueStaffEnrollment)($owner, $demotedStaff->id);
+        (new SetBookingPermission)($owner, $demotedStaff->id, false);
+        $this->assertRefused(fn () => (new ClaimStaffEnrollment)($demotedToken, '888333'), 'token', 'admin.telegram.invalid_token');
+    }
+
     private function link(User $owner, User $staff, string $telegramId): TelegramStaffLink
     {
         $token = (new IssueStaffEnrollment)($owner, $staff->id);

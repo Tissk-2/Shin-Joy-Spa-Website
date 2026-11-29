@@ -96,6 +96,7 @@ final class AdminCatalogPresenter
             'nameEn' => $service->name_en,
             'image' => $this->publicImageUrl($service->image_path),
             'isVip' => (bool) $service->is_vip,
+            'pricingVerified' => $service->hasVerifiedPricing(),
             'status' => $service->catalogStatus()->value,
             'variantCount' => $service->variants->count(),
             'extensionCount' => $service->extensions->count(),

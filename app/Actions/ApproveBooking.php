@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Policies\BookingPolicy;
 use App\Support\ActionContext;
 use App\Support\Bookings\BookingMutation;
+use App\Support\Bookings\BookingSchedule;
 use App\Support\Bookings\BookingStateWriter;
 use App\Support\Scheduling\AutoDeclineUnfillablePending;
 use App\Support\Scheduling\RoomAllocator;
@@ -48,6 +49,11 @@ class ApproveBooking
                 // Telegram buttons carry the version they were rendered for; a newer version is stale even in the same status.
                 if ($locked->status !== $expected || ($expectedVersion !== null && $locked->booking_version !== $expectedVersion)) {
                     throw ValidationException::withMessages(['currentStatus' => __('admin.status.stale')]);
+                }
+
+                $now = CarbonImmutable::now('UTC')->setMicrosecond(0);
+                if ($now->greaterThanOrEqualTo((new BookingSchedule)->startsAt($locked))) {
+                    throw ValidationException::withMessages(['nextStatus' => __('admin.status.expired')]);
                 }
 
                 $online = $locked->payment_preference === 'online';

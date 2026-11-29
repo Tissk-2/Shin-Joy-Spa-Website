@@ -80,12 +80,6 @@ class BookingQuoteResolver
         $guests = (int) $data['guests'];
         $verified = $service->hasVerifiedPricing();
 
-        if (! $verified && config('booking.scheduling_enabled') === true) {
-            throw ValidationException::withMessages([
-                'service' => __('validation.booking.pricing_unverified'),
-            ]);
-        }
-
         $pricingBasis = null;
         $minGuests = null;
         $maxGuests = null;

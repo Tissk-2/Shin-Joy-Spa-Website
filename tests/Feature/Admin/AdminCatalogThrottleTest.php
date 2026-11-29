@@ -19,7 +19,7 @@ class AdminCatalogThrottleTest extends TestCase
 
     public function test_publish_and_restore_reject_the_wrong_lifecycle_intent_with_translated_field_errors(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
         $draft = $this->package('draft-transition', [
             'published_at' => null,
             'is_active' => false,
@@ -134,7 +134,7 @@ class AdminCatalogThrottleTest extends TestCase
             'published_at' => null,
             'is_active' => false,
         ]);
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
 
         DB::beginTransaction();
 
@@ -158,7 +158,7 @@ class AdminCatalogThrottleTest extends TestCase
 
     public function test_twenty_first_write_for_one_admin_and_ip_gets_the_standard_429_response(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
         $service = $this->package('minute-limit');
         $url = "/admin/catalog/packages/{$service->slug}/archive";
 
@@ -181,7 +181,7 @@ class AdminCatalogThrottleTest extends TestCase
 
     public function test_one_hundred_and_first_ip_write_is_hour_limited_without_hitting_an_admin_minute_bucket(): void
     {
-        $admins = User::factory()->count(6)->admin()->create();
+        $admins = User::factory()->count(6)->bookingStaff()->create();
         $service = $this->package('hour-limit');
         $url = "/admin/catalog/packages/{$service->slug}/archive";
         $ipAddress = '203.0.113.101';

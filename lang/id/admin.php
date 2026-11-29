@@ -19,6 +19,7 @@ return [
         'time' => 'Gunakan HH:mm, dari 00:00 hingga 23:59. Hanya waktu akhir yang boleh 24:00.',
         'end' => 'Waktu akhir harus setelah awal pada hari yang sama. Pisahkan jam lintas tengah malam ke dua hari.',
         'overlap' => 'Interval pada hari yang sama tidak boleh bertumpang tindih. Interval berurutan diperbolehkan.',
+        'lead_exceeds_horizon' => 'Waktu minimum sebelum janji harus lebih pendek daripada jangkauan pemesanan.',
         'provider' => 'Jendela pembayaran memerlukan minimum penyedia pembayaran yang valid dan harus setidaknya sepanjang minimum tersebut.',
     ],
     'blocks' => [
@@ -68,7 +69,8 @@ return [
         'invalid' => 'Perubahan status reservasi yang diminta tidak diizinkan.',
         'unsupported_field' => 'Permintaan berisi kolom yang tidak didukung.',
         'online_payments_disabled' => 'Pembayaran online belum tersedia; permintaan ini tidak dapat disetujui untuk pembayaran online.',
-        'no_show_too_early' => 'Tidak hadir hanya dapat dicatat setelah jadwal perawatan berakhir.',
+        'expired' => 'Permintaan ini sudah melewati jam mulai janji temu dan tidak dapat disetujui lagi.',
+        'no_show_too_early' => 'Tidak hadir baru dapat dicatat 15 menit setelah jam janji temu dimulai.',
         'complete_too_early' => 'Reservasi hanya dapat diselesaikan setelah jadwal perawatan dimulai.',
         'updated' => 'Status reservasi berhasil diperbarui.',
     ],

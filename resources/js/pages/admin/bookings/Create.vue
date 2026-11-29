@@ -49,6 +49,7 @@ const props = defineProps<{
   packages: PackageData[];
   submissionKey: string;
   availabilityEnabled?: boolean;
+  bookingHorizonDays?: number | null;
   sources: readonly StaffBookingSource[];
 }>();
 
@@ -583,6 +584,7 @@ function submit(): void {
                   tone="admin"
                   :times="availableTimeSlots"
                   :time-states="slotStates?.states ?? {}"
+                  :max-advance-days="props.bookingHorizonDays ?? undefined"
                   :full-dates="monthFullDates"
                   date-id="staff-date"
                   time-id="staff-time"

@@ -31,7 +31,7 @@ class AdminCatalogPackageTest extends TestCase
     // Production break caught: raw or misspelled aggregate fields must never cross the request allow-list.
     public function test_update_rejects_unknown_and_nested_keys_before_writes(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
         $category = $this->category();
         $service = $this->service($category);
 
@@ -65,7 +65,7 @@ class AdminCatalogPackageTest extends TestCase
     // Production break caught: nested identity ownership and active-choice cardinality must be enforced before writes.
     public function test_update_rejects_foreign_and_duplicate_children_codes_choices_and_extensions(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
         $category = $this->category();
         $service = $this->service($category);
         $owned = $this->variant($service, 'owned-regular-60', 60);
@@ -110,7 +110,7 @@ class AdminCatalogPackageTest extends TestCase
     // Production break caught: retained historical choices must not turn a replacement identity into a database 500.
     public function test_update_rejects_new_choices_that_duplicate_inactive_or_archived_child_identity(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
         $category = $this->category();
 
         foreach ([
@@ -163,7 +163,7 @@ class AdminCatalogPackageTest extends TestCase
     public function test_update_reconciles_the_complete_normalized_aggregate_and_exposes_safe_edit_props(): void
     {
         Storage::fake('public');
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
         $category = $this->category();
         $oldGallery = 'catalog/packages/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222.jpg';
         Storage::disk('public')->put($oldGallery, 'gallery');
@@ -226,7 +226,7 @@ class AdminCatalogPackageTest extends TestCase
     // Production break caught: stale writes and published public identifiers must not be overwritten.
     public function test_update_rejects_stale_versions_and_published_slug_or_child_code_changes(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
         $category = $this->category(['published_at' => now(), 'is_active' => true, 'image_path' => '/img/category.jpg']);
         $service = $this->service($category, [
             'published_at' => now(),
@@ -263,7 +263,7 @@ class AdminCatalogPackageTest extends TestCase
 
     public function test_multipart_empty_choice_sentinel_is_narrowly_normalized(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
         $category = $this->category();
         $service = $this->service($category, ['slug' => 'multipart-empty-choices']);
         $this->variant($service, 'existing-regular-60', 60);
@@ -299,7 +299,7 @@ class AdminCatalogPackageTest extends TestCase
     // Production break caught: a live package edit must not commit an incomplete public aggregate.
     public function test_active_published_package_edits_must_remain_publishable(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
         $category = $this->category(['published_at' => now(), 'is_active' => true, 'image_path' => '/img/category.jpg']);
         $service = $this->service($category, [
             'description_id' => 'Deskripsi', 'description_en' => 'Description',
@@ -324,7 +324,7 @@ class AdminCatalogPackageTest extends TestCase
     // Production break caught: omitted draft rows may be deleted, but published or booking-linked rows must be archived.
     public function test_omitted_children_follow_delete_or_archive_reference_rules_without_rewriting_snapshots(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
         $category = $this->category();
         $service = $this->service($category);
         $disposable = $this->variant($service, 'disposable-regular-30', 30);
@@ -467,7 +467,7 @@ class AdminCatalogPackageTest extends TestCase
     public function test_cover_image_boundaries_are_enforced(): void
     {
         Storage::fake('public');
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
         $category = $this->category();
         $service = $this->service($category);
 
@@ -484,7 +484,7 @@ class AdminCatalogPackageTest extends TestCase
     // dropped them. The server now refuses those fields, and a live package stays saveable without them.
     public function test_retired_long_description_and_gallery_fields_are_refused_and_not_needed_to_stay_live(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
         $category = $this->category(['published_at' => now(), 'is_active' => true, 'image_path' => '/img/category.jpg']);
         $service = $this->service($category, [
             'description_id' => 'Deskripsi', 'description_en' => 'Description',
@@ -517,7 +517,7 @@ class AdminCatalogPackageTest extends TestCase
     // Production break caught: a new choice code must stay within the identifier length every booking accepts.
     public function test_save_rejects_a_new_choice_code_longer_than_the_booking_limit(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
         $category = $this->category();
         $service = $this->service($category);
 
@@ -534,7 +534,7 @@ class AdminCatalogPackageTest extends TestCase
     // Production break caught: a variant longer than the booking form accepts must never be saved into the catalog.
     public function test_save_rejects_a_variant_longer_than_the_booking_limit(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
         $category = $this->category();
         $service = $this->service($category);
 
@@ -551,7 +551,7 @@ class AdminCatalogPackageTest extends TestCase
     // Production break caught: an extension longer than the service day must never be saved into the catalog.
     public function test_save_rejects_an_extension_longer_than_the_booking_total(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
         $category = $this->category();
         $service = $this->service($category);
 
@@ -568,7 +568,7 @@ class AdminCatalogPackageTest extends TestCase
     // Guard: the booking limit itself must stay accepted at the write boundary.
     public function test_save_accepts_a_choice_code_exactly_at_the_booking_limit(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
         $category = $this->category();
         $service = $this->service($category);
         $code = str_repeat('a', 80);
@@ -585,7 +585,7 @@ class AdminCatalogPackageTest extends TestCase
     // Guard: a 480-minute variant is the longest one the booking form accepts.
     public function test_save_accepts_a_variant_exactly_at_the_booking_duration_limit(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
         $category = $this->category();
         $service = $this->service($category);
 
@@ -601,7 +601,7 @@ class AdminCatalogPackageTest extends TestCase
     // Guard: a 720-minute extension fits the 09:00–21:00 service day exactly.
     public function test_save_accepts_an_extension_exactly_at_the_booking_total(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
         $category = $this->category();
         $service = $this->service($category);
 
@@ -617,7 +617,7 @@ class AdminCatalogPackageTest extends TestCase
     // Production break caught: a newly created package slug must stay within the identifier length every booking accepts.
     public function test_create_rejects_a_slug_longer_than_the_booking_limit(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
         $request = $this->createPackageRequest($admin, $this->payload($this->category(), [
             'slug' => str_repeat('a', 81),
         ]));
@@ -633,7 +633,7 @@ class AdminCatalogPackageTest extends TestCase
     // Guard: the booking limit itself must stay accepted for a new package slug.
     public function test_create_accepts_a_slug_exactly_at_the_booking_limit(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
         $slug = str_repeat('a', 80);
         $request = $this->createPackageRequest($admin, $this->payload($this->category(), ['slug' => $slug]));
 
@@ -645,7 +645,7 @@ class AdminCatalogPackageTest extends TestCase
     // Production break caught: an inactive published package must stay editable even when its published identifiers predate the booking limits.
     public function test_inactive_published_long_identifiers_stay_editable(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
         $category = $this->category();
         $longSlug = str_repeat('s', 100);
         $longCode = str_repeat('c', 100);
@@ -675,7 +675,7 @@ class AdminCatalogPackageTest extends TestCase
     // Production break caught: over-long published identifiers on a live package must be reported, never truncated or silently saved.
     public function test_active_published_long_identifiers_are_reported_not_truncated(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
         $category = $this->category(['published_at' => now(), 'is_active' => true, 'image_path' => '/img/category.jpg']);
         $longSlug = str_repeat('s', 100);
         $longCode = str_repeat('c', 100);

@@ -105,8 +105,8 @@ final class RoomAllocator
         if (! $reservation || $reservation->released_at !== null) {
             return;
         }
-        if ($releasedAt->greaterThanOrEqualTo($reservation->starts_at)) {
-            $this->fail('A room cannot be released at or after its reserved start.');
+        if ($releasedAt->greaterThanOrEqualTo($reservation->ends_at)) {
+            $this->fail('A room hold cannot be released at or after its reserved end.');
         }
         $reservation->update(['released_at' => $releasedAt->utc(), 'release_reason' => $reason]);
     }

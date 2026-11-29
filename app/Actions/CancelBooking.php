@@ -55,7 +55,7 @@ class CancelBooking
 
                 if ($roomAware && $locked->payment_preference !== 'online') {
                     $reservation = RoomReservation::query()->where('booking_id', $locked->getKey())->lockForUpdate()->first();
-                    if ($reservation && $reservation->released_at === null && $now->lessThan($reservation->starts_at)) {
+                    if ($reservation && $reservation->released_at === null && $now->lessThan($reservation->ends_at)) {
                         (new RoomAllocator)->releaseLocked($locked, 'booking_cancelled', $now);
                     }
                 }

@@ -270,7 +270,7 @@ class AdminBookingDetailTest extends TestCase
 
         $detail = $this->actingAs($admin)->get('/admin/bookings/'.$booking->reference)->inertiaProps('booking');
         $this->assertSame('2026-12-05T03:30:00.000000Z', $detail['completeFrom']);
-        $this->assertSame('2026-12-05T05:00:00.000000Z', $detail['noShowFrom']);
+        $this->assertSame('2026-12-05T03:45:00.000000Z', $detail['noShowFrom']);
 
         $this->assertFalse($this->actingAs($admin)->get('/admin/bookings')->inertiaProps('onlinePaymentsEnabled'));
     }

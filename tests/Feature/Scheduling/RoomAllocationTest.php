@@ -85,11 +85,11 @@ class RoomAllocationTest extends TestCase
         $lock = new ScheduleLock;
         $reservation = $lock->run(fn () => $allocator->allocateLocked($booking));
         try {
-            $lock->run(fn () => $allocator->releaseLocked($booking, 'late', $reservation->starts_at));
-            $this->fail('Ongoing occupancy released');
+            $lock->run(fn () => $allocator->releaseLocked($booking, 'late', $reservation->ends_at));
+            $this->fail('Expired hold released');
         } catch (ValidationException) {
         }
-        $at = $reservation->starts_at->subMinute();
+        $at = $reservation->starts_at->addMinute();
         $lock->run(fn () => $allocator->releaseLocked($booking, 'first', $at));
         $lock->run(fn () => $allocator->releaseLocked($booking, 'second', $at->addSecond()));
         $this->assertSame('first', $reservation->fresh()->release_reason);

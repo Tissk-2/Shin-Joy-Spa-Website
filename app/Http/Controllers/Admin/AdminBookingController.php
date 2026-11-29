@@ -10,6 +10,7 @@ use App\Http\Requests\Admin\AdminBookingIndexRequest;
 use App\Http\Requests\Admin\StoreStaffBookingRequest;
 use App\Http\Requests\Admin\UpdateBookingStatusRequest;
 use App\Models\Booking;
+use App\Models\BookingSettings;
 use App\Queries\AdminBookingIndexQuery;
 use App\Queries\PublicCatalogQuery;
 use App\Support\ActionContext;
@@ -19,6 +20,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Inertia\Response;
 
@@ -57,10 +59,20 @@ final class AdminBookingController extends Controller
         Gate::authorize('create', Booking::class);
         $services = $catalog->categories()->flatMap->services;
 
+        $availabilityEnabled = config('booking.scheduling_enabled') === true;
+        $bookingHorizonDays = null;
+        if ($availabilityEnabled && Schema::hasTable('booking_settings')) {
+            $configured = BookingSettings::query()->whereKey(1)->value('booking_horizon_days');
+            if (is_numeric($configured) && (int) $configured >= 1 && (int) $configured <= 365) {
+                $bookingHorizonDays = (int) $configured;
+            }
+        }
+
         return inertia('admin/bookings/Create', [
             'packages' => $services->map($presenter->package(...))->values(),
             'submissionKey' => (string) Str::uuid(),
-            'availabilityEnabled' => config('booking.scheduling_enabled') === true,
+            'availabilityEnabled' => $availabilityEnabled,
+            'bookingHorizonDays' => $bookingHorizonDays,
             'sources' => StoreStaffBookingRequest::SOURCES,
         ]);
     }

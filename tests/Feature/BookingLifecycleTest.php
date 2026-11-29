@@ -91,6 +91,7 @@ class BookingLifecycleTest extends TestCase
 
     public function test_approval_with_scheduling_allocates_and_conflicts_roll_back(): void
     {
+        $this->travelTo(CarbonImmutable::parse('2026-10-24 09:00', 'Asia/Jakarta'));
         config(['booking.scheduling_enabled' => true]);
         [$booking, $room] = (new RoomAllocationTest('fixture'))->fixture();
         $actor = User::factory()->bookingStaff()->create();
@@ -177,6 +178,11 @@ class BookingLifecycleTest extends TestCase
     public function test_a_booking_without_a_room_still_blocks_after_being_completed_mid_treatment(): void
     {
         [$roomless, $next, $actor] = $this->roomlessAndNext('after-completion');
+        $next->forceFill([
+            'appointment_time' => '11:00',
+            'starts_at' => CarbonImmutable::parse('2026-10-25 11:00', 'Asia/Jakarta')->utc(),
+            'treatment_ends_at' => CarbonImmutable::parse('2026-10-25 12:30', 'Asia/Jakarta')->utc(),
+        ])->save();
         $this->travelTo(CarbonImmutable::parse('2026-10-25 10:15', 'Asia/Jakarta'));
         (new CompleteBooking)($actor, $roomless->id, BookingStatus::Confirmed, $this->context());
 
@@ -188,13 +194,26 @@ class BookingLifecycleTest extends TestCase
     public function test_a_booking_without_a_room_stops_blocking_once_its_cleaning_time_is_over(): void
     {
         [, $next, $actor] = $this->roomlessAndNext('after-cleaning'); // treatment ends 11:30 WIB, cleaning 15 minutes
+        $next->forceFill([
+            'appointment_time' => '11:30',
+            'starts_at' => CarbonImmutable::parse('2026-10-25 11:30', 'Asia/Jakarta')->utc(),
+            'treatment_ends_at' => CarbonImmutable::parse('2026-10-25 13:00', 'Asia/Jakarta')->utc(),
+        ])->save();
 
-        $this->travelTo(CarbonImmutable::parse('2026-10-25 11:44', 'Asia/Jakarta'));
-        $this->assertRefusedForRoomless($actor, $next, 'A booking still in its cleaning time stopped blocking.');
+        $this->travelTo(CarbonImmutable::parse('2026-10-25 11:29', 'Asia/Jakarta'));
+        $this->assertRefusedForRoomless($actor, $next, 'A booking still in its treatment/cleaning time stopped blocking.');
+
+        $later = $next->replicate(['reference', 'submission_key']);
+        $later->reference = 'after-cleaning-later';
+        $later->submission_key = 'after-cleaning-later';
+        $later->appointment_time = '12:00';
+        $later->starts_at = CarbonImmutable::parse('2026-10-25 12:00', 'Asia/Jakarta')->utc();
+        $later->treatment_ends_at = CarbonImmutable::parse('2026-10-25 13:30', 'Asia/Jakarta')->utc();
+        $later->save();
 
         $this->travelTo(CarbonImmutable::parse('2026-10-25 11:45', 'Asia/Jakarta'));
-        (new ApproveBooking)($actor, $next->id, BookingStatus::Pending, $this->context(), true);
-        $this->assertSame(1, RoomReservation::query()->where('booking_id', $next->id)->count());
+        (new ApproveBooking)($actor, $later->id, BookingStatus::Pending, $this->context(), true);
+        $this->assertSame(1, RoomReservation::query()->where('booking_id', $later->id)->count());
     }
 
     // Final review M4: only bookings without a room block; one that holds a room never stops another room being used.
@@ -324,19 +343,19 @@ class BookingLifecycleTest extends TestCase
         $this->assertNull($onlineHold->fresh()->release_reason);
     }
 
-    public function test_no_show_requires_the_treatment_end_and_stamps_refund(): void
+    public function test_no_show_requires_the_grace_window_stamps_refund_and_releases_room(): void
     {
         [$booking] = (new RoomAllocationTest('fixture'))->fixture();
         DB::table('bookings')->where('id', $booking->id)->update(['status' => 'confirmed']);
         $hold = (new ScheduleLock)->run(fn () => (new RoomAllocator)->allocateLocked($booking->fresh()));
-        $endsAt = (new BookingSchedule)->treatmentEndsAt($booking->fresh());
-        $this->assertSame('2026-10-25 04:30:00', $endsAt->format('Y-m-d H:i:s'));
+        $noShowFrom = (new BookingSchedule)->noShowFrom($booking->fresh());
+        $this->assertSame('2026-10-25 03:15:00', $noShowFrom->format('Y-m-d H:i:s'));
         $actor = User::factory()->bookingStaff()->create();
 
-        $this->travelTo($endsAt->subSecond());
+        $this->travelTo($noShowFrom->subSecond());
         try {
             (new RecordNoShow)($actor, $booking->id, BookingStatus::Confirmed, $this->context());
-            $this->fail('A no-show before the treatment end should fail validation.');
+            $this->fail('A no-show before the grace window should fail validation.');
         } catch (ValidationException $exception) {
             $this->assertSame([__('admin.status.no_show_too_early')], $exception->errors()['nextStatus']);
         }
@@ -345,15 +364,16 @@ class BookingLifecycleTest extends TestCase
         $this->assertNull($booking->fresh()->refund_eligible_at);
         $this->assertSame(0, OutboxMessage::query()->where('type', 'booking.no_show')->count());
 
-        $this->travelTo($endsAt);
+        $this->travelTo($noShowFrom);
         (new RecordNoShow)($actor, $booking->id, BookingStatus::Confirmed, $this->context());
 
         $fresh = $booking->fresh();
         $this->assertSame(BookingStatus::NoShow, $fresh->status);
         $this->assertSame(2, $fresh->booking_version);
-        $this->assertTrue($fresh->refund_eligible_at->equalTo($endsAt));
+        $this->assertTrue($fresh->refund_eligible_at->equalTo($noShowFrom));
         $this->assertSame('no_show', $fresh->refund_reason);
-        $this->assertNull($hold->fresh()->released_at);
+        $this->assertTrue($hold->fresh()->released_at->equalTo($noShowFrom));
+        $this->assertSame('booking_no_show', $hold->fresh()->release_reason);
         $this->assertSame(1, OutboxMessage::query()->where('type', 'booking.no_show')->count());
 
         try {
@@ -364,6 +384,25 @@ class BookingLifecycleTest extends TestCase
         }
         $this->assertCancelRejectedByWriter($actor, $booking->id, BookingStatus::NoShow);
         $this->assertDatabaseCount('booking_status_changes', 1);
+    }
+
+    public function test_approval_rejects_pending_booking_at_or_after_start_time(): void
+    {
+        config(['booking.scheduling_enabled' => true]);
+        [$booking] = (new RoomAllocationTest('fixture'))->fixture();
+        $startsAt = (new BookingSchedule)->startsAt($booking);
+        $this->travelTo($startsAt);
+        $actor = User::factory()->bookingStaff()->create();
+
+        try {
+            (new ApproveBooking)($actor, $booking->id, BookingStatus::Pending, $this->context(), true);
+            $this->fail('Approving a booking at or after its start time must fail.');
+        } catch (ValidationException $exception) {
+            $this->assertSame([__('admin.status.expired')], $exception->errors()['nextStatus']);
+        }
+
+        $this->assertSame(BookingStatus::Pending, $booking->fresh()->status);
+        $this->assertDatabaseCount('room_reservations', 0);
     }
 
     public function test_completion_records_event_and_is_terminal(): void

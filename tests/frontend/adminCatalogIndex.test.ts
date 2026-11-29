@@ -294,4 +294,27 @@ describe("admin catalog index", () => {
     );
     inertia.page.props.flash = {};
   });
+
+  it("highlights packages with unverified group pricing", () => {
+    const wrapper = mountIndex({
+      packages: [
+        { ...packages[0], pricingVerified: false },
+        { ...packages[1], pricingVerified: true },
+      ],
+    });
+    expect(
+      wrapper
+        .get(
+          '[data-catalog-package="warm-stone"] [data-catalog-pricing-unverified]',
+        )
+        .text(),
+    ).toBe("Group pricing unverified");
+    expect(
+      wrapper
+        .find(
+          '[data-catalog-package="calm-facial"] [data-catalog-pricing-unverified]',
+        )
+        .exists(),
+    ).toBe(false);
+  });
 });

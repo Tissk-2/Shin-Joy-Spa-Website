@@ -3,12 +3,14 @@
 namespace App\Actions;
 
 use App\Enums\BookingStatus;
+use App\Enums\UserRole;
 use App\Models\Booking;
 use App\Models\User;
 use App\Policies\BookingPolicy;
 use App\Support\ActionContext;
 use App\Support\BookingQuoteResolver;
 use App\Support\Bookings\BookingSchedule;
+use App\Support\CustomerIdentity;
 use App\Support\Scheduling\BookingSubmissionAvailability;
 use App\Support\Staff\StaffAccessLock;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -60,13 +62,17 @@ final class CreateStaffBooking
             }
 
             // The booking joins a customer's account only when both the email and the WhatsApp number
-            // match that verified account: one typo must not show a guest's details to a stranger.
-            $customerId = $data['email'] === null || $data['phone'] === '' ? null : User::query()
+            // match that verified customer account: one typo must not show a guest's details to a stranger,
+            // and staff/owner contacts must never attach a guest booking to a staff account.
+            $phoneCandidates = CustomerIdentity::phoneMatchCandidates((string) $data['phone']);
+            $customerId = $data['email'] === null || $phoneCandidates === [] ? null : User::query()
+                ->where('role', UserRole::Customer)
                 ->where('email', $data['email'])
-                ->where('phone', $data['phone'])
+                ->whereIn('phone', $phoneCandidates)
                 ->whereNotNull('email_verified_at')
                 ->value('id');
 
+            $locale = app()->getLocale();
             $booking = (new Booking)->forceFill([
                 ...$attributes,
                 'user_id' => $customerId,
@@ -77,6 +83,7 @@ final class CreateStaffBooking
                 'status' => BookingStatus::Pending,
                 'payment_preference' => 'at_spa', // ponytail: no accountless online checkout in this release
                 'source_channel' => $data['source'],
+                'locale' => in_array($locale, ['id', 'en'], true) ? $locale : 'id',
             ]);
             $schedule = new BookingSchedule;
             $booking->forceFill([

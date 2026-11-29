@@ -127,6 +127,32 @@ class StaffBookingTest extends TestCase
         $this->actingAs($customer)->get('/bookings/'.$linked->reference)->assertOk();
     }
 
+    public function test_staff_booking_matches_indonesian_phone_variants_and_never_links_to_staff_accounts(): void
+    {
+        $customer = User::factory()->create(['email' => 'ayu@example.test', 'phone' => '+6281211112222']);
+        $otherStaff = User::factory()->admin()->create(['email' => 'staff@example.test', 'phone' => '+6281299998888']);
+        $staff = User::factory()->bookingStaff()->create();
+
+        $this->actingAs($staff)->withSession(['locale' => 'en'])->post('/admin/bookings', $this->httpPayload([
+            'email' => 'ayu@example.test',
+            'phone' => '0812-1111-2222',
+            'submission_key' => '018f2f7c-9d0a-7b1b-9a45-3c1f9d0b5a31',
+        ]))->assertStatus(303);
+
+        $linked = $customer->bookings()->sole();
+        $this->assertSame('en', $linked->locale);
+
+        $this->actingAs($staff)->post('/admin/bookings', $this->httpPayload([
+            'email' => 'staff@example.test',
+            'phone' => '0812-9999-8888',
+            'submission_key' => '018f2f7c-9d0a-7b1b-9a45-3c1f9d0b5a32',
+            'time' => '13:30',
+        ]))->assertStatus(303);
+
+        $this->assertSame(0, $otherStaff->bookings()->count());
+        $this->assertNull(Booking::query()->where('customer_email', 'staff@example.test')->value('user_id'));
+    }
+
     // Production break caught: a network retry must return the same booking without rerunning approval.
     public function test_manual_submission_replay_keeps_customer_identity(): void
     {
