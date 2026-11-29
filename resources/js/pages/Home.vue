@@ -21,15 +21,10 @@ const visibleCategories = computed(() =>
 );
 const title = computed(() => tr("meta.tagline"));
 
-// The embed pulls about 400 KB of Google Maps scripts, so it waits for a click.
+// The embed pulls about 400 KB of Google Maps scripts, so wait until the visitor scrolls near it.
 const mapLoaded = ref(false);
-const mapFrame = ref<HTMLIFrameElement | null>(null);
-
-function loadMap(): void {
-  mapLoaded.value = true;
-  // The button disappears; keep keyboard focus where the visitor was.
-  nextTick(() => mapFrame.value?.focus());
-}
+const mapContainer = ref<HTMLElement | null>(null);
+let mapObserver: IntersectionObserver | null = null;
 
 // Keep the tour clip off the initial load and respect reduced motion.
 const tourVideo = ref<HTMLVideoElement | null>(null);
@@ -79,7 +74,7 @@ function toggleTourVideo(): void {
   startTourPlayback();
 }
 
-onMounted(() => {
+function setupTourObserver(): void {
   const el = tourVideo.value;
   if (!el || typeof IntersectionObserver === "undefined") return;
   tourObserver = new IntersectionObserver(
@@ -96,11 +91,37 @@ onMounted(() => {
     { rootMargin: "200px 0px" },
   );
   tourObserver.observe(el);
+}
+
+function setupMapObserver(): void {
+  const container = mapContainer.value;
+  if (!container) return;
+  if (typeof IntersectionObserver === "undefined") {
+    mapLoaded.value = true;
+    return;
+  }
+  mapObserver = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      mapLoaded.value = true;
+      mapObserver?.disconnect();
+      mapObserver = null;
+    },
+    { rootMargin: "350px 0px" },
+  );
+  mapObserver.observe(container);
+}
+
+onMounted(() => {
+  setupTourObserver();
+  setupMapObserver();
 });
 
 onUnmounted(() => {
   tourObserver?.disconnect();
   tourObserver = null;
+  mapObserver?.disconnect();
+  mapObserver = null;
 });
 </script>
 
@@ -476,10 +497,9 @@ onUnmounted(() => {
             </a>
           </div>
         </div>
-        <div class="home-visit__map reveal">
+        <div ref="mapContainer" class="home-visit__map reveal">
           <iframe
             v-if="mapLoaded"
-            ref="mapFrame"
             :title="tr('loc.title')"
             :src="contactInformation.mapEmbedUrl"
             loading="lazy"
@@ -488,14 +508,6 @@ onUnmounted(() => {
           <div v-else class="map-placeholder">
             <MapPin class="map-placeholder__pin" aria-hidden="true" />
             <p>{{ tr("loc.mapNote") }}</p>
-            <button
-              type="button"
-              class="btn btn--ghost"
-              data-map-load
-              @click="loadMap"
-            >
-              {{ tr("loc.mapShow") }}
-            </button>
           </div>
         </div>
       </div>

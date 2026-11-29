@@ -225,8 +225,7 @@ export default {
     "loc.phone": "+62 895-3247-48530",
     "loc.directions": "Buka di peta",
     "loc.whatsapp": "WhatsApp",
-    "loc.mapNote": "Peta dimuat dari Google Maps setelah Anda memintanya.",
-    "loc.mapShow": "Tampilkan peta",
+    "loc.mapNote": "Memuat peta lokasi…",
     "menu.title": "Pilihan perawatan",
     "menu.sub":
       "Pilih paket dan durasi yang sesuai untuk waktu istirahat Anda.",
@@ -1297,8 +1296,7 @@ export default {
     "loc.phone": "+62 895-3247-48530",
     "loc.directions": "Open in maps",
     "loc.whatsapp": "WhatsApp",
-    "loc.mapNote": "The map loads from Google Maps once you ask for it.",
-    "loc.mapShow": "Show the map",
+    "loc.mapNote": "Loading location map…",
     "menu.title": "Treatment choices",
     "menu.sub":
       "Choose the package and duration that best suits your time to rest.",

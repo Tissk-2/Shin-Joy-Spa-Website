@@ -162,22 +162,77 @@ describe("public contact information", () => {
     expect(wrapper.get(".cta-band a").attributes("href")).toBe("/booking");
   });
 
-  it("loads the Google map only when the visitor asks for it", async () => {
-    const wrapper = mount(Home, { props: { categories: [] } });
-
-    expect(wrapper.find("#contact iframe").exists()).toBe(false);
-    await wrapper.get("#contact [data-map-load]").trigger("click");
-
-    expect(wrapper.find("#contact [data-map-load]").exists()).toBe(false);
-    expect(wrapper.get("#contact iframe").attributes("src")).toContain(
-      "google.com/maps",
+  it("defers the Google map iframe until scrolled into view", async () => {
+    const observers = new Map<
+      Element,
+      {
+        callback: IntersectionObserverCallback;
+        disconnect: ReturnType<typeof vi.fn>;
+      }
+    >();
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        private callback: IntersectionObserverCallback;
+        disconnect = vi.fn();
+        unobserve = vi.fn();
+        constructor(callback: IntersectionObserverCallback) {
+          this.callback = callback;
+        }
+        observe = (target: Element) => {
+          observers.set(target, {
+            callback: this.callback,
+            disconnect: this.disconnect,
+          });
+        };
+      },
     );
+
+    try {
+      const wrapper = mount(Home, { props: { categories: [] } });
+      const mapTarget = wrapper.get("#contact .home-visit__map").element;
+      const mapObserver = observers.get(mapTarget);
+      expect(mapObserver).toBeDefined();
+      expect(wrapper.find("#contact iframe").exists()).toBe(false);
+
+      mapObserver!.callback(
+        [
+          {
+            target: mapTarget,
+            isIntersecting: false,
+          } as unknown as IntersectionObserverEntry,
+        ],
+        {} as IntersectionObserver,
+      );
+      await wrapper.vm.$nextTick();
+      expect(wrapper.find("#contact iframe").exists()).toBe(false);
+
+      mapObserver!.callback(
+        [
+          {
+            target: mapTarget,
+            isIntersecting: true,
+          } as unknown as IntersectionObserverEntry,
+        ],
+        {} as IntersectionObserver,
+      );
+      await wrapper.vm.$nextTick();
+
+      expect(mapObserver!.disconnect).toHaveBeenCalled();
+      expect(wrapper.get("#contact iframe").attributes("src")).toContain(
+        "google.com/maps",
+      );
+      wrapper.unmount();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("uses the built-in address and phone consistently on the homepage, catalog footer, global footer, and map destinations", async () => {
     const address = "Jalan Terusan Batubara No. 12, Lantai 2";
     const phone = "+62 895-3247-48530";
     const wrapper = mount(Home, { props: { categories: [] } });
+    await wrapper.vm.$nextTick();
 
     expect(wrapper.get("#contact").text()).toContain(address);
     expect(wrapper.get("#contact").text()).toContain(phone);
@@ -185,13 +240,13 @@ describe("public contact information", () => {
     expect(wrapper.get(".footer-contact").text()).toContain(address);
     expect(wrapper.get(".footer-contact").text()).toContain(phone);
 
-    await wrapper.get("#contact [data-map-load]").trigger("click");
     const embed = new URL(wrapper.get("#contact iframe").attributes("src")!);
     const directions = new URL(
       wrapper.get('#contact a[href*="google.com/maps"]').attributes("href")!,
     );
     expect(embed.searchParams.get("q")).toBe(address);
     expect(directions.searchParams.get("q")).toBe(address);
+    wrapper.unmount();
   });
 
   it("resolves localized hours for both Indonesian and English", () => {
