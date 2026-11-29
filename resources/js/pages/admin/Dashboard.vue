@@ -91,6 +91,13 @@ const nextVisits = computed(
     ),
 );
 
+const isTodayQuiet = computed(
+  () =>
+    props.queue.length === 0 &&
+    props.today.length === 0 &&
+    props.nextAppointments.length === 0,
+);
+
 function bookingHref(booking: AdminBookingSummaryData): string {
   return `/admin/bookings/${encodeURIComponent(booking.reference)}`;
 }
@@ -244,201 +251,209 @@ function onQueueKeydown(event: KeyboardEvent): void {
           }}</Link>
         </p>
 
-        <section
-          v-if="roomSummary"
-          class="admin-room-strip"
-          aria-labelledby="today-rooms-title"
-          data-room-summary
-        >
-          <div class="admin-room-strip__main">
-            <h2 id="today-rooms-title" class="admin-room-strip__title">
-              {{ tr("ad.today.roomsTitle") }}
-            </h2>
-            <ul class="admin-room-strip__counts" role="list">
-              <li class="admin-room-chip admin-room-chip--free">
-                {{ tr("ad.today.roomsFree", { n: roomSummary.free }) }}
-              </li>
-              <li
-                class="admin-room-chip"
-                :class="
-                  roomSummary.occupied > 0
-                    ? 'admin-room-chip--occupied'
-                    : 'admin-room-chip--neutral'
-                "
-              >
-                {{ tr("ad.today.roomsOccupied", { n: roomSummary.occupied }) }}
-              </li>
-              <li
-                v-if="roomSummary.cleaning > 0"
-                class="admin-room-chip admin-room-chip--cleaning"
-              >
-                {{ tr("ad.today.roomsCleaning", { n: roomSummary.cleaning }) }}
-              </li>
-              <li
-                v-if="roomSummary.blocked > 0"
-                class="admin-room-chip admin-room-chip--blocked"
-              >
-                {{ tr("ad.today.roomsBlocked", { n: roomSummary.blocked }) }}
-              </li>
-              <li class="admin-record-secondary">
-                {{
-                  tr("ad.today.roomsOfTotal", { n: roomSummary.totalActive })
-                }}
-              </li>
-            </ul>
-          </div>
-          <Link href="/admin/rooms" class="admin-room-strip__link">
-            {{ tr("ad.today.roomsLink") }}
-          </Link>
-        </section>
-
-        <div class="admin-today">
+        <div class="admin-today-band">
           <section
-            class="admin-panel"
-            aria-labelledby="today-queue-title"
-            data-queue
+            v-if="roomSummary"
+            class="admin-room-strip"
+            aria-labelledby="today-rooms-title"
+            data-room-summary
           >
-            <header class="admin-panel__head">
-              <h2 id="today-queue-title" ref="queueHeading" tabindex="-1">
-                {{ tr("ad.today.queue")
-                }}<span
-                  class="admin-tab__count"
-                  :class="{
-                    'admin-tab__count--alert': queueTotal > 0,
-                    'admin-tab__count--zero': queueTotal === 0,
-                  }"
-                  >{{ queueTotal }}</span
-                >
+            <div class="admin-room-strip__main">
+              <h2 id="today-rooms-title" class="admin-room-strip__title">
+                {{ tr("ad.today.roomsTitle") }}
               </h2>
-              <p v-if="queue.length">{{ tr("ad.today.queueNote") }}</p>
-            </header>
-            <p v-if="!queue.length" class="admin-panel__empty">
-              {{ tr("ad.today.queueEmpty") }}
-            </p>
-            <ul
-              v-else
-              ref="queueList"
-              class="admin-queue"
-              role="list"
-              @keydown="onQueueKeydown"
-            >
-              <li
-                v-for="booking in queue"
-                :key="booking.reference"
-                :data-booking-row="booking.reference"
-              >
-                <div class="admin-queue__top">
-                  <Link
-                    class="admin-row-link"
-                    :href="bookingHref(booking)"
-                    :title="booking.reference"
-                    ><span class="admin-row-link__name">{{
-                      booking.customer.name
-                    }}</span></Link
-                  >
-                  <span
-                    v-if="booking.requestedAt"
-                    class="admin-record-secondary admin-nowrap"
-                    >{{
-                      tr("ad.list.requested", {
-                        when: timeAgo(booking.requestedAt, language),
-                      })
-                    }}</span
-                  >
-                </div>
-                <!-- Each "·" stays with the item before it, so no line starts with one. -->
-                <p class="admin-booking-list__meta">
-                  <span>{{
-                    formatDay(booking.appointment.date, language, "short")
-                  }}</span
-                  >&nbsp;·
-                  <span
-                    >{{ booking.appointment.time }}
-                    {{ timezoneLabel(booking.appointment.timezone) }}</span
-                  >&nbsp;·
-                  <span class="admin-booking-list__package">{{
-                    packageName(booking, language)
-                  }}</span
-                  >&nbsp;·
-                  <span>{{ tr("ad.list.guests", { n: booking.guests }) }}</span
-                  >&nbsp;·
-                  <span class="admin-price">{{
-                    formatPrice(booking.totalPriceIdr)
-                  }}</span>
-                </p>
-                <div
-                  v-if="booking.allowedTransitions.includes('confirmed')"
-                  class="admin-booking-list__actions"
+              <ul class="admin-room-strip__counts" role="list">
+                <li class="admin-room-chip admin-room-chip--free">
+                  {{ tr("ad.today.roomsFree", { n: roomSummary.free }) }}
+                </li>
+                <li
+                  class="admin-room-chip"
+                  :class="
+                    roomSummary.occupied > 0
+                      ? 'admin-room-chip--occupied'
+                      : 'admin-room-chip--neutral'
+                  "
                 >
-                  <button
-                    type="button"
-                    class="admin-button admin-button--danger"
-                    data-answer="cancelled"
-                    aria-keyshortcuts="d"
-                    :aria-label="`${tr(`ad.action.${booking.status}.cancelled`)} ${booking.customer.name}`"
-                    @click="answer(booking, 'cancelled', $event)"
-                  >
-                    {{ tr(`ad.action.${booking.status}.cancelled`) }}
-                  </button>
-                  <button
-                    type="button"
-                    class="admin-button admin-button--primary"
-                    data-answer="confirmed"
-                    aria-keyshortcuts="a"
-                    :aria-label="`${tr(`ad.action.${booking.status}.confirmed`)} ${booking.customer.name}`"
-                    @click="answer(booking, 'confirmed', $event)"
-                  >
-                    {{ tr(`ad.action.${booking.status}.confirmed`) }}
-                  </button>
-                </div>
-              </li>
-            </ul>
-            <p
-              v-if="queue.length"
-              class="admin-queue__hint"
-              data-queue-shortcuts
-            >
-              <kbd>↑</kbd><kbd>↓</kbd> {{ tr("ad.today.keyMove") }} ·
-              <kbd>A</kbd> {{ tr("ad.today.keyApprove") }} · <kbd>D</kbd>
-              {{ tr("ad.today.keyDecline") }} · <kbd>Enter</kbd>
-              {{ tr("ad.today.keyOpen") }}
-            </p>
-            <Link
-              v-if="queueTotal > queue.length"
-              href="/admin/bookings?scope=pending"
-              class="admin-panel__more"
-              >{{ tr("ad.today.queueMore", { n: queueTotal }) }}</Link
-            >
+                  {{
+                    tr("ad.today.roomsOccupied", { n: roomSummary.occupied })
+                  }}
+                </li>
+                <li
+                  v-if="roomSummary.cleaning > 0"
+                  class="admin-room-chip admin-room-chip--cleaning"
+                >
+                  {{
+                    tr("ad.today.roomsCleaning", { n: roomSummary.cleaning })
+                  }}
+                </li>
+                <li
+                  v-if="roomSummary.blocked > 0"
+                  class="admin-room-chip admin-room-chip--blocked"
+                >
+                  {{ tr("ad.today.roomsBlocked", { n: roomSummary.blocked }) }}
+                </li>
+                <li class="admin-record-secondary">
+                  {{
+                    tr("ad.today.roomsOfTotal", { n: roomSummary.totalActive })
+                  }}
+                </li>
+              </ul>
+            </div>
+            <Link href="/admin/rooms" class="admin-room-strip__link">
+              {{ tr("ad.today.roomsLink") }}
+            </Link>
           </section>
 
-          <section
-            class="admin-panel"
-            aria-labelledby="today-agenda-title"
-            data-agenda
+          <div
+            class="admin-today"
+            :class="{ 'admin-today--quiet': isTodayQuiet }"
           >
-            <header class="admin-panel__head">
-              <h2 id="today-agenda-title">
-                {{ tr("ad.today.schedule")
-                }}<span
-                  class="admin-tab__count"
-                  :class="{ 'admin-tab__count--zero': today.length === 0 }"
-                  >{{ today.length }}</span
-                >
-              </h2>
-            </header>
-            <template v-if="!today.length">
-              <p class="admin-panel__empty">
-                {{ tr("ad.today.scheduleEmpty") }}
+            <section
+              class="admin-panel"
+              :class="{ 'admin-panel--quiet': isTodayQuiet }"
+              aria-labelledby="today-queue-title"
+              data-queue
+            >
+              <header class="admin-panel__head">
+                <h2 id="today-queue-title" ref="queueHeading" tabindex="-1">
+                  {{ tr("ad.today.queue")
+                  }}<span
+                    class="admin-tab__count"
+                    :class="{
+                      'admin-tab__count--alert': queueTotal > 0,
+                      'admin-tab__count--zero': queueTotal === 0,
+                    }"
+                    >{{ queueTotal }}</span
+                  >
+                </h2>
+                <p v-if="queue.length">{{ tr("ad.today.queueNote") }}</p>
+              </header>
+              <p v-if="!queue.length" class="admin-panel__empty">
+                {{ tr("ad.today.queueEmpty") }}
               </p>
-              <div
-                v-if="!queue.length && !nextAppointments.length"
-                class="admin-quiet-links"
-                data-quiet-links
+              <ul
+                v-else
+                ref="queueList"
+                class="admin-queue"
+                role="list"
+                @keydown="onQueueKeydown"
               >
-                <span class="admin-quiet-links__label">{{
-                  tr("ad.today.quietLinks")
-                }}</span>
-                <div class="admin-quiet-links__row">
+                <li
+                  v-for="booking in queue"
+                  :key="booking.reference"
+                  :data-booking-row="booking.reference"
+                >
+                  <div class="admin-queue__top">
+                    <Link
+                      class="admin-row-link"
+                      :href="bookingHref(booking)"
+                      :title="booking.reference"
+                      ><span class="admin-row-link__name">{{
+                        booking.customer.name
+                      }}</span></Link
+                    >
+                    <span
+                      v-if="booking.requestedAt"
+                      class="admin-record-secondary admin-nowrap"
+                      >{{
+                        tr("ad.list.requested", {
+                          when: timeAgo(booking.requestedAt, language),
+                        })
+                      }}</span
+                    >
+                  </div>
+                  <!-- Each "·" stays with the item before it, so no line starts with one. -->
+                  <p class="admin-booking-list__meta">
+                    <span>{{
+                      formatDay(booking.appointment.date, language, "short")
+                    }}</span
+                    >&nbsp;·
+                    <span
+                      >{{ booking.appointment.time }}
+                      {{ timezoneLabel(booking.appointment.timezone) }}</span
+                    >&nbsp;·
+                    <span class="admin-booking-list__package">{{
+                      packageName(booking, language)
+                    }}</span
+                    >&nbsp;·
+                    <span>{{
+                      tr("ad.list.guests", { n: booking.guests })
+                    }}</span
+                    >&nbsp;·
+                    <span class="admin-price">{{
+                      formatPrice(booking.totalPriceIdr)
+                    }}</span>
+                  </p>
+                  <div
+                    v-if="booking.allowedTransitions.includes('confirmed')"
+                    class="admin-booking-list__actions"
+                  >
+                    <button
+                      type="button"
+                      class="admin-button admin-button--danger"
+                      data-answer="cancelled"
+                      aria-keyshortcuts="d"
+                      :aria-label="`${tr(`ad.action.${booking.status}.cancelled`)} ${booking.customer.name}`"
+                      @click="answer(booking, 'cancelled', $event)"
+                    >
+                      {{ tr(`ad.action.${booking.status}.cancelled`) }}
+                    </button>
+                    <button
+                      type="button"
+                      class="admin-button admin-button--primary"
+                      data-answer="confirmed"
+                      aria-keyshortcuts="a"
+                      :aria-label="`${tr(`ad.action.${booking.status}.confirmed`)} ${booking.customer.name}`"
+                      @click="answer(booking, 'confirmed', $event)"
+                    >
+                      {{ tr(`ad.action.${booking.status}.confirmed`) }}
+                    </button>
+                  </div>
+                </li>
+              </ul>
+              <p
+                v-if="queue.length"
+                class="admin-queue__hint"
+                data-queue-shortcuts
+              >
+                <kbd>↑</kbd><kbd>↓</kbd> {{ tr("ad.today.keyMove") }} ·
+                <kbd>A</kbd> {{ tr("ad.today.keyApprove") }} · <kbd>D</kbd>
+                {{ tr("ad.today.keyDecline") }} · <kbd>Enter</kbd>
+                {{ tr("ad.today.keyOpen") }}
+              </p>
+              <Link
+                v-if="queueTotal > queue.length"
+                href="/admin/bookings?scope=pending"
+                class="admin-panel__more"
+                >{{ tr("ad.today.queueMore", { n: queueTotal }) }}</Link
+              >
+            </section>
+
+            <section
+              class="admin-panel"
+              :class="{ 'admin-panel--quiet': isTodayQuiet }"
+              aria-labelledby="today-agenda-title"
+              data-agenda
+            >
+              <header class="admin-panel__head">
+                <h2 id="today-agenda-title">
+                  {{ tr("ad.today.schedule")
+                  }}<span
+                    class="admin-tab__count"
+                    :class="{ 'admin-tab__count--zero': today.length === 0 }"
+                    >{{ today.length }}</span
+                  >
+                </h2>
+              </header>
+              <template v-if="!today.length">
+                <p class="admin-panel__empty">
+                  {{ tr("ad.today.scheduleEmpty") }}
+                </p>
+                <div
+                  v-if="!queue.length && !nextAppointments.length"
+                  class="admin-quiet-links"
+                  data-quiet-links
+                >
                   <Link href="/admin/schedule" class="admin-quiet-link">{{
                     tr("ad.today.openSchedule")
                   }}</Link>
@@ -448,107 +463,109 @@ function onQueueKeydown(event: KeyboardEvent): void {
                     >{{ tr("ad.today.openBookings") }}</Link
                   >
                 </div>
-              </div>
-              <div
-                v-if="nextAppointments.length"
-                class="admin-next-upcoming"
-                data-next-appointments
-              >
-                <h3 class="admin-next-upcoming__title">
-                  {{ tr("ad.today.nextHeading") }}
-                </h3>
-                <ol class="admin-agenda admin-agenda--upcoming">
-                  <li
-                    v-for="booking in nextAppointments"
-                    :key="booking.reference"
-                    :data-booking-row="booking.reference"
-                  >
-                    <div class="admin-agenda__when">
-                      <span class="admin-agenda__day">{{
-                        formatDay(booking.appointment.date, language, "short")
-                      }}</span>
-                      <time class="admin-agenda__time">{{
-                        booking.appointment.time
-                      }}</time>
-                    </div>
-                    <div class="admin-agenda__body">
-                      <Link
-                        class="admin-row-link"
-                        :href="bookingHref(booking)"
-                        :title="booking.reference"
-                        ><span class="admin-row-link__name">{{
-                          booking.customer.name
-                        }}</span></Link
-                      >
-                      <span class="admin-record-secondary"
-                        >{{ packageName(booking, language) }} ·
-                        {{ booking.totalDurationMinutes }}
-                        {{ tr("bookings.minutes") }} ·
-                        {{ tr("ad.list.guests", { n: booking.guests }) }}</span
-                      >
-                    </div>
-                    <span
-                      class="admin-status"
-                      :class="`admin-status--${booking.status}`"
-                      >{{ tr(`ad.status.${booking.status}`) }}</span
-                    >
-                  </li>
-                </ol>
-                <Link
-                  href="/admin/bookings?scope=upcoming"
-                  class="admin-panel__more"
-                  >{{ tr("ad.today.nextAll") }}</Link
+                <div
+                  v-if="nextAppointments.length"
+                  class="admin-next-upcoming"
+                  data-next-appointments
                 >
-              </div>
-            </template>
-            <p
-              v-else-if="!nextVisits.size"
-              class="admin-panel__empty admin-agenda__done"
-            >
-              {{ tr("ad.today.scheduleDone") }}
-            </p>
-            <ol v-if="today.length" class="admin-agenda">
-              <li
-                v-for="booking in today"
-                :key="booking.reference"
-                :data-booking-row="booking.reference"
-                :class="{
-                  'admin-agenda__later': !nextVisits.has(booking.reference),
-                }"
-              >
-                <time class="admin-agenda__time">{{
-                  booking.appointment.time
-                }}</time>
-                <div class="admin-agenda__body">
+                  <h3 class="admin-next-upcoming__title">
+                    {{ tr("ad.today.nextHeading") }}
+                  </h3>
+                  <ol class="admin-agenda admin-agenda--upcoming">
+                    <li
+                      v-for="booking in nextAppointments"
+                      :key="booking.reference"
+                      :data-booking-row="booking.reference"
+                    >
+                      <div class="admin-agenda__when">
+                        <span class="admin-agenda__day">{{
+                          formatDay(booking.appointment.date, language, "short")
+                        }}</span>
+                        <time class="admin-agenda__time">{{
+                          booking.appointment.time
+                        }}</time>
+                      </div>
+                      <div class="admin-agenda__body">
+                        <Link
+                          class="admin-row-link"
+                          :href="bookingHref(booking)"
+                          :title="booking.reference"
+                          ><span class="admin-row-link__name">{{
+                            booking.customer.name
+                          }}</span></Link
+                        >
+                        <span class="admin-record-secondary"
+                          >{{ packageName(booking, language) }} ·
+                          {{ booking.totalDurationMinutes }}
+                          {{ tr("bookings.minutes") }} ·
+                          {{
+                            tr("ad.list.guests", { n: booking.guests })
+                          }}</span
+                        >
+                      </div>
+                      <span
+                        class="admin-status"
+                        :class="`admin-status--${booking.status}`"
+                        >{{ tr(`ad.status.${booking.status}`) }}</span
+                      >
+                    </li>
+                  </ol>
                   <Link
-                    class="admin-row-link"
-                    :href="bookingHref(booking)"
-                    :title="booking.reference"
-                    ><span class="admin-row-link__name">{{
-                      booking.customer.name
-                    }}</span></Link
-                  >
-                  <span class="admin-record-secondary"
-                    >{{ packageName(booking, language) }} ·
-                    {{ booking.totalDurationMinutes }}
-                    {{ tr("bookings.minutes") }} ·
-                    {{ tr("ad.list.guests", { n: booking.guests }) }}</span
+                    href="/admin/bookings?scope=upcoming"
+                    class="admin-panel__more"
+                    >{{ tr("ad.today.nextAll") }}</Link
                   >
                 </div>
-                <span
-                  class="admin-status"
-                  :class="`admin-status--${booking.status}`"
-                  >{{ tr(`ad.status.${booking.status}`) }}</span
+              </template>
+              <p
+                v-else-if="!nextVisits.size"
+                class="admin-panel__empty admin-agenda__done"
+              >
+                {{ tr("ad.today.scheduleDone") }}
+              </p>
+              <ol v-if="today.length" class="admin-agenda">
+                <li
+                  v-for="booking in today"
+                  :key="booking.reference"
+                  :data-booking-row="booking.reference"
+                  :class="{
+                    'admin-agenda__later': !nextVisits.has(booking.reference),
+                  }"
                 >
-              </li>
-            </ol>
-            <Link
-              v-if="today.length > nextVisits.size"
-              href="/admin/schedule"
-              class="admin-panel__more admin-agenda__all"
-              >{{ tr("ad.today.scheduleAll") }}</Link
-            >
-          </section>
+                  <time class="admin-agenda__time">{{
+                    booking.appointment.time
+                  }}</time>
+                  <div class="admin-agenda__body">
+                    <Link
+                      class="admin-row-link"
+                      :href="bookingHref(booking)"
+                      :title="booking.reference"
+                      ><span class="admin-row-link__name">{{
+                        booking.customer.name
+                      }}</span></Link
+                    >
+                    <span class="admin-record-secondary"
+                      >{{ packageName(booking, language) }} ·
+                      {{ booking.totalDurationMinutes }}
+                      {{ tr("bookings.minutes") }} ·
+                      {{ tr("ad.list.guests", { n: booking.guests }) }}</span
+                    >
+                  </div>
+                  <span
+                    class="admin-status"
+                    :class="`admin-status--${booking.status}`"
+                    >{{ tr(`ad.status.${booking.status}`) }}</span
+                  >
+                </li>
+              </ol>
+              <Link
+                v-if="today.length > nextVisits.size"
+                href="/admin/schedule"
+                class="admin-panel__more admin-agenda__all"
+                >{{ tr("ad.today.scheduleAll") }}</Link
+              >
+            </section>
+          </div>
         </div>
 
         <AdminReportSection v-if="report" :report="report" />

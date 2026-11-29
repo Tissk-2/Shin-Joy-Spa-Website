@@ -169,6 +169,9 @@ describe("admin Reports section inside /admin", () => {
     expect(wrapper.get("h1").text()).toBe("Today");
     expect(wrapper.find("[data-overview-tabs]").exists()).toBe(false);
     expect(wrapper.get("[data-report-section] h2").text()).toBe("Reports");
+    expect(wrapper.find(".admin-report-bar").exists()).toBe(true);
+    expect(wrapper.find(".admin-reports-hero-row").exists()).toBe(true);
+    expect(wrapper.find(".admin-reports-secondary-row").exists()).toBe(true);
     expect(wrapper.get("[data-kpi='total']").text()).toContain("12");
     expect(wrapper.get("[data-kpi-delta='total']").text()).toBe("+20%");
     expect(wrapper.get("[data-kpi-delta='lost']").classes()).toContain(
@@ -211,6 +214,9 @@ describe("admin Reports section inside /admin", () => {
     expect(wrapper.get("[data-report-hours]").text()).toContain("10");
     expect(wrapper.get("[data-report-outcomes]").text()).toContain(
       "Expired (past review window)",
+    );
+    expect(wrapper.get("[data-report-channels]").text()).toContain(
+      "Counted across all bookings in this period.",
     );
     expect(wrapper.get("[data-report-channels]").text()).toContain(
       "Online website",

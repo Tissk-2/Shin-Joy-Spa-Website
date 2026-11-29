@@ -363,18 +363,24 @@ const channelTotal = computed(() =>
     aria-labelledby="admin-reports-title"
     data-report-section
   >
-    <header class="admin-report-section__head">
-      <div>
+    <header class="admin-report-bar">
+      <div class="admin-report-bar__heading">
         <h2 id="admin-reports-title">{{ tr("ad.reports.title") }}</h2>
-        <p class="admin-record-secondary">{{ tr("ad.reports.subtitle") }}</p>
+        <span class="admin-report-bar__sep" aria-hidden="true">·</span>
+        <p class="admin-record-secondary" data-report-range>
+          {{ rangeLabel }}
+        </p>
+        <p
+          v-if="loading"
+          class="admin-loading"
+          data-report-loading
+          role="status"
+          aria-live="polite"
+        >
+          {{ tr("ad.reports.loading") }}
+        </p>
       </div>
-      <Link href="/admin/bookings" class="admin-header-link">
-        {{ tr("ad.reports.viewBookings") }}
-        <ArrowUpRight aria-hidden="true" />
-      </Link>
-    </header>
 
-    <div class="admin-report-toolbar">
       <div
         class="admin-segmented"
         role="group"
@@ -393,29 +399,14 @@ const channelTotal = computed(() =>
           {{ tr(`ad.reports.period.${period}`) }}
         </button>
       </div>
-      <div class="admin-report-toolbar__meta">
-        <p
-          v-if="loading"
-          class="admin-loading"
-          data-report-loading
-          role="status"
-          aria-live="polite"
-        >
-          {{ tr("ad.reports.loading") }}
-        </p>
-        <p class="admin-record-secondary" data-report-range>
-          {{ rangeLabel }}
-        </p>
-      </div>
-    </div>
+    </header>
 
     <div
       class="admin-reports-workspace"
       :class="{ 'is-loading': loading }"
       :aria-busy="loading"
     >
-      <!-- LEFT PRIMARY STAGE: KPI + accurate daily trend, peak hours, booking channels -->
-      <div class="admin-reports-primary">
+      <div class="admin-reports-hero-row">
         <section
           class="admin-panel admin-hero-report"
           :aria-label="tr('ad.reports.title')"
@@ -678,120 +669,7 @@ const channelTotal = computed(() =>
         </section>
 
         <section
-          class="admin-panel"
-          aria-labelledby="report-hours-title"
-          data-report-hours
-        >
-          <header class="admin-panel__head admin-report-panel__head">
-            <div class="admin-report-panel__heading">
-              <div class="admin-report-panel__title-row">
-                <h3 id="report-hours-title">
-                  {{ tr("ad.reports.hoursTitle") }}
-                </h3>
-                <span
-                  v-if="busiestHour"
-                  class="admin-report-pill"
-                  data-report-peak-hour
-                >
-                  {{
-                    tr("ad.reports.peakSummary", {
-                      hour: busiestHour.hour,
-                      count: busiestHour.count,
-                    })
-                  }}
-                </span>
-              </div>
-              <p>{{ tr("ad.reports.hoursSub") }}</p>
-            </div>
-          </header>
-          <p v-if="!hasPeakHours" class="admin-panel__empty">
-            {{ tr("ad.reports.hoursEmpty") }}
-          </p>
-          <div v-else class="admin-hours-wrap">
-            <div class="admin-hours-guides" aria-hidden="true">
-              <span class="admin-trend-chart__guide" />
-              <span class="admin-trend-chart__guide" />
-            </div>
-            <div class="admin-hours-chart" role="list">
-              <div
-                v-for="slot in report.peakHours"
-                :key="slot.hour"
-                class="admin-hours-chart__col"
-                role="listitem"
-                :aria-label="`${slot.hour} WIB: ${tr('ad.reports.bookingCount', { n: slot.count })}`"
-              >
-                <span class="admin-hours-chart__count">{{
-                  slot.count > 0 ? slot.count : ""
-                }}</span>
-                <span class="admin-hours-chart__track" aria-hidden="true">
-                  <span
-                    class="admin-hours-chart__bar"
-                    :class="{
-                      'admin-hours-chart__bar--peak':
-                        slot.count > 0 && slot.count === maxHourCount,
-                    }"
-                    :style="{
-                      height:
-                        slot.count > 0
-                          ? barHeightPercent(slot.count, maxHourCount)
-                          : '0%',
-                    }"
-                  />
-                </span>
-                <span class="admin-hours-chart__label">{{
-                  slot.hour.slice(0, 2)
-                }}</span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section
-          class="admin-panel"
-          aria-labelledby="report-channels-title"
-          data-report-channels
-        >
-          <header class="admin-panel__head">
-            <h3 id="report-channels-title">
-              {{ tr("ad.reports.channelsTitle") }}
-            </h3>
-          </header>
-          <ul class="admin-report-list" role="list">
-            <li
-              v-for="channel in report.channels"
-              :key="channel.key"
-              class="admin-report-bar-row"
-              :class="{ 'is-zero': channel.count === 0 }"
-            >
-              <div class="admin-report-bar-row__top">
-                <span>{{ tr(`ad.reports.channel.${channel.key}`) }}</span>
-                <span class="admin-report-bar-row__metric">
-                  <strong>{{ channel.count }}</strong>
-                  <span v-if="channelTotal > 0" class="admin-record-secondary">
-                    {{ Math.round((channel.count / channelTotal) * 100) }}%
-                  </span>
-                </span>
-              </div>
-              <div class="admin-report-meter" aria-hidden="true">
-                <span
-                  class="admin-report-meter__fill admin-report-meter__fill--channel"
-                  :style="{
-                    width:
-                      channel.count > 0
-                        ? meterWidthPercent(channel.count, channelTotal)
-                        : '0%',
-                  }"
-                />
-              </div>
-            </li>
-          </ul>
-        </section>
-      </div>
-
-      <!-- RIGHT RAIL: non-redundant status breakdown + top treatments -->
-      <div class="admin-reports-rail">
-        <section
-          class="admin-panel"
+          class="admin-panel admin-outcomes-panel"
           aria-labelledby="report-outcomes-title"
           data-report-outcomes
         >
@@ -954,6 +832,77 @@ const channelTotal = computed(() =>
             }}
           </p>
         </section>
+      </div>
+
+      <div class="admin-reports-secondary-row">
+        <section
+          class="admin-panel admin-hours-panel"
+          aria-labelledby="report-hours-title"
+          data-report-hours
+        >
+          <header class="admin-panel__head admin-report-panel__head">
+            <div class="admin-report-panel__heading">
+              <div class="admin-report-panel__title-row">
+                <h3 id="report-hours-title">
+                  {{ tr("ad.reports.hoursTitle") }}
+                </h3>
+                <span
+                  v-if="busiestHour"
+                  class="admin-report-pill"
+                  data-report-peak-hour
+                >
+                  {{
+                    tr("ad.reports.peakSummary", {
+                      hour: busiestHour.hour,
+                      count: busiestHour.count,
+                    })
+                  }}
+                </span>
+              </div>
+              <p>{{ tr("ad.reports.hoursSub") }}</p>
+            </div>
+          </header>
+          <p v-if="!hasPeakHours" class="admin-panel__empty">
+            {{ tr("ad.reports.hoursEmpty") }}
+          </p>
+          <div v-else class="admin-hours-wrap">
+            <div class="admin-hours-guides" aria-hidden="true">
+              <span class="admin-trend-chart__guide" />
+              <span class="admin-trend-chart__guide" />
+            </div>
+            <div class="admin-hours-chart" role="list">
+              <div
+                v-for="slot in report.peakHours"
+                :key="slot.hour"
+                class="admin-hours-chart__col"
+                role="listitem"
+                :aria-label="`${slot.hour} WIB: ${tr('ad.reports.bookingCount', { n: slot.count })}`"
+              >
+                <span class="admin-hours-chart__count">{{
+                  slot.count > 0 ? slot.count : ""
+                }}</span>
+                <span class="admin-hours-chart__track" aria-hidden="true">
+                  <span
+                    class="admin-hours-chart__bar"
+                    :class="{
+                      'admin-hours-chart__bar--peak':
+                        slot.count > 0 && slot.count === maxHourCount,
+                    }"
+                    :style="{
+                      height:
+                        slot.count > 0
+                          ? barHeightPercent(slot.count, maxHourCount)
+                          : '0%',
+                    }"
+                  />
+                </span>
+                <span class="admin-hours-chart__label">{{
+                  slot.hour.slice(0, 2)
+                }}</span>
+              </div>
+            </div>
+          </div>
+        </section>
 
         <section
           class="admin-panel"
@@ -986,7 +935,6 @@ const channelTotal = computed(() =>
                       tr("bookings.vip")
                     }}</span>
                     <span class="admin-record-secondary">
-                      ·
                       {{ tr(`bookings.treatmentMode.${row.treatmentMode}`) }}
                       · {{ row.durationMinutes }}
                       {{ tr("bookings.minutes") }}
@@ -1012,6 +960,48 @@ const channelTotal = computed(() =>
               </div>
             </li>
           </ol>
+        </section>
+
+        <section
+          class="admin-panel"
+          aria-labelledby="report-channels-title"
+          data-report-channels
+        >
+          <header class="admin-panel__head">
+            <h3 id="report-channels-title">
+              {{ tr("ad.reports.channelsTitle") }}
+            </h3>
+            <p>{{ tr("ad.reports.channelsSub") }}</p>
+          </header>
+          <ul class="admin-report-list" role="list">
+            <li
+              v-for="channel in report.channels"
+              :key="channel.key"
+              class="admin-report-bar-row"
+              :class="{ 'is-zero': channel.count === 0 }"
+            >
+              <div class="admin-report-bar-row__top">
+                <span>{{ tr(`ad.reports.channel.${channel.key}`) }}</span>
+                <span class="admin-report-bar-row__metric">
+                  <strong>{{ channel.count }}</strong>
+                  <span v-if="channelTotal > 0" class="admin-record-secondary">
+                    {{ Math.round((channel.count / channelTotal) * 100) }}%
+                  </span>
+                </span>
+              </div>
+              <div class="admin-report-meter" aria-hidden="true">
+                <span
+                  class="admin-report-meter__fill admin-report-meter__fill--channel"
+                  :style="{
+                    width:
+                      channel.count > 0
+                        ? meterWidthPercent(channel.count, channelTotal)
+                        : '0%',
+                  }"
+                />
+              </div>
+            </li>
+          </ul>
         </section>
       </div>
     </div>

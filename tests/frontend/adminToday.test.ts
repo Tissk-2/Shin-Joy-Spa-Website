@@ -250,14 +250,24 @@ describe("admin Today page", () => {
   });
 
   // Catches empty panels rendering as blank boxes.
-  it("says so when nothing waits and nothing is booked today", () => {
+  it("says so when nothing waits and nothing is booked today, collapsing into a compact quiet band", () => {
     const wrapper = mountPage({ queue: [], queueTotal: 0, today: [] });
+    expect(wrapper.get(".admin-today").classes()).toContain(
+      "admin-today--quiet",
+    );
+    expect(wrapper.get("[data-queue]").classes()).toContain(
+      "admin-panel--quiet",
+    );
+    expect(wrapper.get("[data-agenda]").classes()).toContain(
+      "admin-panel--quiet",
+    );
     expect(wrapper.get("[data-queue]").text()).toContain(
       "No requests are waiting.",
     );
     expect(wrapper.get("[data-agenda]").text()).toContain(
       "No appointments today.",
     );
+    expect(wrapper.find("[data-quiet-links]").exists()).toBe(true);
   });
 
   // Catches the owner-only pricing warning showing to staff, or hiding from the owner.
