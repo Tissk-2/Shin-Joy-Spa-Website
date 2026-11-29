@@ -11,7 +11,6 @@ import {
   CalendarDays,
   CircleHelp,
   DoorOpen,
-  FileText,
   LayoutDashboard,
   Menu,
   Settings,
@@ -79,7 +78,6 @@ const navGroups = computed(() => {
       items: [
         { href: "/admin/rooms", label: tr("ad.nav.rooms"), icon: DoorOpen },
         { href: "/admin/catalog", label: tr("ad.nav.catalog"), icon: BookOpen },
-        { href: "/admin/content", label: tr("ad.nav.content"), icon: FileText },
         { href: "/admin/guide", label: tr("ad.nav.guide"), icon: CircleHelp },
       ],
     },

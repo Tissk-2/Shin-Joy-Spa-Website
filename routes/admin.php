@@ -4,7 +4,6 @@ use App\Http\Controllers\Admin\AdminBookingController;
 use App\Http\Controllers\Admin\AdminBookingSettingsController;
 use App\Http\Controllers\Admin\AdminCatalogController;
 use App\Http\Controllers\Admin\AdminCatalogPackageController;
-use App\Http\Controllers\Admin\AdminContentController;
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminGuideController;
 use App\Http\Controllers\Admin\AdminLoginController;
@@ -37,13 +36,6 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::get('/settings/booking', [AdminBookingSettingsController::class, 'edit'])->name('settings.booking.edit');
         Route::patch('/settings/booking', [AdminBookingSettingsController::class, 'update'])
             ->middleware('throttle:room-write')->name('settings.booking.update');
-        Route::get('/content', [AdminContentController::class, 'index'])->name('content.index');
-        Route::post('/content', [AdminContentController::class, 'store'])
-            ->middleware('throttle:catalog-write')
-            ->name('content.store');
-        Route::post('/content/reset', [AdminContentController::class, 'reset'])
-            ->middleware('throttle:catalog-write')
-            ->name('content.reset');
         Route::get('/guide', AdminGuideController::class)->name('guide');
         Route::get('/catalog', [AdminCatalogController::class, 'index'])->name('catalog.index');
         Route::get('/catalog/packages/{service:slug}/edit', [AdminCatalogPackageController::class, 'edit'])

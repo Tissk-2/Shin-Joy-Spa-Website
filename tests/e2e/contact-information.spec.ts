@@ -2,32 +2,14 @@ import { expect, test, type Page } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 
-import { registerVerifiedAdmin } from "./helpers/admin";
+import { registerCustomer, verifyCustomer } from "./helpers/auth";
 import { futureDate } from "./helpers/dates";
 import { projectRoot, resetTestingDatabase } from "./testing-environment";
 
 test.beforeAll(resetTestingDatabase);
 
-const addressId = "Jl. Mawar & Melati No. 8, Malang";
-const addressEn = "8 Rose & Jasmine Street, Malang";
-const phoneId = "+62 811-2345-6789";
-const phoneEn = "+62 812-9876-5432";
-
-async function saveContact(
-  page: Page,
-  addressIndonesian: string,
-  addressEnglish: string,
-  phoneIndonesian: string,
-  phoneEnglish: string,
-): Promise<void> {
-  await page.goto("/admin/content");
-  await page.locator("#content-loc-address-id").fill(addressIndonesian);
-  await page.locator("#content-loc-address-en").fill(addressEnglish);
-  await page.locator("#content-loc-phone-id").fill(phoneIndonesian);
-  await page.locator("#content-loc-phone-en").fill(phoneEnglish);
-  await page.locator("[data-content-save]").click();
-  await expect(page.getByRole("status")).toBeVisible();
-}
+const builtInAddress = "Jalan Terusan Batubara No. 12, Lantai 2";
+const builtInPhone = "+62 895-3247-48530";
 
 async function expectMapQuery(page: Page, address: string): Promise<void> {
   // The map loads on request; after a language switch it may already be open.
@@ -74,7 +56,7 @@ async function captureContactScreenshots(page: Page): Promise<void> {
   }
 }
 
-test("CMS contact edits reach public links, booking action, and the downloaded booking card", async ({
+test("built-in contact details reach public links, booking action, and the downloaded booking card", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -91,35 +73,41 @@ test("CMS contact edits reach public links, booking action, and the downloaded b
     };
   });
 
-  await registerVerifiedAdmin(page, "contact-consistency-admin@example.com");
-  await saveContact(page, addressId, addressEn, phoneId, phoneEn);
-
   await page.goto("/");
-  await expect(page.locator("#contact")).toContainText(addressId);
-  await expect(page.locator("#contact")).toContainText(phoneId);
-  await expect(page.locator(".catalog-menu-footer")).toContainText(addressId);
-  await expect(page.locator(".footer-contact")).toContainText(addressId);
-  await expect(page.locator(".footer-contact")).toContainText(phoneId);
-  await expectMapQuery(page, addressId);
+  await expect(page.locator("#contact")).toContainText(builtInAddress);
+  await expect(page.locator("#contact")).toContainText(builtInPhone);
+  await expect(page.locator(".catalog-menu-footer")).toContainText(
+    builtInAddress,
+  );
+  await expect(page.locator(".footer-contact")).toContainText(builtInAddress);
+  await expect(page.locator(".footer-contact")).toContainText(builtInPhone);
+  await expectMapQuery(page, builtInAddress);
 
   await page.getByRole("button", { name: "EN", exact: true }).click();
-  await expect(page.locator("#contact")).toContainText(addressEn);
-  await expect(page.locator("#contact")).toContainText(phoneEn);
-  await expect(page.locator(".catalog-menu-footer")).toContainText(addressEn);
-  await expect(page.locator(".footer-contact")).toContainText(addressEn);
-  await expect(page.locator(".footer-contact")).toContainText(phoneEn);
-  await expectMapQuery(page, addressEn);
+  await expect(page.locator("#contact")).toContainText(builtInAddress);
+  await expect(page.locator("#contact")).toContainText(builtInPhone);
+  await expect(page.locator(".catalog-menu-footer")).toContainText(
+    builtInAddress,
+  );
+  await expect(page.locator(".footer-contact")).toContainText(builtInAddress);
+  await expect(page.locator(".footer-contact")).toContainText(builtInPhone);
+  await expectMapQuery(page, builtInAddress);
+
+  await registerCustomer(page, "contact-consistency-guest@example.com");
+  await verifyCustomer(page, "contact-consistency-guest@example.com");
 
   await captureContactScreenshots(page);
 
   await page.goto("/services");
-  await expect(page.locator(".catalog-menu-footer")).toContainText(addressEn);
-  await expect(page.locator(".footer-contact")).toContainText(phoneEn);
+  await expect(page.locator(".catalog-menu-footer")).toContainText(
+    builtInAddress,
+  );
+  await expect(page.locator(".footer-contact")).toContainText(builtInPhone);
 
   await page.goto("/booking?service=nezuko");
   await expect(page.locator(".summary-card__help a")).toHaveAttribute(
     "href",
-    "https://wa.me/6281298765432",
+    "https://wa.me/62895324748530",
   );
   const configurator = page.locator(".package-configurator");
   await configurator.getByRole("radio", { name: /regular|reguler/i }).click();
@@ -153,28 +141,11 @@ test("CMS contact edits reach public links, booking action, and the downloaded b
             .__contactCardText,
       ),
     )
-    .toContain(addressEn);
+    .toContain(builtInAddress);
   expect(
     await page.evaluate(
       () =>
         (window as Window & { __contactCardText: string[] }).__contactCardText,
     ),
-  ).not.toContain(`${addressEn}, Malang`);
-
-  for (const invalidPhone of [
-    "62 0812-3456-7890",
-    "+62 0812-3456-7890",
-    "0062 0812-3456-7890",
-  ]) {
-    await saveContact(page, addressId, addressEn, phoneId, invalidPhone);
-    await page.goto("/booking?service=nezuko");
-    await expect(page.locator(".summary-card__help a")).toHaveCount(0);
-  }
-});
-
-test.afterEach(async ({ page }) => {
-  await page.goto("/admin/content");
-  if ((await page.locator("#content-loc-address-id").count()) === 0) return;
-
-  await saveContact(page, "", "", "", "");
+  ).not.toContain(`${builtInAddress}, Malang`);
 });

@@ -368,7 +368,6 @@ export interface AppPageProps extends PageProps {
   locale: Locale;
   flash: { status?: string };
   catalog: { packages: PackageLinkData[] };
-  content: Record<string, { id?: string; en?: string }>;
   adminNav?: { pendingBookings: number } | null;
 }
 

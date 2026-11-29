@@ -21,9 +21,9 @@ For the owner and the staff who run bookings, and for whoever deploys the site. 
 |---|---|---|
 | Owner | A verified account, then `php artisan owner:grant <email>` | Everything below, plus: give and remove booking management and Telegram links (**Staff**, `/admin/staff`), booking settings (`/admin/settings/booking`), rooms, and confirming package pricing |
 | Staff with booking management | A verified account, then `php artisan admin:grant <email>`, then the owner selects **Grant booking management** on the Staff page | Approve, decline, cancel, complete and record no-shows; enter outside bookings; maintenance periods; plus everything an admin can do |
-| Admin without booking management | A verified account, then `php artisan admin:grant <email>` | See every booking, with the guest's contact details; edit the catalog (including prices) and the homepage text (**Content**), including the phone number customers use to reach the spa. No booking decisions |
+| Admin without booking management | A verified account, then `php artisan admin:grant <email>` | See every booking, with the guest's contact details; edit the catalog (including prices). No booking decisions |
 
-**Admin access is not view-only.** Give it only to people you trust with prices and the public pages. Only a command removes it: `php artisan admin:revoke <email>` (see 4.6).
+**Admin access is not view-only.** Give it only to people you trust with prices and the public catalog. Only a command removes it: `php artisan admin:revoke <email>` (see 4.6).
 
 **A price change needs the owner again.** Changing a package's price, by anyone, clears the owner's pricing confirmation: the package's **Package pricing** shows "Not verified". Until the owner confirms the price again on the package's page under **Catalog**, new requests for that package are limited to one guest, or refused altogether with room scheduling on.
 

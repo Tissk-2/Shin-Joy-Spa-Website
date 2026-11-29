@@ -1,10 +1,6 @@
 import { translate } from "@/composables/useLanguage";
 import type { Locale } from "@/types";
 
-export type ContactContent = Readonly<
-  Record<string, Readonly<Partial<Record<Locale, string>>>>
->;
-
 export interface ContactInformation {
   address: string;
   hours: string;
@@ -13,15 +9,6 @@ export interface ContactInformation {
   whatsappUrl: string | null;
   mapEmbedUrl: string;
   directionsUrl: string;
-}
-
-function localizedValue(
-  content: ContactContent,
-  locale: Locale,
-  key: string,
-): string {
-  const override = content[key]?.[locale]?.trim();
-  return override || translate(locale, key);
 }
 
 export function normalizeContactPhone(value: string): string | null {
@@ -66,22 +53,17 @@ function mapUrl(address: string, embed: boolean): string {
   return url.toString();
 }
 
-export function resolveContactInformation(
-  locale: Locale,
-  content: ContactContent = {},
-): ContactInformation {
-  const address = localizedValue(content, locale, "loc.address");
-  const phone = localizedValue(content, locale, "loc.phone");
+export function resolveContactInformation(locale: Locale): ContactInformation {
+  const address = translate(locale, "loc.address");
+  const phone = translate(locale, "loc.phone");
   const normalizedPhone = normalizeContactPhone(phone);
 
   return {
     address,
-    hours: localizedValue(content, locale, "loc.hours"),
+    hours: translate(locale, "loc.hours"),
     phone,
     phoneUrl: `tel:${phone.replace(/[^+\d]/g, "")}`,
-    whatsappUrl: normalizedPhone
-      ? `https://wa.me/${normalizedPhone}`
-      : null,
+    whatsappUrl: normalizedPhone ? `https://wa.me/${normalizedPhone}` : null,
     mapEmbedUrl: mapUrl(address, true),
     directionsUrl: mapUrl(address, false),
   };

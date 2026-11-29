@@ -11,6 +11,7 @@ use Database\Seeders\ServiceCatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -27,7 +28,11 @@ class InertiaSharedDataTest extends TestCase
                 ->where('auth.user', null)
                 ->where('auth.canAccessAdmin', false)
                 ->where('locale', 'id')
-                ->where('flash.status', null));
+                ->where('flash.status', null)
+                ->missing('content'));
+
+        $this->assertFalse(Schema::hasTable('page_contents'));
+        $this->assertFalse(Schema::hasTable('content_revisions'));
     }
 
     public function test_admin_access_shared_prop_is_derived_from_current_verification_and_role_state(): void

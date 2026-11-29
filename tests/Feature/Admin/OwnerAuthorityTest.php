@@ -150,7 +150,7 @@ class OwnerAuthorityTest extends TestCase
     {
         foreach ([UserRole::Owner, UserRole::Admin, UserRole::Customer] as $role) {
             $user = User::factory()->create(['role' => $role]);
-            foreach (['/admin', '/admin/bookings', '/admin/content'] as $url) {
+            foreach (['/admin', '/admin/bookings'] as $url) {
                 $response = $this->actingAs($user)->get($url);
                 $role === UserRole::Customer ? $response->assertForbidden() : $response->assertOk();
             }

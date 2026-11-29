@@ -303,7 +303,6 @@ describe("administrator layout", () => {
       "/admin/schedule",
       "/admin/rooms",
       "/admin/catalog",
-      "/admin/content",
       "/admin/guide",
     ]);
 
@@ -315,7 +314,6 @@ describe("administrator layout", () => {
       "/admin/schedule",
       "/admin/rooms",
       "/admin/catalog",
-      "/admin/content",
       "/admin/guide",
       "/admin/reports",
       "/admin/staff",

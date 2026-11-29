@@ -52,12 +52,6 @@ return [
         'catalog_missing' => 'Perawatan yang dipilih atau induk katalognya sudah tidak ada. Muat ulang dan periksa perawatan yang kompatibel.',
         'conflict' => 'Perubahan ini bertentangan dengan :count reservasi terlindungi: :references. Selesaikan pemesanan tersebut melalui alur pemesanan yang tersedia terlebih dahulu.',
     ],
-    'content' => [
-        'saved' => 'Konten halaman disimpan.',
-        'reset' => 'Konten dikembalikan ke teks bawaan.',
-        'stale' => 'Orang lain sudah menyimpan konten halaman lebih dulu. Muat ulang untuk melihat teks terbaru, lalu terapkan ulang perubahan Anda.',
-        'empty' => 'Ubah setidaknya satu kolom sebelum menyimpan.',
-    ],
     'catalog' => [
         'validation' => [
             'extension_total' => 'Tambahan ini ditambah perawatan terpanjang dengan mode yang sama harus muat dalam jam layanan 09.00–21.00 (maksimal :max menit).',

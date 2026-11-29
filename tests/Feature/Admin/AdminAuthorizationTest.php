@@ -86,6 +86,8 @@ class AdminAuthorizationTest extends TestCase
                 ->where('customerNoticesEnabled', true)
                 ->where('telegramActionsEnabled', true)
                 ->has('canCreateBooking'));
+
+        $this->actingAs($admin)->get('/admin/content')->assertNotFound();
     }
 
     public function test_revoked_admin_is_denied_using_the_current_database_role_for_every_admin_content_route(): void
@@ -239,7 +241,6 @@ class AdminAuthorizationTest extends TestCase
             '/admin',
             '/admin/bookings',
             "/admin/bookings/{$booking->reference}",
-            '/admin/content',
             '/admin/guide',
         ];
     }

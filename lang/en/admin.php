@@ -52,12 +52,6 @@ return [
         'catalog_missing' => 'A selected treatment or its catalog parent no longer exists. Reload and review compatible treatments.',
         'conflict' => 'This change conflicts with :count protected reservation(s): :references. Resolve these bookings through the existing booking workflow first.',
     ],
-    'content' => [
-        'saved' => 'Page content saved.',
-        'reset' => 'Page content reset to the default text.',
-        'stale' => 'Someone else saved the page content first. Reload to see the latest text, then reapply your changes.',
-        'empty' => 'Change at least one field before saving.',
-    ],
     'catalog' => [
         'validation' => [
             'extension_total' => 'This extension plus the longest treatment in the same mode must fit within the 09:00–21:00 service day (at most :max minutes).',

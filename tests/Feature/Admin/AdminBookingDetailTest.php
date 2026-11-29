@@ -98,7 +98,7 @@ class AdminBookingDetailTest extends TestCase
 
         $props = $response->inertiaProps();
         $this->assertSame(
-            ['errors', 'auth', 'locale', 'flash', 'catalog', 'content', 'adminNav', 'booking', 'backUrl'],
+            ['errors', 'auth', 'locale', 'flash', 'catalog', 'adminNav', 'booking', 'backUrl'],
             array_keys($props),
         );
         $this->assertSame([

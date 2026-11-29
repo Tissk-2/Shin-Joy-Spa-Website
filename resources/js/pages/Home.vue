@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, usePage } from "@inertiajs/vue3";
+import { Head, Link } from "@inertiajs/vue3";
 import { MapPin, Pause, Play } from "lucide-vue-next";
 import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
 import CatalogMenuFooter from "@/components/CatalogMenuFooter.vue";
@@ -8,19 +8,13 @@ import { useContactInformation } from "@/composables/useContactInformation";
 import { useLanguage } from "@/composables/useLanguage";
 import faqs from "@/data/faq";
 import MainLayout from "@/layouts/MainLayout.vue";
-import type { AppPageProps, PublicCatalogCategoryData } from "@/types";
+import type { PublicCatalogCategoryData } from "@/types";
 
 const props = defineProps<{
   categories: readonly PublicCatalogCategoryData[];
 }>();
 const { language, tr } = useLanguage();
 const contactInformation = useContactInformation();
-const pageProps = usePage<AppPageProps>();
-
-function c(key: string): string {
-  const override = pageProps.props.content?.[key]?.[language.value];
-  return override && override.trim() ? override : tr(key);
-}
 
 const visibleCategories = computed(() =>
   props.categories.filter((category) => category.packages.length > 0),
@@ -309,12 +303,12 @@ onUnmounted(() => {
       </div>
       <div class="hero__scrim"></div>
       <div class="container hero__inner">
-        <span class="eyebrow reveal">{{ c("hero.eyebrow") }}</span>
+        <span class="eyebrow reveal">{{ tr("hero.eyebrow") }}</span>
         <h1 class="hero-title reveal" data-delay="1">
-          {{ c("hero.heading") }}
-          <span class="hero-title__accent">{{ c("hero.headingAccent") }}</span>
+          {{ tr("hero.heading") }}
+          <span class="hero-title__accent">{{ tr("hero.headingAccent") }}</span>
         </h1>
-        <p class="reveal" data-delay="2">{{ c("hero.sub") }}</p>
+        <p class="reveal" data-delay="2">{{ tr("hero.sub") }}</p>
         <div class="hero__cta reveal" data-delay="3">
           <Link class="btn btn--primary btn--lg" href="/booking">{{
             tr("hero.cta1")
@@ -370,8 +364,8 @@ onUnmounted(() => {
       <div class="container home-about">
         <div class="home-about__body">
           <div class="home-about__intro">
-            <h2 id="about-title" class="reveal">{{ c("about.title") }}</h2>
-            <p class="reveal" data-delay="1">{{ c("about.body") }}</p>
+            <h2 id="about-title" class="reveal">{{ tr("about.title") }}</h2>
+            <p class="reveal" data-delay="1">{{ tr("about.body") }}</p>
           </div>
           <dl class="fact-list reveal" data-delay="2">
             <div>

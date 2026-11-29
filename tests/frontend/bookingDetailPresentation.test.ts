@@ -13,7 +13,6 @@ const inertia = vi.hoisted(() => ({
       locale: "en" as Locale,
       flash: {},
       catalog: { packages: [] },
-      content: {} as Record<string, never>,
     },
   },
 }));

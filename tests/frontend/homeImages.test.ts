@@ -14,7 +14,6 @@ vi.mock("@inertiajs/vue3", async () => {
       locale: "id",
       flash: {},
       catalog: { packages: [] },
-      content: {},
     },
   });
 
