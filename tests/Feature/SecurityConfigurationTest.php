@@ -4,10 +4,13 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Env;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
+use Pdo\Mysql;
 use Tests\TestCase;
 
 class SecurityConfigurationTest extends TestCase
@@ -70,7 +73,7 @@ class SecurityConfigurationTest extends TestCase
         }
 
         $sslAttribute = PHP_VERSION_ID >= 80500
-            ? \Pdo\Mysql::ATTR_SSL_CA
+            ? Mysql::ATTR_SSL_CA
             : \PDO::MYSQL_ATTR_SSL_CA;
 
         $this->assertArrayHasKey($sslAttribute, $database['connections']['mysql']['options']);
@@ -90,7 +93,7 @@ class SecurityConfigurationTest extends TestCase
         $reset->assertOk()->assertJsonStructure(['url'])->assertJsonCount(1);
 
         $this->assertTrue(URL()->hasValidSignature(
-            \Illuminate\Http\Request::create($verification->json('url')),
+            Request::create($verification->json('url')),
         ));
         $this->assertStringContainsString('/verify-email/'.$user->getKey().'/', $verification->json('url'));
         $this->assertStringContainsString('/reset-password/', $reset->json('url'));
@@ -115,17 +118,18 @@ class SecurityConfigurationTest extends TestCase
             ->assertJsonValidationErrors('email');
     }
 
-    // Production break caught: custom verification routes must retain Fortify's configured shared limiter policy.
-    public function test_verification_routes_use_the_configured_fortify_verification_limiter(): void
+    // Production break caught: custom verification routes must retain dedicated verification rate limiters.
+    public function test_verification_routes_use_dedicated_verification_rate_limiters(): void
     {
-        $limiter = 'throttle:'.config('fortify.limiters.verification', '6,1');
         $verifyRoute = Route::getRoutes()->getByName('verification.verify');
         $sendRoute = Route::getRoutes()->getByName('verification.send');
 
         $this->assertNotNull($verifyRoute);
         $this->assertNotNull($sendRoute);
-        $this->assertContains($limiter, $verifyRoute->gatherMiddleware());
-        $this->assertContains($limiter, $sendRoute->gatherMiddleware());
+        $this->assertNotNull(RateLimiter::limiter('verification-verify'));
+        $this->assertNotNull(RateLimiter::limiter('verification-send'));
+        $this->assertContains('throttle:verification-verify', $verifyRoute->gatherMiddleware());
+        $this->assertContains('throttle:verification-send', $sendRoute->gatherMiddleware());
         $this->assertContains('auth', $verifyRoute->gatherMiddleware());
         $this->assertContains('signed', $verifyRoute->gatherMiddleware());
         $this->assertContains('auth', $sendRoute->gatherMiddleware());

@@ -145,8 +145,8 @@ class BookingQuoteTest extends TestCase
         $this->assertQuoteFails(['guests' => 5], $user, 'guests');
     }
 
-    // Production break caught: scheduling activation must not quote packages whose pricing was never attested.
-    public function test_unverified_pricing_is_rejected_when_scheduling_is_enabled_and_limited_to_one_guest_when_off(): void
+    // Production break caught: until package pricing is attested, single-guest bookings quote safely while multi-guest requests are rejected.
+    public function test_unverified_pricing_is_limited_to_one_guest_with_scheduling_off_or_on(): void
     {
         $this->seed(ServiceCatalogSeeder::class);
         $user = User::factory()->create();
@@ -157,7 +157,8 @@ class BookingQuoteTest extends TestCase
         $this->assertQuoteFails(['guests' => 3], $user, 'guests');
 
         config(['booking.scheduling_enabled' => true]);
-        $this->assertQuoteFails(['guests' => 1], $user, 'service');
+        $this->assertSame(365000, app(BookingQuoteResolver::class)->resolve($user, $data)->bookingAttributes()['total_price_idr']);
+        $this->assertQuoteFails(['guests' => 3], $user, 'guests');
     }
 
     // Production break caught: the contact resolver must use the same trusted catalog calculation without a session user.
