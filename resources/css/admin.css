@@ -749,6 +749,25 @@ select.admin-control {
 .admin-filter-clear {
   align-self: end;
 }
+.admin-filter-check {
+  align-self: end;
+  min-width: 0;
+}
+.admin-filter-check label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.admin-filter-check input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+}
 .admin-loading {
   margin: 0;
   color: var(--admin-muted);
@@ -890,6 +909,57 @@ select.admin-control {
 .admin-status--no_show {
   background: var(--admin-danger-bg);
   color: var(--admin-danger);
+}
+.admin-payment-state--pending_intent,
+.admin-payment-state--awaiting_customer {
+  background: var(--admin-warning-bg);
+  color: var(--admin-warning);
+}
+.admin-payment-state--paid,
+.admin-payment-state--refunded {
+  background: var(--admin-success-bg);
+  color: var(--admin-success);
+}
+.admin-payment-state--failed,
+.admin-payment-state--refund_due,
+.admin-payment-state--refund_requested {
+  background: var(--admin-danger-bg);
+  color: var(--admin-danger);
+}
+.admin-payment-state--expired,
+.admin-payment-state--cancelled,
+.admin-payment-state--unknown,
+.admin-payment-state--at_spa_unrecorded {
+  background: var(--admin-neutral-bg);
+  color: var(--admin-neutral);
+}
+.admin-payment-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.admin-payment-header h2 {
+  margin: 0;
+}
+.admin-refunds {
+  display: grid;
+  gap: 0.5rem;
+}
+.admin-refunds h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+.admin-refunds ul {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.admin-refunds p {
+  margin: 0;
 }
 .admin-record-link {
   display: inline-flex;

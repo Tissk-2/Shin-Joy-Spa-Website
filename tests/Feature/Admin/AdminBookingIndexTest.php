@@ -59,6 +59,7 @@ class AdminBookingIndexTest extends TestCase
                 'q' => '',
                 'dateFrom' => null,
                 'dateTo' => null,
+                'refund_due' => false,
             ])
             ->has('bookings.data', 1)
             ->where('bookings.currentPage', 1)
@@ -282,6 +283,7 @@ class AdminBookingIndexTest extends TestCase
                 'q' => 'Ayu',
                 'dateFrom' => '2026-09-07',
                 'dateTo' => '2026-09-07',
+                'refund_due' => false,
             ])
             ->where('counts', [
                 'upcoming' => 2,
@@ -451,6 +453,7 @@ class AdminBookingIndexTest extends TestCase
             'guests',
             'totalDurationMinutes',
             'totalPriceIdr',
+            'paymentState',
             'allowedTransitions',
             'requestedAt',
         ], array_keys($summary));
@@ -479,6 +482,7 @@ class AdminBookingIndexTest extends TestCase
             'guests' => 2,
             'totalDurationMinutes' => 150,
             'totalPriceIdr' => 525000,
+            'paymentState' => 'unknown',
             'allowedTransitions' => ['confirmed', 'cancelled'],
             'requestedAt' => '2026-09-01T08:15:00.000000Z',
         ], $summary);

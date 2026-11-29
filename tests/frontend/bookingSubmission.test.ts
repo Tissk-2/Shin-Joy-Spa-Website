@@ -210,7 +210,7 @@ async function completeDetails(
 }
 
 describe("booking submission payload", () => {
-  it("returns a fresh twelve-key scalar payload including reviewed price without mutating the input", () => {
+  it("returns a fresh thirteen-key scalar payload including reviewed price without mutating the input", () => {
     const input: BookingSubmissionInput & Record<string, unknown> = {
       name: " Nadia Lestari ",
       phone: "+62 812-3456-7890",
@@ -222,6 +222,7 @@ describe("booking submission payload", () => {
       time: "09:00",
       guests: 2,
       notes: " Prefer quiet room. ",
+      payment_preference: "online",
       submission_key: submissionKey,
       expected_total_price_idr: 340000,
       email: "nadia@example.test",
@@ -246,6 +247,7 @@ describe("booking submission payload", () => {
       time: "09:00",
       guests: 2,
       notes: " Prefer quiet room. ",
+      payment_preference: "online",
       submission_key: submissionKey,
       expected_total_price_idr: 340000,
     });
@@ -260,6 +262,7 @@ describe("booking submission payload", () => {
       "time",
       "guests",
       "notes",
+      "payment_preference",
       "submission_key",
       "expected_total_price_idr",
     ]);
@@ -368,6 +371,7 @@ describe("reviewed booking submission", () => {
           time: "09:00",
           guests: 1,
           notes: editedNotes,
+          payment_preference: "at_spa",
           submission_key: submissionKey,
           expected_total_price_idr: 340000,
         },

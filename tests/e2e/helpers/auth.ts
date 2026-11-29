@@ -57,8 +57,9 @@ export async function login(
   page: Page,
   email: string,
   password: string,
+  path = "/login",
 ): Promise<void> {
-  await page.goto("/login");
+  await page.goto(path);
   await page.getByLabel(/^email$/i).fill(email);
   await page.getByLabel(/^kata sandi$|^password$/i).fill(password);
   await page.getByRole("button", { name: /^masuk$|^log in$/i }).click();

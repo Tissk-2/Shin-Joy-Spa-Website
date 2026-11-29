@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Head, Link } from "@inertiajs/vue3";
+import { Head, Link, router } from "@inertiajs/vue3";
 import { ArrowLeft } from "lucide-vue-next";
-import { computed, ref } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { useContactInformation } from "@/composables/useContactInformation";
 import { useLanguage } from "@/composables/useLanguage";
 import MainLayout from "@/layouts/MainLayout.vue";
@@ -11,10 +11,28 @@ import type {
   BookingChoiceData,
   BookingDetailData,
   BookingStatus,
+  MidtransConfigData,
 } from "@/types";
+
+declare global {
+  interface Window {
+    snap?: {
+      pay: (
+        token: string,
+        callbacks?: {
+          onSuccess?: () => void;
+          onPending?: () => void;
+          onError?: () => void;
+          onClose?: () => void;
+        },
+      ) => void;
+    };
+  }
+}
 
 const props = defineProps<{
   booking: BookingDetailData;
+  midtrans?: MidtransConfigData | null;
 }>();
 
 const { language, tr } = useLanguage();
@@ -96,6 +114,262 @@ const bookAgainUrl = computed(() =>
     extension: props.booking.extension?.choiceCode ?? "",
   }),
 );
+
+const payment = computed(() => props.booking.payment ?? null);
+const paymentState = computed(() => payment.value?.state ?? null);
+const paymentStateLabel = computed(() =>
+  paymentState.value ? tr(`bookings.payment.state.${paymentState.value}`) : "",
+);
+
+function formatDateTime(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  const formatted = new Intl.DateTimeFormat(dateLocale.value, {
+    timeZone: "Asia/Jakarta",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(date);
+  return `${formatted} WIB`;
+}
+
+const deadlineMs = computed(() => {
+  const value = payment.value?.deadline;
+  if (!value) return null;
+  const parsed = new Date(value).getTime();
+  return Number.isNaN(parsed) ? null : parsed;
+});
+
+const countdownNow = ref(Date.now());
+let countdownTimer: number | null = null;
+function startCountdown(): void {
+  if (countdownTimer !== null) return;
+  countdownTimer = window.setInterval(() => {
+    countdownNow.value = Date.now();
+  }, 1000);
+}
+function stopCountdown(): void {
+  if (countdownTimer === null) return;
+  window.clearInterval(countdownTimer);
+  countdownTimer = null;
+}
+const showCountdown = computed(
+  () =>
+    props.booking.status === "awaiting_payment" &&
+    payment.value?.state === "awaiting_customer" &&
+    deadlineMs.value !== null &&
+    deadlineMs.value > countdownNow.value,
+);
+watch(
+  showCountdown,
+  (visible) => {
+    if (visible) startCountdown();
+    else stopCountdown();
+  },
+  { immediate: true },
+);
+onUnmounted(stopCountdown);
+const countdownText = computed(() => {
+  const remaining = Math.max(0, (deadlineMs.value ?? 0) - countdownNow.value);
+  const totalSeconds = Math.ceil(remaining / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+});
+
+const paymentNote = computed(() => {
+  switch (paymentState.value) {
+    case "pending_intent":
+      return tr("bookings.payment.pendingNote");
+    case "awaiting_customer":
+      return tr("bookings.payment.awaitingNote");
+    case "expired":
+      return tr("bookings.payment.expiredNote");
+    case "failed":
+      return tr("bookings.payment.failedNote");
+    case "paid":
+      return tr("bookings.payment.paidNote");
+    case "refund_requested":
+    case "refund_due":
+      return tr("bookings.payment.refundDueNote");
+    case "refunded":
+      return tr("bookings.payment.refundedNote");
+    default:
+      return null;
+  }
+});
+
+function refundTriggerLabel(trigger: string): string {
+  const key = `bookings.payment.refundTrigger.${trigger}`;
+  const label = tr(key);
+  return label === key ? trigger : label;
+}
+function refundStateLabel(state: string): string {
+  return tr(`bookings.payment.refundState.${state}`);
+}
+
+const canPay = computed(
+  () =>
+    props.booking.status === "awaiting_payment" &&
+    payment.value !== null &&
+    ["pending_intent", "awaiting_customer", "failed"].includes(
+      payment.value.state,
+    ) &&
+    deadlineMs.value !== null &&
+    deadlineMs.value > Date.now(),
+);
+const payButtonLabel = computed(() =>
+  payment.value?.snapToken
+    ? tr("bookings.payment.payNow")
+    : tr("bookings.payment.retryPayment"),
+);
+const payBusy = ref(false);
+const payError = ref(false);
+
+function xsrfToken(): string {
+  const entry = document.cookie
+    .split("; ")
+    .find((item) => item.startsWith("XSRF-TOKEN="));
+  return entry ? decodeURIComponent(entry.slice("XSRF-TOKEN=".length)) : "";
+}
+
+async function requestSnapToken(): Promise<string> {
+  const token = xsrfToken();
+  const response = await fetch(
+    `/bookings/${props.booking.reference}/payment/retry`,
+    {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        Accept: "application/json",
+        "X-Requested-With": "XMLHttpRequest",
+        ...(token ? { "X-XSRF-TOKEN": token } : {}),
+      },
+    },
+  );
+  if (!response.ok) throw new Error(`retry failed: ${response.status}`);
+  const data = (await response.json()) as { snapToken?: unknown };
+  if (typeof data.snapToken !== "string" || data.snapToken === "")
+    throw new Error("missing snap token");
+  return data.snapToken;
+}
+
+let snapLoading: Promise<void> | null = null;
+function loadSnap(): Promise<void> {
+  if (window.snap) return Promise.resolve();
+  if (snapLoading) return snapLoading;
+  const config = props.midtrans;
+  if (!config) return Promise.reject(new Error("payments disabled"));
+
+  snapLoading = new Promise<void>((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = config.snapScriptUrl;
+    script.async = true;
+    if (config.clientKey) script.dataset.clientKey = config.clientKey;
+    script.addEventListener("load", () => resolve());
+    script.addEventListener("error", () => {
+      snapLoading = null;
+      script.remove();
+      reject(new Error("snap script failed"));
+    });
+    document.head.appendChild(script);
+  });
+  return snapLoading;
+}
+
+async function openSnap(token: string): Promise<void> {
+  await loadSnap();
+  if (!window.snap) throw new Error("snap unavailable");
+  window.snap.pay(token, {
+    onSuccess: () => router.reload(),
+    onPending: () => router.reload(),
+    onError: () => {
+      payError.value = true;
+    },
+  });
+}
+
+async function pay(): Promise<void> {
+  if (payBusy.value || !payment.value) return;
+  payBusy.value = true;
+  payError.value = false;
+  try {
+    const token = payment.value.snapToken ?? (await requestSnapToken());
+    await openSnap(token);
+  } catch {
+    payError.value = true;
+  } finally {
+    payBusy.value = false;
+  }
+}
+
+// An open checkout shows its QR once on arrival; pressing pay reuses its token.
+const autoLaunchAttempted = ref(false);
+onMounted(() => {
+  if (autoLaunchAttempted.value) return;
+  if (props.booking.status !== "awaiting_payment") return;
+  if (payment.value?.state !== "awaiting_customer") return;
+  if (!payment.value.snapToken) return;
+  autoLaunchAttempted.value = true;
+  void openSnap(payment.value.snapToken).catch(() => {
+    payError.value = true;
+  });
+});
+
+const canSelfCancel = computed(
+  () => props.booking.selfCancel?.allowed === true,
+);
+const cutoffHours = computed(
+  () => props.booking.selfCancel?.cutoffHours ?? null,
+);
+const cancelDialogOpen = ref(false);
+const cancelProcessing = ref(false);
+const cancelError = ref(false);
+const cancelConfirmButton = ref<HTMLButtonElement | null>(null);
+const cancelBody = computed(() =>
+  ["paid", "refund_due", "refund_requested", "refunded"].includes(
+    paymentState.value ?? "",
+  )
+    ? tr("bookings.cancel.bodyPaid")
+    : tr("bookings.cancel.bodyUnpaid"),
+);
+
+async function openCancelDialog(): Promise<void> {
+  cancelError.value = false;
+  cancelDialogOpen.value = true;
+  await nextTick();
+  cancelConfirmButton.value?.focus();
+}
+
+function closeCancelDialog(): void {
+  if (cancelProcessing.value) return;
+  cancelDialogOpen.value = false;
+}
+
+function submitCancel(): void {
+  if (cancelProcessing.value) return;
+  cancelProcessing.value = true;
+  cancelError.value = false;
+  router.post(
+    `/bookings/${props.booking.reference}/cancel`,
+    {},
+    {
+      preserveScroll: true,
+      onSuccess: () => {
+        cancelDialogOpen.value = false;
+      },
+      onError: () => {
+        cancelError.value = true;
+      },
+      onFinish: () => {
+        cancelProcessing.value = false;
+      },
+    },
+  );
+}
 
 function modeLabel(): string {
   return tr(`bookings.treatmentMode.${props.booking.treatmentMode}`);
@@ -278,6 +552,102 @@ async function downloadCard(): Promise<void> {
             </p>
           </aside>
 
+          <article
+            v-if="payment"
+            class="booking-panel booking-payment-panel"
+            data-booking-payment
+          >
+            <div class="booking-panel__header">
+              <h2>{{ tr("bookings.payment.title") }}</h2>
+              <span
+                class="payment-state"
+                :class="`payment-state--${payment.state}`"
+                >{{ paymentStateLabel }}</span
+              >
+            </div>
+            <dl class="booking-breakdown-list">
+              <div v-if="showCountdown" class="payment-countdown">
+                <dt>{{ tr("bookings.payment.countdown") }}</dt>
+                <dd>
+                  <span data-payment-countdown>{{ countdownText }}</span>
+                </dd>
+              </div>
+              <div
+                v-else-if="
+                  payment.deadline &&
+                  props.booking.status === 'awaiting_payment'
+                "
+              >
+                <dt>{{ tr("bookings.payment.deadline") }}</dt>
+                <dd>{{ formatDateTime(payment.deadline) }}</dd>
+              </div>
+              <div v-if="payment.paymentChannel">
+                <dt>{{ tr("bookings.payment.channel") }}</dt>
+                <dd class="payment-channel">
+                  {{ payment.paymentChannel.toUpperCase() }}
+                </dd>
+              </div>
+              <div v-if="payment.providerOrderId">
+                <dt>{{ tr("bookings.payment.orderId") }}</dt>
+                <dd class="payment-order-id">
+                  {{ payment.providerOrderId }}
+                </dd>
+              </div>
+              <div v-if="payment.paidAt">
+                <dt>{{ tr("bookings.payment.paidAt") }}</dt>
+                <dd>{{ formatDateTime(payment.paidAt) }}</dd>
+              </div>
+            </dl>
+            <p
+              v-if="paymentNote"
+              class="booking-total-note"
+              data-booking-payment-note
+            >
+              {{ paymentNote }}
+            </p>
+            <p v-if="payError" class="err" role="alert">
+              {{ tr("bookings.payment.startError") }}
+            </p>
+            <div v-if="canPay || canSelfCancel" class="booking-payment-actions">
+              <button
+                v-if="canPay"
+                type="button"
+                class="btn btn--primary"
+                :disabled="payBusy"
+                @click="pay"
+              >
+                {{ payButtonLabel }}
+              </button>
+              <button
+                v-if="canSelfCancel"
+                type="button"
+                class="btn btn--ghost"
+                @click="openCancelDialog"
+              >
+                {{ tr("bookings.cancel.action") }}
+              </button>
+            </div>
+            <div v-if="payment.refunds.length" class="payment-refunds">
+              <h3>{{ tr("bookings.payment.refunds") }}</h3>
+              <ul role="list">
+                <li v-for="refund in payment.refunds" :key="refund.id">
+                  <span class="payment-refund-trigger">{{
+                    refundTriggerLabel(refund.trigger)
+                  }}</span>
+                  <span class="payment-refund-amount">{{
+                    formatPrice(refund.amountIdr)
+                  }}</span>
+                  <span class="payment-refund-state">{{
+                    refundStateLabel(refund.state)
+                  }}</span>
+                  <span v-if="refund.staffNote" class="payment-refund-note">{{
+                    refund.staffNote
+                  }}</span>
+                </li>
+              </ul>
+            </div>
+          </article>
+
           <article class="booking-panel">
             <h2>{{ tr("bookings.customerSnapshot") }}</h2>
             <dl class="booking-breakdown-list">
@@ -310,6 +680,25 @@ async function downloadCard(): Promise<void> {
           >
             <h2>{{ tr("bookings.changesTitle") }}</h2>
             <p>{{ tr("bookings.changesBody") }}</p>
+            <p
+              v-if="
+                props.booking.paymentPreference === 'online' &&
+                cutoffHours !== null
+              "
+              data-booking-cancel-cutoff
+            >
+              {{ tr("bookings.cancel.cutoff", { hours: cutoffHours }) }}
+            </p>
+            <p
+              v-if="
+                props.booking.paymentPreference === 'online' &&
+                props.booking.status === 'confirmed' &&
+                !canSelfCancel
+              "
+              data-booking-cancel-closed
+            >
+              {{ tr("bookings.cancel.tooLate") }}
+            </p>
             <a
               v-if="contactInformation.whatsappUrl"
               :href="contactInformation.whatsappUrl"
@@ -353,6 +742,54 @@ async function downloadCard(): Promise<void> {
         <p v-if="downloadError" class="booking-download-error" role="alert">
           {{ tr("bookings.downloadError") }}
         </p>
+
+        <div v-if="cancelDialogOpen" class="booking-dialog">
+          <div
+            class="booking-dialog__backdrop"
+            aria-hidden="true"
+            @click="closeCancelDialog"
+          ></div>
+          <div
+            class="booking-dialog__panel"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="booking-cancel-title"
+            aria-describedby="booking-cancel-body"
+            tabindex="-1"
+            @keydown.esc.prevent="closeCancelDialog"
+          >
+            <h2 id="booking-cancel-title">{{ tr("bookings.cancel.title") }}</h2>
+            <p id="booking-cancel-body">{{ cancelBody }}</p>
+            <p v-if="cancelError" class="err" role="alert">
+              {{ tr("bookings.cancel.error") }}
+            </p>
+            <form
+              class="booking-dialog__actions"
+              @submit.prevent="submitCancel"
+            >
+              <button
+                ref="cancelConfirmButton"
+                type="submit"
+                class="btn btn--primary"
+                :disabled="cancelProcessing"
+              >
+                {{
+                  cancelProcessing
+                    ? tr("bookings.cancel.pending")
+                    : tr("bookings.cancel.confirm")
+                }}
+              </button>
+              <button
+                type="button"
+                class="btn btn--ghost"
+                :disabled="cancelProcessing"
+                @click="closeCancelDialog"
+              >
+                {{ tr("bookings.cancel.keep") }}
+              </button>
+            </form>
+          </div>
+        </div>
       </div>
     </section>
   </MainLayout>

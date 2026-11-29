@@ -23,6 +23,7 @@ final class BookingStateWriter
         ?User $actor,
         ActionContext $context,
         ?CarbonImmutable $operationalConfirmedAt = null,
+        ?string $actorType = null,
     ): Booking {
         if (DB::transactionLevel() < 1) {
             throw new LogicException('Booking state transitions require an active database transaction.');
@@ -44,7 +45,7 @@ final class BookingStateWriter
             'admin_user_id' => $actor?->getKey(),
             'actor_name' => $actor?->name,
             'actor_email' => $actor?->email,
-            'actor_type' => $actor === null ? 'system' : 'staff',
+            'actor_type' => $actorType ?? ($actor === null ? 'system' : 'staff'),
             'channel' => $context->channel,
             'external_actor_id' => $context->externalActorId,
             ...(Schema::hasColumn('booking_status_changes', 'operational_confirmed_at') ? ['operational_confirmed_at' => $operationalConfirmedAt] : []),

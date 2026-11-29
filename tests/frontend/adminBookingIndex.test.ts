@@ -563,6 +563,7 @@ describe("admin booking console", () => {
       "Status",
       "Dari tanggal",
       "Sampai tanggal",
+      "Perlu refund",
     ]);
     expect(wrapper.findAll("form button").map((node) => node.text())).toEqual([
       "Hapus filter",

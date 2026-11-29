@@ -46,6 +46,11 @@ final class StoreStaffBookingRequest extends StoreBookingRequest
             && Booking::query()->where('created_by_staff_id', $user->id)->where('submission_key', $key)->exists();
     }
 
+    protected function allowsOnlinePreference(): bool
+    {
+        return false;
+    }
+
     /**
      * @return array<string, mixed>
      */

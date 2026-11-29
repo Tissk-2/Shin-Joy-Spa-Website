@@ -73,6 +73,8 @@ return [
         'no_show_too_early' => 'A no-show can only be recorded 15 minutes after the appointment start time.',
         'complete_too_early' => 'A booking can only be completed once its appointment has started.',
         'updated' => 'Booking status updated successfully.',
+        'refund_unavailable' => 'This booking has no refund waiting for manual completion.',
+        'refund_marked' => 'Refund marked as completed.',
     ],
     'telegram' => [
         'invalid_target' => "This account can't be linked to Telegram. It must be a verified staff account that can manage bookings.",

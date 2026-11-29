@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Booking;
 use App\Models\User;
 use App\Notifications\ResetPassword;
 use App\Notifications\VerifyEmail;
@@ -11,6 +12,7 @@ use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Vite;
 use Tests\TestCase;
 
 // Fixes from the final release review (E1f): M1, M2, M3, M7, M8 and M9.
@@ -208,5 +210,116 @@ class ReleaseHardeningTest extends TestCase
         }
 
         $this->get('https://localhost/up')->assertHeader('Strict-Transport-Security', 'max-age=31536000');
+    }
+
+    public function test_bookings_show_keeps_base_csp_when_online_payments_are_disabled(): void
+    {
+        $user = User::factory()->create();
+        $booking = Booking::factory()->for($user)->create();
+
+        config(['booking.online_payments_enabled' => false]);
+
+        $this->actingAs($user)
+            ->get(route('bookings.show', $booking->reference))
+            ->assertOk()
+            ->assertHeader('Content-Security-Policy', "frame-ancestors 'none'; base-uri 'self'; object-src 'none'");
+    }
+
+    public function test_bookings_show_scopes_midtrans_sandbox_csp_and_keeps_other_routes_strict(): void
+    {
+        $user = User::factory()->create();
+        $booking = Booking::factory()->for($user)->create();
+
+        config([
+            'booking.online_payments_enabled' => true,
+            'services.midtrans.is_production' => false,
+        ]);
+
+        foreach (['/up', '/booking', '/bookings'] as $path) {
+            $this->actingAs($user)
+                ->get($path)
+                ->assertHeader('Content-Security-Policy', "frame-ancestors 'none'; base-uri 'self'; object-src 'none'");
+        }
+
+        $response = $this->actingAs($user)
+            ->get(route('bookings.show', $booking->reference))
+            ->assertOk();
+
+        $csp = (string) $response->headers->get('Content-Security-Policy');
+        $this->assertStringContainsString("frame-ancestors 'none'; base-uri 'self'; object-src 'none'", $csp);
+        $this->assertMatchesRegularExpression("/script-src 'self' 'nonce-[A-Za-z0-9+\/=_-]+' https:\/\/app\.sandbox\.midtrans\.com/", $csp);
+        $this->assertStringContainsString("frame-src 'self' https://app.sandbox.midtrans.com https://www.google.com", $csp);
+        $this->assertStringContainsString("connect-src 'self' https://app.sandbox.midtrans.com https://api.sandbox.midtrans.com", $csp);
+        $this->assertStringNotContainsString('https://app.midtrans.com', $csp);
+        $this->assertStringNotContainsString('https://api.midtrans.com', $csp);
+        $this->assertStringNotContainsString("'unsafe-inline'", $csp);
+        $this->assertStringNotContainsString("'unsafe-eval'", $csp);
+        $this->assertStringNotContainsString('*', $csp);
+    }
+
+    public function test_bookings_show_switches_midtrans_csp_origins_in_production_mode(): void
+    {
+        $user = User::factory()->create();
+        $booking = Booking::factory()->for($user)->create();
+
+        config([
+            'booking.online_payments_enabled' => true,
+            'services.midtrans.is_production' => true,
+        ]);
+
+        $response = $this->actingAs($user)
+            ->get(route('bookings.show', $booking->reference))
+            ->assertOk();
+
+        $csp = (string) $response->headers->get('Content-Security-Policy');
+        $this->assertMatchesRegularExpression("/script-src 'self' 'nonce-[A-Za-z0-9+\/=_-]+' https:\/\/app\.midtrans\.com/", $csp);
+        $this->assertStringContainsString("frame-src 'self' https://app.midtrans.com https://www.google.com", $csp);
+        $this->assertStringContainsString("connect-src 'self' https://app.midtrans.com https://api.midtrans.com", $csp);
+        $this->assertStringNotContainsString('sandbox.midtrans.com', $csp);
+    }
+
+    public function test_bookings_show_stamps_vite_tags_with_matching_csp_nonce_and_hot_origins(): void
+    {
+        $user = User::factory()->create();
+        $booking = Booking::factory()->for($user)->create();
+
+        config([
+            'booking.online_payments_enabled' => true,
+            'services.midtrans.is_production' => false,
+        ]);
+
+        $testingDir = storage_path('framework/testing');
+        if (! is_dir($testingDir)) {
+            mkdir($testingDir, 0755, true);
+        }
+
+        $hotFile = $testingDir.DIRECTORY_SEPARATOR.'csp-nonce-'.bin2hex(random_bytes(8)).'.hot';
+        file_put_contents($hotFile, 'http://127.0.0.1:5173');
+        $this->withVite();
+        Vite::clearResolvedInstance();
+        $previousHotFile = Vite::hotFile();
+
+        try {
+            Vite::useHotFile($hotFile);
+
+            $response = $this->actingAs($user)
+                ->get(route('bookings.show', $booking->reference))
+                ->assertOk();
+
+            $csp = (string) $response->headers->get('Content-Security-Policy');
+            $this->assertMatchesRegularExpression("/'nonce-([^']+)'/", $csp);
+            preg_match("/'nonce-([^']+)'/", $csp, $matches);
+            $nonce = $matches[1] ?? '';
+            $this->assertNotSame('', $nonce);
+
+            $this->assertStringContainsString("script-src 'self' 'nonce-{$nonce}' https://app.sandbox.midtrans.com http://127.0.0.1:5173", $csp);
+            $this->assertStringContainsString('http://127.0.0.1:5173 ws://127.0.0.1:5173', $csp);
+            $response->assertSee('nonce="'.$nonce.'"', false);
+        } finally {
+            Vite::useHotFile($previousHotFile);
+            if (file_exists($hotFile)) {
+                unlink($hotFile);
+            }
+        }
     }
 }

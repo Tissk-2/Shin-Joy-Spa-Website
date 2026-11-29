@@ -21,6 +21,7 @@ final class AdminBookingIndexRequest extends FormRequest
         return [
             'scope' => ['sometimes', Rule::in(['upcoming', 'pending', 'today', 'past', 'all'])],
             'status' => ['sometimes', 'nullable', Rule::enum(BookingStatus::class)],
+            'refund_due' => ['sometimes', 'boolean'],
             'q' => ['sometimes', 'nullable', 'string', 'max:100'],
             'dateFrom' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'dateTo' => [
@@ -51,7 +52,7 @@ final class AdminBookingIndexRequest extends FormRequest
     }
 
     /**
-     * @return array{scope: string, status: ?string, q: string, dateFrom: ?string, dateTo: ?string}
+     * @return array{scope: string, status: ?string, q: string, dateFrom: ?string, dateTo: ?string, refund_due: bool}
      */
     public function filters(): array
     {
@@ -63,6 +64,7 @@ final class AdminBookingIndexRequest extends FormRequest
             'q' => trim((string) ($validated['q'] ?? '')),
             'dateFrom' => $validated['dateFrom'] ?? null,
             'dateTo' => $validated['dateTo'] ?? null,
+            'refund_due' => $this->boolean('refund_due'),
         ];
     }
 }

@@ -73,6 +73,17 @@ function statusLabel(status: BookingStatus): string {
 function modeLabel(booking: BookingSummaryData): string {
   return tr(`bookings.treatmentMode.${booking.treatmentMode}`);
 }
+
+const refundBadgeStates = new Set([
+  "refund_due",
+  "refund_requested",
+  "refunded",
+]);
+function paymentBadge(booking: BookingSummaryData): string | null {
+  const state = booking.paymentState;
+  if (!state || !refundBadgeStates.has(state)) return null;
+  return tr(`bookings.payment.state.${state}`);
+}
 </script>
 
 <template>
@@ -143,6 +154,12 @@ function modeLabel(booking: BookingSummaryData): string {
                     class="booking-status"
                     :class="`booking-status--${booking.status}`"
                     >{{ statusLabel(booking.status) }}</span
+                  >
+                  <span
+                    v-if="paymentBadge(booking)"
+                    class="booking-payment-badge"
+                    :class="`booking-payment-badge--${booking.paymentState}`"
+                    >{{ paymentBadge(booking) }}</span
                   >
                   <strong>{{ formatPrice(booking.totalPriceIdr) }}</strong>
                 </span>

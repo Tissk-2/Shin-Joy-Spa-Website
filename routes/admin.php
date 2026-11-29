@@ -68,6 +68,9 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::patch('/bookings/{booking:reference}/status', [AdminBookingController::class, 'updateStatus'])
             ->middleware('throttle:admin-booking-status')
             ->name('bookings.status.update');
+        Route::patch('/bookings/{booking:reference}/refund', [AdminBookingController::class, 'markRefunded'])
+            ->middleware('throttle:admin-booking-status')
+            ->name('bookings.refund');
         Route::get('/schedule', AdminScheduleController::class)->name('schedule');
         Route::get('/room-blocks', [AdminRoomBlockController::class, 'index'])->name('room-blocks.index');
         Route::get('/room-blocks/create', [AdminRoomBlockController::class, 'create'])->name('room-blocks.create');

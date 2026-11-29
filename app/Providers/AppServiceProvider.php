@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Contracts\PaymentGateway;
 use App\Http\Responses\NeutralPasswordResetLinkResponse;
+use App\Support\Payments\MidtransGateway;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Mail\Markdown;
@@ -28,6 +30,7 @@ class AppServiceProvider extends ServiceProvider
             SuccessfulPasswordResetLinkRequestResponse::class,
             NeutralPasswordResetLinkResponse::class,
         );
+        $this->app->singleton(PaymentGateway::class, MidtransGateway::class);
     }
 
     /**

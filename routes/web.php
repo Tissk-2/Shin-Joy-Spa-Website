@@ -7,6 +7,7 @@ use App\Http\Controllers\BookingAvailabilityController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ServiceController;
+use App\Http\Controllers\Settings\ProfileController;
 use App\Models\User;
 use App\Support\CustomerIdentity;
 use Illuminate\Http\Request;
@@ -43,6 +44,14 @@ Route::get('/bookings/{reference}', [BookingController::class, 'show'])
     ->middleware(['auth', 'verified'])
     ->name('bookings.show');
 
+Route::post('/bookings/{reference}/payment/retry', [BookingController::class, 'retryPayment'])
+    ->middleware(['auth', 'verified', 'throttle:booking-store'])
+    ->name('bookings.payment.retry');
+
+Route::post('/bookings/{reference}/cancel', [BookingController::class, 'cancel'])
+    ->middleware(['auth', 'verified', 'throttle:booking-store'])
+    ->name('bookings.cancel');
+
 Route::redirect('/about', '/#about');
 
 Route::post('/locale', function (Request $request) {
@@ -55,7 +64,7 @@ Route::post('/locale', function (Request $request) {
     return back(status: 303);
 })->name('locale.update');
 
-Route::get('/profile', [\App\Http\Controllers\Settings\ProfileController::class, 'show'])
+Route::get('/profile', [ProfileController::class, 'show'])
     ->middleware(['auth', 'verified'])
     ->name('profile');
 

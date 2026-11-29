@@ -31,6 +31,18 @@ export const serverShutdownMarkers = {
   laravel: path.join(serverRuntimeDirectory, "laravel.stop"),
 } as const;
 
+const onlinePaymentsEnabled =
+  process.env.E2E_ONLINE_PAYMENTS_ENABLED === "true";
+
+export const midtransTestDefaults = {
+  merchantId: "G000000000",
+  clientKey: "SB-Mid-client-e2e-test",
+  serverKey: "SB-Mid-server-e2e-test",
+  enabledPayments: "other_qris",
+  minimumCheckoutMinutes: "15",
+  selfCancelCutoffHours: "6",
+} as const;
+
 export const testingEnvironment = {
   APP_ENV: "testing",
   APP_DEBUG: "false",
@@ -41,6 +53,11 @@ export const testingEnvironment = {
   CACHE_STORE: "array",
   // Pinned so a developer's .env can't switch them on: Laravel fills unset variables from .env.
   BOOKING_CUSTOMER_NOTICES_ENABLED: "false",
+  BOOKING_ONLINE_PAYMENTS_ENABLED: onlinePaymentsEnabled ? "true" : "false",
+  BOOKING_MINIMUM_PROVIDER_CHECKOUT_MINUTES:
+    midtransTestDefaults.minimumCheckoutMinutes,
+  BOOKING_CUSTOMER_SELF_CANCEL_CUTOFF_HOURS:
+    midtransTestDefaults.selfCancelCutoffHours,
   BOOKING_SCHEDULING_ENABLED:
     process.env.E2E_BOOKING_SCHEDULING_ENABLED === "true" ? "true" : "false",
   DB_CONNECTION: "sqlite",
@@ -53,6 +70,20 @@ export const testingEnvironment = {
   DB_DATABASE: testingDatabase,
   LARAVEL_VITE_HOT_FILE: viteHotFile,
   MAIL_MAILER: "array",
+  MIDTRANS_IS_PRODUCTION: "false",
+  MIDTRANS_MERCHANT_ID: onlinePaymentsEnabled
+    ? midtransTestDefaults.merchantId
+    : "",
+  MIDTRANS_CLIENT_KEY: onlinePaymentsEnabled
+    ? midtransTestDefaults.clientKey
+    : "",
+  MIDTRANS_SERVER_KEY: onlinePaymentsEnabled
+    ? midtransTestDefaults.serverKey
+    : "",
+  MIDTRANS_ENABLED_PAYMENTS: midtransTestDefaults.enabledPayments,
+  MIDTRANS_CA_BUNDLE: "",
+  MIDTRANS_SNAP_BASE_URL: "",
+  MIDTRANS_API_BASE_URL: "",
   PHP_CLI_SERVER_WORKERS: "1",
   QUEUE_CONNECTION: "sync",
   SESSION_DRIVER: "database",
@@ -62,6 +93,30 @@ export const testingEnvironment = {
   TELEGRAM_BOT_TOKEN: "",
   TELEGRAM_STAFF_CHAT_ID: "",
 };
+
+export function createMidtransTestingEnvironment(
+  appUrl: string,
+  mockBaseUrl: string,
+): Record<string, string> {
+  return {
+    ...testingEnvironment,
+    APP_URL: appUrl,
+    BOOKING_ONLINE_PAYMENTS_ENABLED: "true",
+    BOOKING_SCHEDULING_ENABLED: "true",
+    BOOKING_MINIMUM_PROVIDER_CHECKOUT_MINUTES:
+      midtransTestDefaults.minimumCheckoutMinutes,
+    BOOKING_CUSTOMER_SELF_CANCEL_CUTOFF_HOURS:
+      midtransTestDefaults.selfCancelCutoffHours,
+    MIDTRANS_IS_PRODUCTION: "false",
+    MIDTRANS_MERCHANT_ID: midtransTestDefaults.merchantId,
+    MIDTRANS_CLIENT_KEY: midtransTestDefaults.clientKey,
+    MIDTRANS_SERVER_KEY: midtransTestDefaults.serverKey,
+    MIDTRANS_ENABLED_PAYMENTS: midtransTestDefaults.enabledPayments,
+    MIDTRANS_CA_BUNDLE: "",
+    MIDTRANS_SNAP_BASE_URL: mockBaseUrl,
+    MIDTRANS_API_BASE_URL: mockBaseUrl,
+  };
+}
 
 // Each spec file calls this in its first beforeAll, so it starts from the seeded
 // database and never sees data another spec file left behind. It assumes the

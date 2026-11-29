@@ -139,7 +139,7 @@ class BookingSubmissionTest extends TestCase
         $this->actingAs($user)->post('/bookings', $this->validPayload())->assertStatus(303);
 
         $this->assertSame(
-            '02a1a1549c8b302c715add72d081b189cd32f14b090f5fed21009f27e9855428',
+            '511b3c28284eedc857a0679595590d263875059ab42c61489cb5671e4cde310c',
             Booking::query()->sole()->request_fingerprint,
         );
     }
@@ -499,7 +499,6 @@ class BookingSubmissionTest extends TestCase
         $user = User::factory()->create();
 
         $this->actingAs($user)->post('/bookings', $this->validPayload([
-            'payment_preference' => 'online',
             'source_channel' => 'phone',
             'starts_at' => '2000-01-01 00:00:00',
             'created_by_staff_id' => 1,
@@ -513,6 +512,15 @@ class BookingSubmissionTest extends TestCase
         $this->assertSame('website', $booking->source_channel);
         $this->assertNull($booking->created_by_staff_id);
         $this->assertSame(1, $booking->booking_version);
+
+        // Online payment cannot be forced while the feature is off.
+        $this->actingAs($user)->post('/bookings', $this->validPayload([
+            'payment_preference' => 'online',
+            'submission_key' => '018f2f7c-9d0a-7b1b-9a45-3c1f9d0b5b11',
+        ]))->assertSessionHasErrors([
+            'payment_preference' => __('validation.booking.online_unavailable'),
+        ]);
+        $this->assertDatabaseCount('bookings', 1);
     }
 
     /**

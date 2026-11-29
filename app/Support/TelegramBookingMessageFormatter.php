@@ -15,22 +15,40 @@ class TelegramBookingMessageFormatter
 
     private const TRUNCATION_MARKER = '[truncated]';
 
+    private const HEADER_NEW = 'NEW BOOKING — SHIN JOY SPA';
+
+    private const HEADER_PAID = 'CONFIRMED — PAID VIA QRIS';
+
     private const TIMEZONE_LABELS = [
         'Asia/Jakarta' => 'WIB',
     ];
 
     public function format(Booking $booking): string
     {
-        $notes = $this->prepareNotes((string) $booking->notes);
-        $message = $this->build($booking, $notes);
-
-        return $this->fitWithinLimit($message, $booking);
+        return $this->render($booking, self::HEADER_NEW);
     }
 
-    private function build(Booking $booking, ?string $notes): string
+    /**
+     * The informational card posted when a settled online payment confirms a booking whose first
+     * staff message never went out (unpaid online checkouts announce nothing while they wait).
+     */
+    public function formatPaidConfirmation(Booking $booking): string
+    {
+        return $this->render($booking, self::HEADER_PAID);
+    }
+
+    private function render(Booking $booking, string $header): string
+    {
+        $notes = $this->prepareNotes((string) $booking->notes);
+        $message = $this->build($booking, $notes, $header);
+
+        return $this->fitWithinLimit($message, $booking, $header);
+    }
+
+    private function build(Booking $booking, ?string $notes, string $header): string
     {
         $lines = [
-            'NEW BOOKING — SHIN JOY SPA',
+            $header,
             '',
             'Reference: '.$booking->reference,
             'Status: '.$this->statusLabel($booking->status),
@@ -81,7 +99,7 @@ class TelegramBookingMessageFormatter
      * non-note state ever produced an over-limit message, fail explicitly
      * instead of returning a structurally incomplete payload.
      */
-    private function fitWithinLimit(string $message, Booking $booking): string
+    private function fitWithinLimit(string $message, Booking $booking, string $header): string
     {
         if (mb_strlen($message, 'UTF-8') <= self::MESSAGE_LIMIT) {
             return $message;
@@ -96,7 +114,7 @@ class TelegramBookingMessageFormatter
         while ($rawNotes !== null && $cap > 0 && mb_strlen($current, 'UTF-8') > self::MESSAGE_LIMIT) {
             $excess = mb_strlen($current, 'UTF-8') - self::MESSAGE_LIMIT;
             $cap = $excess >= $cap ? 0 : $cap - $excess;
-            $current = $this->build($booking, $this->truncate($rawNotes, $cap));
+            $current = $this->build($booking, $this->truncate($rawNotes, $cap), $header);
         }
 
         if (mb_strlen($current, 'UTF-8') > self::MESSAGE_LIMIT) {

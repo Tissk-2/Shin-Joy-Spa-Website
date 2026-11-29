@@ -73,6 +73,8 @@ return [
         'no_show_too_early' => 'Tidak hadir baru dapat dicatat 15 menit setelah jam janji temu dimulai.',
         'complete_too_early' => 'Reservasi hanya dapat diselesaikan setelah jadwal perawatan dimulai.',
         'updated' => 'Status reservasi berhasil diperbarui.',
+        'refund_unavailable' => 'Reservasi ini tidak memiliki refund yang menunggu penyelesaian manual.',
+        'refund_marked' => 'Refund ditandai sudah selesai.',
     ],
     'telegram' => [
         'invalid_target' => 'Akun ini tidak dapat ditautkan ke Telegram. Akun harus berupa akun staf terverifikasi yang dapat mengelola reservasi.',

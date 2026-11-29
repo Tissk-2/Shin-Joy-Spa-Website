@@ -3,26 +3,43 @@
 namespace App\Queries;
 
 use App\Enums\BookingStatus;
+use App\Enums\RefundState;
 use App\Models\Booking;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Schema;
 
 final class AdminBookingIndexQuery
 {
     /**
-     * @param  array{scope: string, status: ?string, q: string, dateFrom: ?string, dateTo: ?string}  $filters
+     * @param  array{scope: string, status: ?string, q: string, dateFrom: ?string, dateTo: ?string, refund_due: bool}  $filters
      * @return LengthAwarePaginator<int, Booking>
      */
     public function paginate(array $filters, CarbonImmutable $now): LengthAwarePaginator
     {
         $query = Booking::query();
 
+        $relations = array_values(array_filter([
+            Schema::hasTable('payments') ? 'payments' : null,
+            Schema::hasTable('payment_refunds') ? 'refunds' : null,
+        ]));
+        if ($relations !== []) {
+            $query->with($relations);
+        }
+
         $this->applyScope($query, $filters['scope'], $now);
         $this->applySearch($query, $filters['q']);
 
         if ($filters['status'] !== null) {
             $query->where('status', $filters['status']);
+        }
+
+        if (($filters['refund_due'] ?? false) && Schema::hasTable('payment_refunds')) {
+            $query->whereHas('refunds', fn (Builder $refunds): Builder => $refunds->whereIn('state', [
+                RefundState::RefundDue->value,
+                RefundState::Failed->value,
+            ]));
         }
 
         if ($filters['dateFrom'] !== null) {
@@ -47,7 +64,7 @@ final class AdminBookingIndexQuery
             ->paginate(20)
             ->appends(array_filter(
                 $filters,
-                fn ($value): bool => $value !== null && $value !== '',
+                fn ($value): bool => $value !== null && $value !== '' && $value !== false,
             ));
     }
 
@@ -80,10 +97,10 @@ final class AdminBookingIndexQuery
             return;
         }
 
-        // Like the Today page: the day's appointments, without the cancelled ones.
+        // Like the Today page: the day's appointments, without cancelled or unpaid checkout holds.
         if ($scope === 'today') {
             $query->whereDate('appointment_date', $now->toDateString())
-                ->where('status', '!=', BookingStatus::Cancelled->value);
+                ->whereNotIn('status', [BookingStatus::Cancelled->value, BookingStatus::AwaitingPayment->value]);
 
             return;
         }
@@ -92,8 +109,10 @@ final class AdminBookingIndexQuery
         $time = $now->format('H:i');
         $nowUtc = $now->utc()->format('Y-m-d H:i:s');
 
+        // Unpaid online checkouts hold a room but are not appointments yet; they
+        // appear only under scope=all (with the status filter) until they settle.
         if ($scope === 'upcoming') {
-            $query->where('status', '!=', BookingStatus::Cancelled->value);
+            $query->whereNotIn('status', [BookingStatus::Cancelled->value, BookingStatus::AwaitingPayment->value]);
         }
 
         $query->where(function (Builder $nested) use ($scope, $date, $time, $nowUtc): void {

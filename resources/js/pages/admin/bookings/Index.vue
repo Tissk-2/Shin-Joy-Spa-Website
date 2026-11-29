@@ -40,6 +40,7 @@ const errors = computed(() => page.props.errors ?? {});
 const filterForm = ref({
   ...props.filters,
   status: props.filters.status ?? "",
+  refund_due: props.filters.refund_due === true,
 });
 const loading = ref(false);
 const scopes: readonly AdminBookingScope[] = [
@@ -69,7 +70,8 @@ const hasOptionalFilters = computed(() =>
     props.filters.q.trim() ||
     props.filters.status ||
     props.filters.dateFrom ||
-    props.filters.dateTo,
+    props.filters.dateTo ||
+    props.filters.refund_due,
   ),
 );
 const canClear = computed(
@@ -79,7 +81,8 @@ const canClear = computed(
       filterForm.value.q.trim() ||
       filterForm.value.status ||
       filterForm.value.dateFrom ||
-      filterForm.value.dateTo,
+      filterForm.value.dateTo ||
+      filterForm.value.refund_due,
     ),
 );
 
@@ -94,12 +97,14 @@ const listHeading = ref<HTMLElement | null>(null);
 function queryFor(
   values: typeof filterForm.value | AdminBookingFilters,
 ): Record<string, string> {
-  return Object.fromEntries(
-    Object.entries({ ...values, q: values.q.trim() }).filter(
-      (entry): entry is [string, string] =>
-        entry[1] !== "" && entry[1] !== null,
-    ),
-  );
+  const query: Record<string, string> = {};
+  if (values.scope) query.scope = values.scope;
+  if (values.q.trim() !== "") query.q = values.q.trim();
+  if (values.status) query.status = values.status;
+  if (values.dateFrom) query.dateFrom = values.dateFrom;
+  if (values.dateTo) query.dateTo = values.dateTo;
+  if (values.refund_due) query.refund_due = "1";
+  return query;
 }
 
 // The last query sent or received, so one change never sends two requests.
@@ -113,7 +118,11 @@ watch(
     const received = JSON.stringify(queryFor(filters));
     if (received === lastQuery) return;
     lastQuery = received;
-    filterForm.value = { ...filters, status: filters.status ?? "" };
+    filterForm.value = {
+      ...filters,
+      status: filters.status ?? "",
+      refund_due: filters.refund_due === true,
+    };
   },
 );
 
@@ -144,6 +153,7 @@ watch(
     () => filterForm.value.status,
     () => filterForm.value.dateFrom,
     () => filterForm.value.dateTo,
+    () => filterForm.value.refund_due,
   ],
   applyIfChanged,
 );
@@ -160,6 +170,7 @@ function clearFilters(): void {
     status: "",
     dateFrom: null,
     dateTo: null,
+    refund_due: false,
   };
   applyIfChanged();
 }
@@ -356,6 +367,18 @@ function paginationLabel(label: string, index: number): string {
               {{ errors.dateTo }}
             </p>
           </div>
+          <div class="admin-filter-check">
+            <label>
+              <input
+                v-model="filterForm.refund_due"
+                type="checkbox"
+                name="refund_due"
+                value="1"
+                data-refund-due-filter
+              />
+              <span>{{ tr("ad.payment.refundFilter") }}</span>
+            </label>
+          </div>
           <button
             v-if="canClear"
             class="admin-button admin-filter-clear"
@@ -484,6 +507,12 @@ function paginationLabel(label: string, index: number): string {
                       >{{ tr(`ad.status.${booking.status}`) }}</span
                     >
                     <span
+                      v-if="booking.paymentState === 'refund_due'"
+                      class="admin-status admin-payment-state--refund_due"
+                      data-row-refund-due
+                      >{{ tr("ad.payment.state.refund_due") }}</span
+                    >
+                    <span
                       v-if="booking.status === 'pending' && booking.requestedAt"
                       class="admin-record-secondary admin-nowrap"
                       >{{
@@ -546,6 +575,12 @@ function paginationLabel(label: string, index: number): string {
                   class="admin-status"
                   :class="`admin-status--${booking.status}`"
                   >{{ tr(`ad.status.${booking.status}`) }}</span
+                >
+                <span
+                  v-if="booking.paymentState === 'refund_due'"
+                  class="admin-status admin-payment-state--refund_due"
+                  data-row-refund-due
+                  >{{ tr("ad.payment.state.refund_due") }}</span
                 >
               </div>
               <!-- Each "·" stays with the item before it, so no line starts with one. -->

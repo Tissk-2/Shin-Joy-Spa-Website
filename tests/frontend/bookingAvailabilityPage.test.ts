@@ -297,6 +297,7 @@ describe("booking page availability integration", () => {
         "time",
         "guests",
         "notes",
+        "payment_preference",
         "submission_key",
         "expected_total_price_idr",
       ].sort(),

@@ -59,6 +59,7 @@ class StoreBookingRequest extends FormRequest
             'time' => ['bail', 'required', 'string', 'date_format:H:i', Rule::in(self::appointmentTimes())],
             'guests' => ['bail', 'required', 'integer', 'min:1', 'max:4'],
             'notes' => ['bail', 'nullable', 'string', 'max:1000'],
+            'payment_preference' => ['bail', 'nullable', 'string', Rule::in(['at_spa', 'online'])],
             'submission_key' => ['bail', 'required', 'uuid'],
             'expected_total_price_idr' => ['bail', 'required', 'integer', 'min:0'],
         ];
@@ -68,6 +69,12 @@ class StoreBookingRequest extends FormRequest
     public function after(): array
     {
         return [function (Validator $validator): void {
+            if ($this->allowsOnlinePreference()
+                && $this->input('payment_preference') === 'online'
+                && (config('booking.online_payments_enabled') !== true || config('booking.scheduling_enabled') !== true)) {
+                $validator->errors()->add('payment_preference', __('validation.booking.online_unavailable'));
+            }
+
             if ($validator->errors()->has('date') || $validator->errors()->has('time')) {
                 return;
             }
@@ -99,6 +106,7 @@ class StoreBookingRequest extends FormRequest
      *     appointment_time: string,
      *     guests: int,
      *     notes: string|null,
+     *     payment_preference: string,
      *     submission_key: string,
      *     expected_total_price_idr: int
      * }
@@ -121,6 +129,7 @@ class StoreBookingRequest extends FormRequest
      *     appointment_time: string,
      *     guests: int,
      *     notes: string|null,
+     *     payment_preference: string,
      *     submission_key: string,
      *     expected_total_price_idr: int
      * }
@@ -133,6 +142,9 @@ class StoreBookingRequest extends FormRequest
         $notes = isset($data['notes']) && is_string($data['notes'])
             ? trim($data['notes'])
             : null;
+        $paymentPreference = isset($data['payment_preference']) && is_string($data['payment_preference'])
+            ? trim($data['payment_preference'])
+            : 'at_spa';
 
         return [
             'name' => CustomerIdentity::name((string) $data['name']),
@@ -145,6 +157,7 @@ class StoreBookingRequest extends FormRequest
             'appointment_time' => (string) $data['time'],
             'guests' => (int) $data['guests'],
             'notes' => $notes === '' ? null : $notes,
+            'payment_preference' => $paymentPreference === 'online' ? 'online' : 'at_spa',
             'submission_key' => (string) $data['submission_key'],
             'expected_total_price_idr' => (int) ($data['expected_total_price_idr'] ?? 0),
         ];
@@ -221,5 +234,11 @@ class StoreBookingRequest extends FormRequest
             && is_string($key)
             && Str::isUuid($key)
             && Booking::query()->where('user_id', $user->id)->where('submission_key', $key)->exists();
+    }
+
+    /** Staff-entered bookings never offer online payment, so their requests ignore the field. */
+    protected function allowsOnlinePreference(): bool
+    {
+        return true;
     }
 }

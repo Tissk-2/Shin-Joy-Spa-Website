@@ -8,6 +8,7 @@ use App\Actions\CompleteBooking;
 use App\Actions\RecordNoShow;
 use App\Actions\TransitionBookingStatus;
 use App\Enums\BookingStatus;
+use App\Jobs\ExpirePendingBookings;
 use App\Models\Booking;
 use App\Models\BookingStatusChange;
 use App\Models\OutboxMessage;
@@ -314,7 +315,7 @@ class BookingLifecycleTest extends TestCase
         ]);
     }
 
-    public function test_cancellation_releases_future_at_spa_hold_but_retains_online_hold(): void
+    public function test_cancellation_releases_active_room_holds_including_online_ones(): void
     {
         $this->travelTo(CarbonImmutable::parse('2026-10-24 00:00:00', 'UTC'));
         $actor = User::factory()->bookingStaff()->create();
@@ -339,8 +340,8 @@ class BookingLifecycleTest extends TestCase
 
         $this->assertSame(BookingStatus::Cancelled, $online->fresh()->status);
         $this->assertNotNull($online->fresh()->refund_eligible_at);
-        $this->assertNull($onlineHold->fresh()->released_at);
-        $this->assertNull($onlineHold->fresh()->release_reason);
+        $this->assertNotNull($onlineHold->fresh()->released_at);
+        $this->assertSame('booking_cancelled', $onlineHold->fresh()->release_reason);
     }
 
     public function test_no_show_requires_the_grace_window_stamps_refund_and_releases_room(): void
@@ -459,11 +460,11 @@ class BookingLifecycleTest extends TestCase
             'cleaning_minutes' => 15,
         ]);
         $this->travelTo($third->starts_at);
-        (new \App\Jobs\ExpirePendingBookings)->handle();
+        (new ExpirePendingBookings)->handle();
         $this->assertSame(BookingStatus::Cancelled, $third->fresh()->status);
-        $this->assertSame('expired', $third->fresh()->refund_reason);
+        $this->assertSame('payment_expired', $third->fresh()->refund_reason);
         $this->assertNotNull($thirdHold->fresh()->released_at);
-        $this->assertSame('booking_expired', $thirdHold->fresh()->release_reason);
+        $this->assertSame('payment_expired', $thirdHold->fresh()->release_reason);
     }
 
     public function test_completion_records_event_and_is_terminal(): void

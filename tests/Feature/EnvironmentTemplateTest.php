@@ -51,7 +51,7 @@ class EnvironmentTemplateTest extends TestCase
         }
 
         // Guards against the loop silently checking nothing.
-        foreach (['APP_KEY', 'DB_PASSWORD', 'REDIS_PASSWORD', 'MAIL_PASSWORD', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'TELEGRAM_BOT_TOKEN'] as $key) {
+        foreach (['APP_KEY', 'DB_PASSWORD', 'REDIS_PASSWORD', 'MAIL_PASSWORD', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'TELEGRAM_BOT_TOKEN', 'MIDTRANS_CLIENT_KEY', 'MIDTRANS_SERVER_KEY'] as $key) {
             $this->assertContains($key, $checked, "Secret-like key [{$key}] must be present and checked.");
         }
     }
@@ -70,6 +70,11 @@ class EnvironmentTemplateTest extends TestCase
             '.env.example must document BOOKING_SCHEDULING_ENABLED.',
         );
         $this->assertContains(
+            'BOOKING_ONLINE_PAYMENTS_ENABLED',
+            $enabledKeys,
+            '.env.example must document BOOKING_ONLINE_PAYMENTS_ENABLED.',
+        );
+        $this->assertContains(
             'TELEGRAM_BOOKING_NOTIFICATIONS_ENABLED',
             $enabledKeys,
             '.env.example must document TELEGRAM_BOOKING_NOTIFICATIONS_ENABLED.',
@@ -86,12 +91,14 @@ class EnvironmentTemplateTest extends TestCase
             $this->keysUsedBy('booking.php'),
             array_filter(
                 $this->keysUsedBy('services.php'),
-                static fn (string $key): bool => str_starts_with($key, 'TELEGRAM_'),
+                static fn (string $key): bool => str_starts_with($key, 'TELEGRAM_') || str_starts_with($key, 'MIDTRANS_'),
             ),
         );
 
         $this->assertContains('BOOKING_SCHEDULING_ENABLED', $projectKeys, 'The config key scan found no booking keys.');
+        $this->assertContains('BOOKING_ONLINE_PAYMENTS_ENABLED', $projectKeys, 'The config key scan found no online payment booking key.');
         $this->assertContains('TELEGRAM_BOT_TOKEN', $projectKeys, 'The config key scan found no Telegram keys.');
+        $this->assertContains('MIDTRANS_SERVER_KEY', $projectKeys, 'The config key scan found no Midtrans keys.');
 
         $values = $this->templateValues();
 

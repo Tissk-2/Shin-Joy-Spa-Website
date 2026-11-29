@@ -5,6 +5,55 @@ export type Locale = "id" | "en";
 
 export type TreatmentMode = "regular" | "double_therapist";
 
+export type PaymentPreference = "at_spa" | "online";
+
+export type BookingPaymentState =
+  | "pending_intent"
+  | "awaiting_customer"
+  | "paid"
+  | "expired"
+  | "failed"
+  | "cancelled"
+  | "refund_due"
+  | "refund_requested"
+  | "refunded"
+  | "at_spa_unrecorded"
+  | "unknown";
+
+export type RefundState = "requested" | "refunded" | "refund_due" | "failed";
+
+export interface BookingPaymentRefundData {
+  readonly id: number;
+  readonly state: RefundState;
+  readonly mode: string;
+  readonly amountIdr: number;
+  readonly trigger: string;
+  readonly staffNote: string | null;
+  readonly refundedAt: string | null;
+}
+
+export interface BookingPaymentData {
+  readonly state: BookingPaymentState;
+  readonly deadline: string | null;
+  readonly snapToken: string | null;
+  readonly checkout_url: string | null;
+  readonly providerOrderId: string | null;
+  readonly paymentChannel: string | null;
+  readonly paidAt: string | null;
+  readonly lastErrorMessage: string | null;
+  readonly refunds: readonly BookingPaymentRefundData[];
+}
+
+export interface BookingSelfCancelData {
+  readonly allowed: boolean;
+  readonly cutoffHours: number;
+}
+
+export interface MidtransConfigData {
+  readonly clientKey: string | null;
+  readonly snapScriptUrl: string;
+}
+
 export type BookingStatus =
   | "pending"
   | "confirmed"
@@ -184,6 +233,7 @@ export interface BookingSummaryData {
   guests: number;
   totalDurationMinutes: number;
   totalPriceIdr: number;
+  paymentState?: BookingPaymentState;
 }
 
 export interface BookingCustomerData {
@@ -203,7 +253,9 @@ export interface BookingDetailData extends BookingSummaryData {
   base: BookingChoiceData;
   extension: BookingChoiceData | null;
   notes: string | null;
-  paymentPreference?: "at_spa" | "online" | null;
+  paymentPreference?: PaymentPreference | null;
+  payment?: BookingPaymentData | null;
+  selfCancel?: BookingSelfCancelData | null;
   pricingVerified?: boolean;
   room?: string | null;
   cancellationReason?: string | null;
@@ -225,6 +277,7 @@ export interface AdminBookingSummaryData {
   readonly guests: number;
   readonly totalDurationMinutes: number;
   readonly totalPriceIdr: number;
+  readonly paymentState?: BookingPaymentState;
   readonly allowedTransitions: readonly BookingStatus[];
   /** When the booking was made (ISO 8601). */
   readonly requestedAt?: string | null;
@@ -273,6 +326,7 @@ export interface AdminBookingDetailData extends AdminBookingSummaryData {
   readonly base: Readonly<BookingChoiceData>;
   readonly extension: Readonly<BookingChoiceData> | null;
   readonly notes: string | null;
+  readonly payment?: BookingPaymentData | null;
   readonly origin?: AdminBookingOrigin;
   readonly history: readonly AdminBookingStatusHistoryData[];
   readonly telegramMessage?: Readonly<{
@@ -288,6 +342,7 @@ export interface AdminBookingFilters {
   readonly q: string;
   readonly dateFrom: string | null;
   readonly dateTo: string | null;
+  readonly refund_due?: boolean;
 }
 
 export type AdminBookingScope =

@@ -1,4 +1,4 @@
-import type { PackageData } from "@/types";
+import type { PackageData, PaymentPreference } from "@/types";
 import { isValidPhoneNumber } from "./phone";
 import {
   normalizeSelection,
@@ -13,6 +13,7 @@ export interface BookingFormInput extends ServiceSelection {
   time: string;
   guests: number;
   notes: string;
+  payment_preference: PaymentPreference;
 }
 
 export type BookingErrors = Partial<Record<keyof BookingFormInput, string>>;
@@ -33,6 +34,7 @@ export interface BookingSubmissionPayload {
   time: string;
   guests: number;
   notes: string;
+  payment_preference: PaymentPreference;
   submission_key: string;
   expected_total_price_idr: number;
 }
@@ -199,6 +201,7 @@ export function buildBookingSubmissionPayload(
     time: input.time,
     guests: input.guests,
     notes: input.notes,
+    payment_preference: input.payment_preference,
     submission_key: input.submission_key,
     expected_total_price_idr: input.expected_total_price_idr,
   };

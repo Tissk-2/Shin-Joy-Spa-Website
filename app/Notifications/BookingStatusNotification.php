@@ -50,8 +50,10 @@ final class BookingStatusNotification extends Notification
             'received' => __('mail.booking.received.next'),
             'approved' => app(BookingPaymentSummary::class)->forBooking($booking)['state'] === 'at_spa_unrecorded'   // mutation P
                 ? __('mail.booking.pay_at_spa') : null,
+            'confirmed' => null,
             'cancelled', 'expired', 'slot_full' => __('mail.booking.cancelled.again'),
             'no_show' => __('mail.booking.no_show.contact'),
+            'refund_updated' => __('mail.booking.refund_updated.next'),
         };
 
         if ($closing !== null) {

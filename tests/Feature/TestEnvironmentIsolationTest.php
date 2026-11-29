@@ -44,11 +44,16 @@ class TestEnvironmentIsolationTest extends TestCase
         'services.ses.secret',
         'services.resend.key',
         'services.slack.notifications.bot_user_oauth_token',
+        'services.midtrans.merchant_id',
+        'services.midtrans.client_key',
+        'services.midtrans.server_key',
     ];
 
     public function test_phpunit_boot_ignores_local_cached_configuration_and_developer_secrets(): void
     {
         $this->assertTrue($this->app->environment('testing'));
+        $this->assertFalse(config('booking.online_payments_enabled'));
+        $this->assertFalse(config('services.midtrans.is_production'));
         $this->assertSame('sqlite', config('database.default'));
         $this->assertSame(':memory:', config('database.connections.sqlite.database'));
         $this->assertSame('array', config('cache.default'));

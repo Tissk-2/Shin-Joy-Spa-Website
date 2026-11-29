@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\RoomReservation;
+use App\Support\Payments\BookingPaymentSummary;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
@@ -61,6 +62,7 @@ class BookingPresenter
             'guests' => $booking->guests,
             'totalDurationMinutes' => $booking->total_duration_minutes,
             'totalPriceIdr' => $booking->total_price_idr,
+            'paymentState' => app(BookingPaymentSummary::class)->forBooking($booking)['state'],
         ];
     }
 
@@ -88,6 +90,11 @@ class BookingPresenter
             ],
             'notes' => $booking->notes,
             'paymentPreference' => $booking->payment_preference,
+            'payment' => app(BookingPaymentSummary::class)->forBooking($booking, true),
+            'selfCancel' => [
+                'allowed' => $this->canSelfCancel($booking),
+                'cutoffHours' => max(0, (int) config('booking.customer_self_cancel_cutoff_hours')),
+            ],
             // Unverified pricing was never multiplied by guests, so it stays an estimate.
             'pricingVerified' => $booking->pricing_basis !== null,
             'room' => $this->assignedRoomName($booking),
@@ -97,6 +104,23 @@ class BookingPresenter
             // Cancelled automatically once every suitable room for this time filled up.
             'slotFull' => $booking->status === BookingStatus::Cancelled && $booking->refund_reason === 'slot_full',
         ];
+    }
+
+    private function canSelfCancel(Booking $booking): bool
+    {
+        if (config('booking.online_payments_enabled') !== true || $booking->payment_preference !== 'online') {
+            return false;
+        }
+
+        if ($booking->status === BookingStatus::AwaitingPayment) {
+            return true;
+        }
+
+        $cutoffHours = max(0, (int) config('booking.customer_self_cancel_cutoff_hours'));
+
+        return $booking->status === BookingStatus::Confirmed
+            && $booking->starts_at !== null
+            && CarbonImmutable::now('UTC')->lessThanOrEqualTo($booking->starts_at->subHours($cutoffHours));
     }
 
     private function assignedRoomName(Booking $booking): ?string

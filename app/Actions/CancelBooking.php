@@ -3,13 +3,16 @@
 namespace App\Actions;
 
 use App\Enums\BookingStatus;
+use App\Enums\PaymentState;
 use App\Models\Booking;
+use App\Models\Payment;
 use App\Models\RoomReservation;
 use App\Models\User;
 use App\Policies\BookingPolicy;
 use App\Support\ActionContext;
 use App\Support\Bookings\BookingMutation;
 use App\Support\Bookings\BookingStateWriter;
+use App\Support\Outbox\OutboxWriter;
 use App\Support\Scheduling\RoomAllocator;
 use App\Support\Staff\StaffAccessLock;
 use Carbon\CarbonImmutable;
@@ -53,12 +56,14 @@ class CancelBooking
                 $locked->refund_eligible_at = $now;
                 $locked->refund_reason = 'cancelled_by_staff';
 
-                if ($roomAware && ($locked->payment_preference !== 'online' || $locked->status === BookingStatus::AwaitingPayment)) {
+                if ($roomAware) {
                     $reservation = RoomReservation::query()->where('booking_id', $locked->getKey())->lockForUpdate()->first();
                     if ($reservation && $reservation->released_at === null && $now->lessThan($reservation->ends_at)) {
                         (new RoomAllocator)->releaseLocked($locked, 'booking_cancelled', $now);
                     }
                 }
+
+                $this->queueRefundLocked($locked);
 
                 return (new BookingStateWriter)->transitionLocked(
                     $locked,
@@ -69,5 +74,32 @@ class CancelBooking
                 );
             });
         });
+    }
+
+    private function queueRefundLocked(Booking $booking): void
+    {
+        if (! Schema::hasTable('payments')) {
+            return;
+        }
+
+        $payment = Payment::query()
+            ->where('booking_id', $booking->getKey())
+            ->orderByDesc('id')
+            ->lockForUpdate()
+            ->first();
+
+        if (! $payment instanceof Payment || ! in_array($payment->state, [PaymentState::Paid, PaymentState::LatePaidRefundNeeded], true)) {
+            return;
+        }
+
+        app(OutboxWriter::class)->record(
+            'payment.refund.process',
+            'payment.refund.process:'.$payment->getKey().':staff_cancel',
+            [
+                'booking_id' => $booking->getKey(),
+                'payment_id' => $payment->getKey(),
+                'trigger' => 'staff_cancel',
+            ],
+        );
     }
 }

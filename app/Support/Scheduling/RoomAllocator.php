@@ -26,8 +26,8 @@ final class RoomAllocator
 
             return $existing;
         }
-        if (! in_array($saved->status, ['pending', 'confirmed'], true)) {
-            $this->fail('Only pending or confirmed bookings may receive a room.');
+        if (! in_array($saved->status, ['pending', 'awaiting_payment', 'confirmed'], true)) {
+            $this->fail('Only pending, awaiting payment, or confirmed bookings may receive a room.');
         }
         $start = $this->start($saved);
         $this->catalog($saved);

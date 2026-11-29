@@ -268,6 +268,7 @@ class BookingPagesTest extends TestCase
             'guests',
             'totalDurationMinutes',
             'totalPriceIdr',
+            'paymentState',
         ], array_keys($summary));
         $this->assertSame(['slug', 'nameId', 'nameEn', 'isVip'], array_keys($summary['package']));
         $this->assertSame(['date', 'time', 'timezone'], array_keys($summary['appointment']));
@@ -287,11 +288,14 @@ class BookingPagesTest extends TestCase
             'guests',
             'totalDurationMinutes',
             'totalPriceIdr',
+            'paymentState',
             'customer',
             'base',
             'extension',
             'notes',
             'paymentPreference',
+            'payment',
+            'selfCancel',
             'pricingVerified',
             'room',
             'cancellationReason',
@@ -331,6 +335,7 @@ class BookingPagesTest extends TestCase
             'guests' => $booking->guests,
             'totalDurationMinutes' => $booking->total_duration_minutes,
             'totalPriceIdr' => $booking->total_price_idr,
+            'paymentState' => 'unknown',
         ];
     }
 
@@ -358,6 +363,21 @@ class BookingPagesTest extends TestCase
             ],
             'notes' => $booking->notes,
             'paymentPreference' => $booking->payment_preference,
+            'payment' => [
+                'state' => 'unknown',
+                'deadline' => null,
+                'snapToken' => null,
+                'checkout_url' => null,
+                'providerOrderId' => null,
+                'paymentChannel' => null,
+                'paidAt' => null,
+                'lastErrorMessage' => null,
+                'refunds' => [],
+            ],
+            'selfCancel' => [
+                'allowed' => false,
+                'cutoffHours' => max(0, (int) config('booking.customer_self_cancel_cutoff_hours')),
+            ],
             'pricingVerified' => $booking->pricing_basis !== null,
             'room' => null,
             'cancellationReason' => null,

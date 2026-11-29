@@ -25,6 +25,15 @@ return [
             'subject' => 'Your Shin Joy Spa booking is confirmed',
             'intro' => 'Your booking :reference for :service on :date at :time is confirmed.',
         ],
+        'confirmed' => [
+            'subject' => 'Your Shin Joy Spa payment is confirmed',
+            'intro' => 'Your payment for booking :reference (:service on :date at :time) was received, so your booking is confirmed.',
+        ],
+        'refund_updated' => [
+            'subject' => 'Your Shin Joy Spa refund is completed',
+            'intro' => 'The refund for booking :reference (:service on :date at :time) has been completed.',
+            'next' => 'The funds were returned to your original QRIS payment method. Your bank may take a few days to show them.',
+        ],
         'cancelled' => [
             'subject' => 'Your Shin Joy Spa booking was cancelled',
             'intro' => 'Your booking :reference for :service on :date at :time has been cancelled.',

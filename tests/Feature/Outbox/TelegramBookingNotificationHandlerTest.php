@@ -4,8 +4,10 @@ namespace Tests\Feature\Outbox;
 
 use App\Exceptions\Outbox\OutboxPermanentException;
 use App\Exceptions\Outbox\OutboxRetryableException;
+use App\Exceptions\Outbox\OutboxSkippedException;
 use App\Models\Booking;
 use App\Models\OutboxMessage;
+use App\Models\TelegramBookingMessage;
 use App\Models\User;
 use App\Support\Outbox\BookingCreatedOutbox;
 use App\Support\Outbox\Handlers\TelegramBookingNotificationHandler;
@@ -118,7 +120,7 @@ class TelegramBookingNotificationHandlerTest extends TestCase
         try {
             $this->handler()->handle($message);
             $this->fail('Expected disabled telegram notification to throw OutboxSkippedException.');
-        } catch (\App\Exceptions\Outbox\OutboxSkippedException $exception) {
+        } catch (OutboxSkippedException $exception) {
             $this->assertSame('disabled', $exception->reason());
         }
 
@@ -431,6 +433,74 @@ class TelegramBookingNotificationHandlerTest extends TestCase
             'telegram-response-body-leak',
             'attempt',
         ]);
+    }
+
+    public function test_a_paid_online_confirmation_without_an_existing_message_posts_the_paid_card(): void
+    {
+        config(['app.url' => 'https://spa.example.com']);
+        Http::fake([
+            $this->endpoint() => Http::response(['ok' => true, 'result' => ['message_id' => 321]], 200),
+        ]);
+
+        $booking = $this->booking();
+        DB::table('bookings')->where('id', $booking->id)->update([
+            'status' => 'confirmed',
+            'booking_version' => 2,
+            'payment_preference' => 'online',
+        ]);
+        $confirmed = DB::transaction(fn (): OutboxMessage => app(OutboxWriter::class)->record(
+            'booking.confirmed',
+            "booking.confirmed:{$booking->id}:2",
+            ['booking_id' => $booking->id, 'booking_version' => 2],
+        ));
+
+        $this->handler()->handle($confirmed);
+
+        Http::assertSentCount(1);
+        Http::assertSent(function (Request $request): bool {
+            $keyboard = $request['reply_markup']['inline_keyboard'] ?? null;
+
+            return str_starts_with((string) $request['text'], 'CONFIRMED — PAID VIA QRIS')
+                && str_contains((string) $request['text'], 'Status: Confirmed')
+                && $keyboard === [[[
+                    'text' => 'View booking',
+                    'url' => 'https://spa.example.com/admin/bookings/SJ-01K4DR9M7JQ2ABCD3EFGHJKL01',
+                ]]];
+        });
+
+        $record = TelegramBookingMessage::query()->sole();
+        $this->assertSame(321, $record->message_id);
+        $this->assertSame('sent', $record->state);
+    }
+
+    public function test_a_paid_online_confirmation_with_an_existing_message_edits_it_instead(): void
+    {
+        config(['app.url' => 'https://spa.example.com']);
+        Http::fake([
+            'https://api.telegram.org/bottest-bot-token/sendMessage' => Http::response(['ok' => true, 'result' => ['message_id' => 123]], 200),
+            'https://api.telegram.org/bottest-bot-token/editMessageText' => Http::response(['ok' => true], 200),
+        ]);
+
+        $booking = $this->booking();
+        $this->handler()->handle($this->message($booking));
+
+        DB::table('bookings')->where('id', $booking->id)->update([
+            'status' => 'confirmed',
+            'booking_version' => 2,
+            'payment_preference' => 'online',
+        ]);
+        $confirmed = DB::transaction(fn (): OutboxMessage => app(OutboxWriter::class)->record(
+            'booking.confirmed',
+            "booking.confirmed:{$booking->id}:2",
+            ['booking_id' => $booking->id, 'booking_version' => 2],
+        ));
+
+        $this->handler()->handle($confirmed);
+
+        Http::assertSentCount(2);
+        Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), '/editMessageText')
+            && str_contains((string) $request['text'], 'Status: Confirmed')
+            && $request['reply_markup'] === ['inline_keyboard' => []]);
     }
 
     public function test_the_shipped_config_maps_booking_created_to_the_telegram_handler(): void

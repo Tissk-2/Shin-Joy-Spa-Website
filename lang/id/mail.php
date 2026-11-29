@@ -25,6 +25,15 @@ return [
             'subject' => 'Reservasi Shin Joy Spa Anda telah dikonfirmasi',
             'intro' => 'Reservasi :reference untuk :service pada :date pukul :time telah dikonfirmasi.',
         ],
+        'confirmed' => [
+            'subject' => 'Pembayaran Shin Joy Spa Anda telah dikonfirmasi',
+            'intro' => 'Pembayaran untuk reservasi :reference (:service pada :date pukul :time) telah diterima, sehingga reservasi Anda terkonfirmasi.',
+        ],
+        'refund_updated' => [
+            'subject' => 'Dana Shin Joy Spa Anda telah dikembalikan',
+            'intro' => 'Pengembalian dana untuk reservasi :reference (:service pada :date pukul :time) telah selesai.',
+            'next' => 'Dana dikembalikan ke metode pembayaran QRIS awal Anda. Bank Anda mungkin membutuhkan beberapa hari untuk menampilkannya.',
+        ],
         'cancelled' => [
             'subject' => 'Reservasi Shin Joy Spa Anda dibatalkan',
             'intro' => 'Reservasi :reference untuk :service pada :date pukul :time telah dibatalkan.',

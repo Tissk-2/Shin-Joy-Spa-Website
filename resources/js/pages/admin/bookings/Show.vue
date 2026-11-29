@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { Link, usePage } from "@inertiajs/vue3";
+import { Link, router, usePage } from "@inertiajs/vue3";
 import { Check, ChevronLeft, Copy } from "lucide-vue-next";
+import { DialogContent, DialogOverlay, DialogPortal } from "radix-vue";
 import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
 
 import BookingStatusDialog from "@/components/admin/BookingStatusDialog.vue";
+import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useLanguage } from "@/composables/useLanguage";
 import AdminLayout from "@/layouts/admin/AdminLayout.vue";
 import {
@@ -158,6 +160,61 @@ async function copyReference(): Promise<void> {
   } catch {
     copied.value = false;
   }
+}
+
+const payment = computed(() => props.booking.payment ?? null);
+const paymentStateLabel = computed(() =>
+  payment.value ? tr(`ad.payment.state.${payment.value.state}`) : "",
+);
+function refundTriggerLabel(trigger: string): string {
+  const key = `ad.payment.trigger.${trigger}`;
+  const label = tr(key);
+  return label === key ? trigger : label;
+}
+
+const canMarkRefunded = computed(() => payment.value?.state === "refund_due");
+const refundOpen = ref(false);
+const refundProcessing = ref(false);
+const refundError = ref(false);
+const refundNote = ref("");
+const refundTrigger = ref<HTMLButtonElement | null>(null);
+
+function openRefundDialog(event: MouseEvent): void {
+  refundTrigger.value = event.currentTarget as HTMLButtonElement;
+  refundNote.value = "";
+  refundError.value = false;
+  refundOpen.value = true;
+}
+
+function closeRefundDialog(): void {
+  if (refundProcessing.value) return;
+  refundOpen.value = false;
+  void nextTick(() => {
+    const target = refundTrigger.value;
+    if (target?.isConnected && !target.disabled) target.focus();
+  });
+}
+
+function submitRefund(): void {
+  if (refundProcessing.value) return;
+  refundProcessing.value = true;
+  refundError.value = false;
+  router.patch(
+    `/admin/bookings/${encodeURIComponent(props.booking.reference)}/refund`,
+    { note: refundNote.value.trim() || null },
+    {
+      preserveScroll: true,
+      onSuccess: () => {
+        refundOpen.value = false;
+      },
+      onError: () => {
+        refundError.value = true;
+      },
+      onFinish: () => {
+        refundProcessing.value = false;
+      },
+    },
+  );
 }
 </script>
 
@@ -414,6 +471,74 @@ async function copyReference(): Promise<void> {
             {{ tr("ad.room.retained") }}
           </p>
         </section>
+        <section
+          v-if="payment"
+          class="admin-detail-card admin-panel"
+          data-admin-payment
+          aria-labelledby="admin-payment-title"
+        >
+          <div class="admin-payment-header">
+            <h2 id="admin-payment-title">{{ tr("ad.payment.title") }}</h2>
+            <span
+              class="admin-status"
+              :class="`admin-payment-state--${payment.state}`"
+              data-admin-payment-state
+              >{{ paymentStateLabel }}</span
+            >
+          </div>
+          <dl>
+            <div v-if="payment.paymentChannel">
+              <dt>{{ tr("ad.payment.channel") }}</dt>
+              <dd data-admin-payment-channel>
+                {{ payment.paymentChannel.toUpperCase() }}
+              </dd>
+            </div>
+            <div v-if="payment.providerOrderId">
+              <dt>{{ tr("ad.payment.orderId") }}</dt>
+              <dd class="admin-code" data-admin-payment-order>
+                {{ payment.providerOrderId }}
+              </dd>
+            </div>
+            <div v-if="payment.paidAt">
+              <dt>{{ tr("ad.payment.paidAt") }}</dt>
+              <dd>{{ formatDate(payment.paidAt, true) }}</dd>
+            </div>
+            <div v-if="payment.deadline">
+              <dt>{{ tr("ad.payment.deadline") }}</dt>
+              <dd>{{ formatDate(payment.deadline, true) }}</dd>
+            </div>
+          </dl>
+          <button
+            v-if="canMarkRefunded"
+            type="button"
+            class="admin-button admin-button--primary"
+            data-mark-refunded
+            @click="openRefundDialog"
+          >
+            {{ tr("ad.payment.markRefunded") }}
+          </button>
+          <div v-if="payment.refunds.length" class="admin-refunds">
+            <h3>{{ tr("ad.payment.refunds") }}</h3>
+            <ul role="list">
+              <li
+                v-for="refund in payment.refunds"
+                :key="refund.id"
+                data-admin-refund
+              >
+                <p>
+                  <strong>{{
+                    tr(`ad.payment.refundState.${refund.state}`)
+                  }}</strong>
+                  · {{ formatPrice(refund.amountIdr) }} ·
+                  {{ refundTriggerLabel(refund.trigger) }}
+                </p>
+                <p v-if="refund.staffNote" class="admin-record-secondary">
+                  {{ refund.staffNote }}
+                </p>
+              </li>
+            </ul>
+          </div>
+        </section>
         <div class="admin-detail-columns">
           <section class="admin-history" aria-labelledby="admin-history-title">
             <h2 id="admin-history-title">{{ tr("ad.history.title") }}</h2>
@@ -529,5 +654,73 @@ async function copyReference(): Promise<void> {
       :room-scheduling-enabled="booking.roomSchedulingEnabled"
       @close="closeConfirmation"
     />
+    <Dialog
+      :open="refundOpen"
+      @update:open="(value) => value || closeRefundDialog()"
+    >
+      <DialogPortal>
+        <DialogOverlay class="admin-dialog-overlay" />
+        <DialogContent
+          class="admin-shell admin-dialog-content"
+          role="alertdialog"
+          @interact-outside.prevent
+          @escape-key-down="
+            (event) => {
+              if (refundProcessing) event.preventDefault();
+            }
+          "
+        >
+          <DialogTitle as-child
+            ><h2>{{ tr("ad.payment.refundDialog.title") }}</h2></DialogTitle
+          >
+          <DialogDescription>{{
+            tr("ad.payment.refundDialog.body")
+          }}</DialogDescription>
+          <form
+            data-refund-confirmation
+            :aria-busy="refundProcessing"
+            @submit.prevent="submitRefund"
+          >
+            <fieldset :disabled="refundProcessing">
+              <label for="admin-refund-note">{{
+                tr("ad.payment.refundDialog.note")
+              }}</label>
+              <textarea
+                id="admin-refund-note"
+                v-model="refundNote"
+                class="admin-control"
+                name="note"
+                rows="3"
+                maxlength="500"
+                aria-describedby="admin-refund-note-hint"
+              />
+              <p id="admin-refund-note-hint" class="admin-record-secondary">
+                {{ tr("ad.payment.refundNote") }}
+              </p>
+            </fieldset>
+            <p v-if="refundError" class="admin-filter-error" role="alert">
+              {{ tr("ad.payment.refundDialog.error") }}
+            </p>
+            <div class="admin-status-actions">
+              <button
+                class="admin-button"
+                type="button"
+                :disabled="refundProcessing"
+                @click="closeRefundDialog"
+              >
+                {{ tr("ad.payment.refundDialog.cancel") }}
+              </button>
+              <button
+                class="admin-button admin-button--primary"
+                type="submit"
+                :disabled="refundProcessing"
+              >
+                {{ tr("ad.payment.refundDialog.confirm") }}
+              </button>
+            </div>
+          </form>
+        </DialogContent>
+      </DialogPortal>
+    </Dialog>
   </div>
 </template>

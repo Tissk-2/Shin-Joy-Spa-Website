@@ -8,6 +8,7 @@ use App\Exceptions\Outbox\OutboxRetryableException;
 use App\Exceptions\Outbox\OutboxSkippedException;
 use App\Models\Booking;
 use App\Models\OutboxMessage;
+use App\Models\TelegramBookingMessage;
 use App\Support\TelegramBookingSender;
 use App\Support\TelegramDeliveryException;
 use Illuminate\Support\Facades\Log;
@@ -41,6 +42,21 @@ final class TelegramBookingNotificationHandler implements OutboxHandler
 
         try {
             if ($message->type !== 'booking.created') {   // mutation H
+                // An unpaid online checkout announces nothing, so a settlement can confirm a booking
+                // staff have never seen; it gets the paid-confirmation card instead of a refresh.
+                if ($message->type === 'booking.confirmed'
+                    && $booking->payment_preference === 'online'
+                    && ! $this->hasStaffMessage($booking)) {
+                    $messageId = $this->sender->send($booking, paidConfirmation: true);
+
+                    Log::info('Telegram booking notification sent.', [
+                        'booking_reference' => $booking->reference,
+                        'message_id' => $messageId,
+                    ]);
+
+                    return;
+                }
+
                 // A lifecycle event: bring the delivered message up to date instead of sending another one.
                 if (! $this->sender->refresh($booking)) {
                     throw new OutboxRetryableException('overtaken');
@@ -96,5 +112,16 @@ final class TelegramBookingNotificationHandler implements OutboxHandler
             'booking_reference' => $booking->reference,
             'message_id' => $messageId,
         ]);
+    }
+
+    private function hasStaffMessage(Booking $booking): bool
+    {
+        $chatId = config('services.telegram.staff_chat_id');
+
+        return is_string($chatId)
+            && TelegramBookingMessage::query()
+                ->where('booking_id', $booking->id)
+                ->where('chat_id', $chatId)
+                ->exists();
     }
 }

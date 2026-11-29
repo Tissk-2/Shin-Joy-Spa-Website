@@ -17,7 +17,11 @@ final class TelegramBookingSender
         private readonly BookingActionKeyboard $keyboard,
     ) {}
 
-    public function send(Booking $booking): int
+    /**
+     * Posts the staff card. With $paidConfirmation, the booking already settled online before any
+     * message existed, so the card announces the payment and carries only a dashboard link.
+     */
+    public function send(Booking $booking, bool $paidConfirmation = false): int
     {
         $botToken = config('services.telegram.bot_token');
         $chatId = config('services.telegram.staff_chat_id');
@@ -29,7 +33,9 @@ final class TelegramBookingSender
         $threadId = $this->messageThreadId();
 
         try {
-            $message = $this->formatter->format($booking);
+            $message = $paidConfirmation
+                ? $this->formatter->formatPaidConfirmation($booking)
+                : $this->formatter->format($booking);
         } catch (LogicException $exception) {
             throw new LogicException('formatting', 0, $exception);
         }
@@ -37,7 +43,7 @@ final class TelegramBookingSender
         // Two attempts can overlap: a job that starts late in its lease is still sending when the
         // delivery is leased again. Write first, so SQLite takes its write lock before any read,
         // then lock the row. A delivered message is never sent again, and each render gets a key.
-        [$delivered, $recordId, $renderKey, $keyboard] = DB::transaction(function () use ($booking, $chatId, $threadId): array {
+        [$delivered, $recordId, $renderKey, $keyboard] = DB::transaction(function () use ($booking, $chatId, $threadId, $paidConfirmation): array {
             $now = CarbonImmutable::now('UTC')->setMicrosecond(0);
             DB::table('telegram_booking_messages')->insertOrIgnore([
                 'booking_id' => $booking->id,
@@ -61,7 +67,11 @@ final class TelegramBookingSender
                 'render_key' => $renderKey,
             ])->save();
 
-            return [null, $record->id, $renderKey, $this->keyboard->forBooking($booking, $record)];
+            $keyboard = $paidConfirmation
+                ? $this->keyboard->viewBooking($booking)
+                : $this->keyboard->forBooking($booking, $record);
+
+            return [null, $record->id, $renderKey, $keyboard];
         }, 3);
 
         if ($delivered !== null) {

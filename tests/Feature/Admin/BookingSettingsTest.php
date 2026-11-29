@@ -234,7 +234,7 @@ class BookingSettingsTest extends TestCase
     public function test_provider_minimum_is_explicit_canonical_and_only_enforced_when_enabled(): void
     {
         $this->assertFalse(config('booking.online_payments_enabled'));
-        $this->assertNull(config('booking.minimum_provider_checkout_minutes'));
+        $this->assertSame(15, config('booking.minimum_provider_checkout_minutes'));
         $owner = User::factory()->owner()->create();
         config(['booking.online_payments_enabled' => true]);
         foreach ([null, '', true, 1.0, '01', 0, 61, 16] as $minimum) {

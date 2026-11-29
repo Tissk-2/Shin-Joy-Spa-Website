@@ -8,7 +8,7 @@ use InvalidArgumentException;
 final readonly class ActionContext
 {
     /** @var list<string> */
-    private const CHANNELS = ['dashboard', 'telegram', 'system', 'cli'];
+    private const CHANNELS = ['dashboard', 'website', 'telegram', 'system', 'cli'];
 
     public string $channel;
 

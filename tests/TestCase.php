@@ -17,6 +17,17 @@ abstract class TestCase extends BaseTestCase
         'APP_DEBUG' => 'false',
         'BOOKING_SCHEDULING_ENABLED' => 'false',
         'BOOKING_CUSTOMER_NOTICES_ENABLED' => 'false',
+        'BOOKING_ONLINE_PAYMENTS_ENABLED' => 'false',
+        'BOOKING_MINIMUM_PROVIDER_CHECKOUT_MINUTES' => '15',
+        'BOOKING_CUSTOMER_SELF_CANCEL_CUTOFF_HOURS' => '6',
+        'MIDTRANS_IS_PRODUCTION' => 'false',
+        'MIDTRANS_MERCHANT_ID' => '',
+        'MIDTRANS_CLIENT_KEY' => '',
+        'MIDTRANS_SERVER_KEY' => '',
+        'MIDTRANS_ENABLED_PAYMENTS' => 'other_qris',
+        'MIDTRANS_CA_BUNDLE' => '',
+        'MIDTRANS_SNAP_BASE_URL' => '',
+        'MIDTRANS_API_BASE_URL' => '',
         'APP_URL' => 'http://localhost',
         'APP_MAINTENANCE_DRIVER' => 'file',
         'BCRYPT_ROUNDS' => '4',
@@ -55,6 +66,7 @@ abstract class TestCase extends BaseTestCase
         'app.env' => 'testing',
         'booking.scheduling_enabled' => false,
         'booking.customer_notices_enabled' => false,
+        'booking.online_payments_enabled' => false,
         'database.default' => 'sqlite',
         'database.connections.sqlite.database' => ':memory:',
         'cache.default' => 'array',
@@ -105,6 +117,9 @@ abstract class TestCase extends BaseTestCase
         'services.telegram.bot_token',
         'services.telegram.staff_chat_id',
         'services.telegram.webhook_secret',
+        'services.midtrans.merchant_id',
+        'services.midtrans.client_key',
+        'services.midtrans.server_key',
     ];
 
     public function createApplication()
@@ -121,6 +136,15 @@ abstract class TestCase extends BaseTestCase
             'webhook_secret' => null,
             'staff_chat_id' => null,
             'message_thread_id' => null,
+            'ca_bundle' => null,
+        ]);
+
+        $app->make('config')->set('services.midtrans', [
+            'is_production' => false,
+            'merchant_id' => null,
+            'client_key' => null,
+            'server_key' => null,
+            'enabled_payments' => ['other_qris'],
             'ca_bundle' => null,
         ]);
 
@@ -173,6 +197,12 @@ abstract class TestCase extends BaseTestCase
         if ($config->get('services.telegram.booking_notifications_enabled') !== false) {
             throw new RuntimeException(
                 'Refusing to run tests because Telegram notifications are enabled.',
+            );
+        }
+
+        if ($config->get('services.midtrans.is_production') !== false) {
+            throw new RuntimeException(
+                'Refusing to run tests because Midtrans production mode is enabled.',
             );
         }
     }

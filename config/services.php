@@ -48,4 +48,17 @@ return [
         'ca_bundle' => env('TELEGRAM_CA_BUNDLE'),
     ],
 
+    'midtrans' => [
+        // Parsed, so "off" and "no" are off: left as a string, any non-empty value counted as on.
+        'is_production' => filter_var(env('MIDTRANS_IS_PRODUCTION', false), FILTER_VALIDATE_BOOL),
+        'merchant_id' => env('MIDTRANS_MERCHANT_ID'),
+        'client_key' => env('MIDTRANS_CLIENT_KEY'),
+        'server_key' => env('MIDTRANS_SERVER_KEY'),
+        'enabled_payments' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('MIDTRANS_ENABLED_PAYMENTS', 'other_qris')),
+        ))),
+        'ca_bundle' => env('MIDTRANS_CA_BUNDLE'),
+    ],
+
 ];

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Actions\CreateStaffBooking;
+use App\Actions\Payments\MarkBookingRefunded;
 use App\Actions\TransitionBookingStatus;
 use App\Enums\BookingStatus;
 use App\Http\Controllers\Controller;
@@ -39,7 +40,7 @@ final class AdminBookingController extends Controller
             'admin.bookings.index_url',
             route(
                 'admin.bookings.index',
-                array_filter($filters, fn ($value): bool => $value !== null && $value !== ''),
+                array_filter($filters, fn ($value): bool => $value !== null && $value !== '' && $value !== false),
                 false,
             ),
         );
@@ -130,5 +131,21 @@ final class AdminBookingController extends Controller
         };
 
         return $redirect->with('status', __('admin.status.updated'));
+    }
+
+    public function markRefunded(
+        Request $request,
+        Booking $booking,
+        MarkBookingRefunded $markRefunded,
+    ): RedirectResponse {
+        Gate::authorize('updateStatus', $booking);
+
+        $validated = $request->validate([
+            'note' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $markRefunded($request->user(), $booking->getKey(), $validated['note'] ?? null);
+
+        return to_route('admin.bookings.show', $booking, 303)->with('status', __('admin.status.refund_marked'));
     }
 }

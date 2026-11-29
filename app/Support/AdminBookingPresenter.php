@@ -7,9 +7,11 @@ use App\Models\Booking;
 use App\Models\BookingStatusChange;
 use App\Models\OutboxDelivery;
 use App\Models\OutboxMessage;
+use App\Models\PaymentRefund;
 use App\Models\RoomReservation;
 use App\Models\TelegramBookingMessage;
 use App\Support\Bookings\BookingSchedule;
+use App\Support\Payments\BookingPaymentSummary;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
@@ -41,6 +43,7 @@ final class AdminBookingPresenter
             'guests' => $booking->guests,
             'totalDurationMinutes' => $booking->total_duration_minutes,
             'totalPriceIdr' => $booking->total_price_idr,
+            'paymentState' => app(BookingPaymentSummary::class)->forBooking($booking)['state'],
             'allowedTransitions' => ($canManage ?? Gate::allows('updateStatus', $booking)) ? array_map(
                 fn (BookingStatus $status): string => $status->value,
                 $booking->status->allowedTransitions(),
@@ -68,6 +71,7 @@ final class AdminBookingPresenter
                 'endsAt' => $reservation->ends_at->toISOString(),
                 'releasedAt' => $reservation->released_at?->toISOString(),
             ],
+            'payment' => app(BookingPaymentSummary::class)->forBooking($booking),
             'base' => [
                 'choiceCode' => $booking->base_choice_code,
                 'durationMinutes' => $booking->base_duration_minutes,
@@ -128,9 +132,16 @@ final class AdminBookingPresenter
         // Outbox keys are booking.created:<id>, booking.received:<id> and <event>:<id>:<version>. Their hashes are unique and indexed, so
         // this never scans the outbox.
         $keys = ['booking.created:'.$booking->getKey(), 'booking.received:'.$booking->getKey()];   // mutation Q1
-        foreach (['booking.approved', 'booking.confirmed', 'booking.cancelled', 'booking.completed', 'booking.no_show'] as $event) {
+        foreach (['booking.approved', 'booking.confirmed', 'booking.cancelled', 'booking.completed', 'booking.no_show', 'booking.refund_updated'] as $event) {
             for ($version = 2; $version <= $booking->booking_version; $version++) {   // mutation Q2
                 $keys[] = "{$event}:{$booking->getKey()}:{$version}";
+            }
+        }
+
+        // Refund notices are keyed once per refund, not per booking version.
+        if (Schema::hasTable('payment_refunds')) {
+            foreach (PaymentRefund::query()->where('booking_id', $booking->getKey())->pluck('id') as $refundId) {
+                $keys[] = 'booking.refund_updated:'.$refundId;
             }
         }
 

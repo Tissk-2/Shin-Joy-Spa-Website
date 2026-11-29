@@ -34,7 +34,12 @@ import {
   type ServiceSelection,
 } from "@/lib/serviceSelection";
 import MainLayout from "@/layouts/MainLayout.vue";
-import type { AppPageProps, PackageData, TreatmentMode } from "@/types";
+import type {
+  AppPageProps,
+  PackageData,
+  PaymentPreference,
+  TreatmentMode,
+} from "@/types";
 
 interface Details {
   name: string;
@@ -43,6 +48,7 @@ interface Details {
   time: string;
   guests: number;
   notes: string;
+  payment_preference: PaymentPreference;
 }
 type BookingForm = Details &
   ServiceSelection & {
@@ -57,6 +63,7 @@ const errorIds: Record<SubmittedField, string> = {
   time: "f-time-error",
   guests: "f-guests-error",
   notes: "f-notes-error",
+  payment_preference: "f-payment-error",
   service: "booking-service-error",
   mode: "booking-selection-error",
   duration: "booking-selection-error",
@@ -72,6 +79,7 @@ const props = defineProps<{
   submissionKey: string;
   availabilityEnabled?: boolean;
   bookingHorizonDays?: number | null;
+  onlinePaymentsEnabled?: boolean;
   // What was typed before the session ended, kept on the server for after sign-in.
   draft?: {
     date: string | null;
@@ -133,6 +141,7 @@ const bookingForm = useForm<BookingForm>({
       ? props.draft.guests
       : initialCoverage.min,
   notes: props.draft?.notes ?? "",
+  payment_preference: "at_spa",
   submission_key: props.submissionKey,
   expected_total_price_idr: 0,
 });
@@ -149,6 +158,7 @@ const serverErrorTargets: Partial<Record<SubmittedField, string>> = {
   time: "#f-time",
   guests: "#f-guests",
   notes: "#f-notes",
+  payment_preference: "[data-booking-payment-group]",
   service: "[data-booking-service-group]",
   mode: "[data-booking-selection-group]",
   duration: "[data-booking-selection-group]",
@@ -263,6 +273,14 @@ const pricingBasisLabel = computed(() =>
   }),
 );
 const availabilityEnabled = computed(() => props.availabilityEnabled === true);
+const onlinePaymentsEnabled = computed(
+  () => props.onlinePaymentsEnabled === true,
+);
+const paymentPreferenceLabel = computed(() =>
+  bookingForm.payment_preference === "online"
+    ? tr("bookings.payment.onlineShort")
+    : tr("bookings.payment.atSpaShort"),
+);
 const visibleMonth = ref((bookingForm.date || todayIso()).slice(0, 7));
 const availabilityQuery = computed(() => {
   const candidate = selected.value;
@@ -444,6 +462,13 @@ const labels = computed(() =>
           "Staf dapat menggunakan nomor ini untuk menghubungi Anda tentang reservasi.",
         help: "Perlu bantuan reservasi?",
         concierge: "Chat di WhatsApp",
+        paymentMethod: "Metode pembayaran",
+        payOnline: "Bayar online (QRIS via Midtrans)",
+        payOnlineHint:
+          "Kamar ditahan 15 menit dan reservasi langsung dikonfirmasi begitu pembayaran QRIS diterima.",
+        payAtSpa: "Bayar di spa",
+        payAtSpaHint:
+          "Bayar saat berkunjung, setelah staf mengonfirmasi ketersediaan terapis.",
       }
     : {
         pickPrompt: "Choose a package from the treatment menu first.",
@@ -481,6 +506,12 @@ const labels = computed(() =>
         s3sub: "Staff may use this number to contact you about your booking.",
         help: "Need booking help?",
         concierge: "Chat on WhatsApp",
+        paymentMethod: "Payment method",
+        payOnline: "Pay online (QRIS via Midtrans)",
+        payOnlineHint:
+          "The room is held for 15 minutes and the booking is confirmed as soon as the QRIS payment arrives.",
+        payAtSpa: "Pay at the spa",
+        payAtSpaHint: "Pay when you visit, after staff confirm the therapist.",
       },
 );
 const scopeCopy = computed(() =>
@@ -553,6 +584,7 @@ function submit(): void {
       time: bookingForm.time,
       guests: bookingForm.guests,
       notes: bookingForm.notes,
+      payment_preference: bookingForm.payment_preference,
     },
     props.packages,
     undefined,
@@ -604,6 +636,7 @@ function confirm(): void {
     time: bookingForm.time,
     guests: bookingForm.guests,
     notes: bookingForm.notes,
+    payment_preference: bookingForm.payment_preference,
     submission_key: bookingForm.submission_key,
     expected_total_price_idr: bookingForm.expected_total_price_idr,
   };
@@ -681,6 +714,10 @@ function confirm(): void {
               ><span>{{
                 bookingForm.time ? `${bookingForm.time} WIB` : tr("b.sumempty")
               }}</span>
+            </div>
+            <div v-if="onlinePaymentsEnabled" class="summary-row">
+              <span>{{ labels.paymentMethod }}</span
+              ><span>{{ paymentPreferenceLabel }}</span>
             </div>
             <div class="summary-row">
               <span>{{ tr("b.fguests") }}</span
@@ -806,6 +843,9 @@ function confirm(): void {
               tabindex="-1"
             >
               {{ labels.retry }}
+              <template v-if="fieldError('payment_preference')">
+                {{ fieldError("payment_preference") }}
+              </template>
             </p>
 
             <section class="bk-step">
@@ -952,6 +992,63 @@ function confirm(): void {
                     fieldError("guests")
                   }}</span>
                 </div>
+                <fieldset
+                  v-if="onlinePaymentsEnabled"
+                  class="bk-payment bk-fields__wide"
+                  data-booking-payment-group
+                  tabindex="-1"
+                  :aria-invalid="
+                    fieldError('payment_preference') ? 'true' : undefined
+                  "
+                  :aria-describedby="describedBy('payment_preference')"
+                >
+                  <legend>{{ labels.paymentMethod }}</legend>
+                  <div class="bk-payment__options">
+                    <label
+                      class="bk-payment__option"
+                      :class="{
+                        'bk-payment__option--chosen':
+                          bookingForm.payment_preference === 'online',
+                      }"
+                    >
+                      <input
+                        v-model="bookingForm.payment_preference"
+                        type="radio"
+                        name="payment_preference"
+                        value="online"
+                      />
+                      <span class="bk-payment__name">{{
+                        labels.payOnline
+                      }}</span>
+                      <span class="bk-payment__hint">{{
+                        labels.payOnlineHint
+                      }}</span>
+                    </label>
+                    <label
+                      class="bk-payment__option"
+                      :class="{
+                        'bk-payment__option--chosen':
+                          bookingForm.payment_preference === 'at_spa',
+                      }"
+                    >
+                      <input
+                        v-model="bookingForm.payment_preference"
+                        type="radio"
+                        name="payment_preference"
+                        value="at_spa"
+                      />
+                      <span class="bk-payment__name">{{
+                        labels.payAtSpa
+                      }}</span>
+                      <span class="bk-payment__hint">{{
+                        labels.payAtSpaHint
+                      }}</span>
+                    </label>
+                  </div>
+                  <span id="f-payment-error" class="err">{{
+                    fieldError("payment_preference")
+                  }}</span>
+                </fieldset>
               </div>
               <RoomAvailability
                 v-if="availabilityEnabled"
@@ -1071,6 +1168,10 @@ function confirm(): void {
             <div class="summary-row">
               <span>{{ tr("b.sumtime") }}</span
               ><span>{{ bookingForm.time || tr("b.sumempty") }}</span>
+            </div>
+            <div v-if="onlinePaymentsEnabled" class="summary-row">
+              <span>{{ labels.paymentMethod }}</span
+              ><span>{{ paymentPreferenceLabel }}</span>
             </div>
             <div class="summary-total">
               <span
@@ -1249,6 +1350,62 @@ function confirm(): void {
 }
 .bk-fields__wide {
   grid-column: 1 / -1;
+}
+.bk-payment {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.bk-payment legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.bk-payment__options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.75rem;
+}
+.bk-payment__option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.1rem 0.65rem;
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: #fdfbf7;
+  cursor: pointer;
+}
+.bk-payment__option--chosen {
+  border-color: var(--rose);
+  background: var(--rose-soft);
+}
+.bk-payment__option input {
+  grid-row: span 2;
+  width: 1.1rem;
+  height: 1.1rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--rose);
+}
+.bk-payment__option:focus-within {
+  outline: 2px solid var(--rose);
+  outline-offset: 2px;
+}
+.bk-payment__name {
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.bk-payment__hint {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  line-height: 1.5;
 }
 .bk-form .field label {
   display: block;

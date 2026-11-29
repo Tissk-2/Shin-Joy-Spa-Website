@@ -20,8 +20,10 @@ final class SendCustomerBookingNotice implements OutboxHandler
     private const NOTICES = [
         'booking.received' => [BookingStatus::Pending, 'received'],
         'booking.approved' => [BookingStatus::Confirmed, 'approved'],
+        'booking.confirmed' => [BookingStatus::Confirmed, 'confirmed'],
         'booking.cancelled' => [BookingStatus::Cancelled, 'cancelled'],
         'booking.no_show' => [BookingStatus::NoShow, 'no_show'],
+        'booking.refund_updated' => [BookingStatus::Cancelled, 'refund_updated'],
     ];
 
     public function handle(OutboxMessage $message): void
@@ -29,10 +31,10 @@ final class SendCustomerBookingNotice implements OutboxHandler
         [$status, $kind] = self::NOTICES[$message->type] ?? throw new OutboxPermanentException('event');
         $bookingId = $message->payload['booking_id'] ?? null;
         $version = $message->payload['booking_version'] ?? null;
-        // The receipt's event is recorded at creation and carries no version.
-        $receipt = $kind === 'received';
+        // The receipt and the refund notice are recorded without a version: they only report the booking's state.
+        $unversioned = in_array($kind, ['received', 'refund_updated'], true);
 
-        if (! is_int($bookingId) || $bookingId <= 0 || (! $receipt && (! is_int($version) || $version <= 0))) {
+        if (! is_int($bookingId) || $bookingId <= 0 || (! $unversioned && (! is_int($version) || $version <= 0))) {
             throw new OutboxPermanentException('payload');
         }
 
@@ -44,8 +46,13 @@ final class SendCustomerBookingNotice implements OutboxHandler
 
         // A newer decision superseded this one, and its own notice tells the customer where things stand.
         // A receipt is only worth sending while staff have not decided yet.
-        if ($receipt ? $booking->status !== BookingStatus::Pending : $booking->booking_version !== $version) {   // mutation V
+        if ($unversioned ? $booking->status !== $status : $booking->booking_version !== $version) {   // mutation V
             throw new OutboxSkippedException('superseded');
+        }
+
+        // An abandoned online checkout is announced by nothing; payment settles or expiry is silent.
+        if ($message->type === 'booking.cancelled' && $booking->refund_reason === 'payment_expired') {
+            throw new OutboxSkippedException('payment_expired');
         }
 
         // Only an online approval can differ at the same version: it awaits payment, which stage D announces.

@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Support\ActionContext;
 use App\Support\Bookings\SendCustomerBookingNotice;
 use App\Support\Outbox\Handlers\TelegramBookingNotificationHandler;
+use App\Support\Outbox\OutboxWriter;
 use App\Support\Payments\BookingPaymentSummary;
 use Carbon\CarbonImmutable;
 use Database\Seeders\ServiceCatalogSeeder;
@@ -321,7 +322,12 @@ class BookingCustomerNoticeTest extends TestCase
         $this->assertSame([
             'state' => 'at_spa_unrecorded',
             'deadline' => null,
+            'snapToken' => null,
             'checkout_url' => null,
+            'providerOrderId' => null,
+            'paymentChannel' => null,
+            'paidAt' => null,
+            'lastErrorMessage' => null,
             'refunds' => [],
         ], $summary->forBooking($booking));
 
@@ -342,7 +348,7 @@ class BookingCustomerNoticeTest extends TestCase
     {
         $this->assertSame(['customer' => SendCustomerBookingNotice::class], config('outbox.events')['booking.received']);
 
-        foreach (['booking.approved', 'booking.cancelled', 'booking.no_show'] as $type) {
+        foreach (['booking.approved', 'booking.confirmed', 'booking.cancelled', 'booking.no_show'] as $type) {
             $this->assertSame(
                 [
                     'telegram' => TelegramBookingNotificationHandler::class,
@@ -352,9 +358,51 @@ class BookingCustomerNoticeTest extends TestCase
             );
         }
 
-        foreach (['booking.created', 'booking.confirmed', 'booking.completed'] as $type) {
+        foreach (['booking.created', 'booking.completed'] as $type) {
             $this->assertArrayNotHasKey('customer', config('outbox.events')[$type]);
         }
+    }
+
+    public function test_a_settled_online_payment_emails_the_customer_that_the_payment_is_confirmed(): void
+    {
+        $booking = $this->booking([
+            'status' => 'confirmed',
+            'booking_version' => 2,
+            'payment_preference' => 'online',
+        ]);
+        DB::transaction(fn () => app(OutboxWriter::class)->record(
+            'booking.confirmed',
+            "booking.confirmed:{$booking->id}:2",
+            ['booking_id' => $booking->id, 'booking_version' => 2],
+        ));
+
+        $this->handle($this->event('booking.confirmed', $booking));
+
+        $mails = $this->mails();
+        $this->assertCount(1, $mails);
+        $this->assertSame('Your Shin Joy Spa payment is confirmed', $mails[0]->getSubject());
+        $text = (string) $mails[0]->getTextBody();
+        $this->assertStringContainsString(
+            'Your payment for booking '.$booking->reference.' (Nezuko Massage on 5 December 2026 at 10:30 WIB) was received, so your booking is confirmed.',
+            $text,
+        );
+    }
+
+    public function test_a_payment_receipt_is_skipped_when_the_booking_moved_on(): void
+    {
+        $booking = $this->booking([
+            'status' => 'confirmed',
+            'booking_version' => 3,
+            'payment_preference' => 'online',
+        ]);
+        DB::transaction(fn () => app(OutboxWriter::class)->record(
+            'booking.confirmed',
+            "booking.confirmed:{$booking->id}:2",
+            ['booking_id' => $booking->id, 'booking_version' => 2],
+        ));
+
+        $this->assertSame('superseded', $this->skippedWith($this->event('booking.confirmed', $booking)));
+        $this->assertSame([], $this->mails());
     }
 
     // Flow review F14: a short receipt right after sending, while staff have not decided yet.

@@ -396,6 +396,24 @@
   color: var(--text-muted);
 }
 
+.booking-payment-badge {
+  display: inline-flex;
+  width: max-content;
+  align-items: center;
+  padding: 0.25rem 0.6rem;
+  border-radius: var(--r-pill);
+  background: var(--rose-soft);
+  color: var(--rose-deep);
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.booking-payment-badge--refunded {
+  background: var(--surface-2);
+  color: var(--rose-strong);
+}
+
 .booking-vip {
   margin-left: 0.4rem;
   padding: 0.18rem 0.5rem;
@@ -603,6 +621,170 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.8rem;
+}
+
+.booking-status--awaiting_payment {
+  background: var(--gold-soft);
+  color: var(--rose-deep);
+}
+
+.booking-payment-panel {
+  grid-column: 1 / -1;
+  align-content: start;
+}
+
+.booking-payment-panel .booking-panel__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.payment-state {
+  display: inline-flex;
+  width: max-content;
+  align-items: center;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid currentColor;
+  border-radius: var(--r-pill);
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.payment-state--pending_intent,
+.payment-state--awaiting_customer {
+  background: var(--gold-soft);
+  color: var(--rose-deep);
+}
+
+.payment-state--paid,
+.payment-state--refunded {
+  background: var(--surface-2);
+  color: var(--rose-strong);
+}
+
+.payment-state--failed,
+.payment-state--refund_due,
+.payment-state--refund_requested {
+  background: var(--rose-soft);
+  color: var(--rose-deep);
+}
+
+.payment-state--expired,
+.payment-state--cancelled,
+.payment-state--unknown,
+.payment-state--at_spa_unrecorded {
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.payment-countdown dd {
+  color: var(--rose-deep);
+  font-size: 1.4rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.booking-payment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.payment-refunds {
+  display: grid;
+  gap: 0.5rem;
+  padding-top: 0.85rem;
+  border-top: 1px dashed var(--line);
+}
+
+.payment-refunds h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.9rem;
+}
+
+.payment-refunds ul {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.payment-refunds li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.payment-refund-amount {
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.payment-refund-state {
+  color: var(--rose-strong);
+  font-weight: 700;
+}
+
+.payment-refund-note {
+  flex-basis: 100%;
+}
+
+.booking-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: var(--gutter);
+}
+
+.booking-dialog__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 15, 14, 0.45);
+}
+
+.booking-dialog__panel {
+  position: relative;
+  display: grid;
+  gap: 0.85rem;
+  width: min(100%, 30rem);
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--panel);
+  box-shadow: 0 24px 60px rgba(40, 25, 20, 0.25);
+}
+
+.booking-dialog__panel h2 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 400;
+}
+
+.booking-dialog__panel p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.booking-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 0.35rem;
 }
 
 @media (max-width: 900px) {

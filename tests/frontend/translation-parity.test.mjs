@@ -187,7 +187,8 @@ test("customer booking pages keep paired keys and avoid out-of-scope promises", 
       assert.notEqual(translations[locale][key].trim(), "");
     }
 
-    // "Awaiting payment" only names a status kept for the paused online payments; it promises nothing.
+    // Online QRIS payment is now an approved feature, so payment vocabulary is allowed here;
+    // staff and internal terms stay out of customer copy.
     const bookingCopy = Object.entries(translations[locale])
       .filter(
         ([key]) =>
@@ -200,7 +201,7 @@ test("customer booking pages keep paired keys and avoid out-of-scope promises", 
 
     assert.doesNotMatch(
       bookingCopy,
-      /admin|payment|deposit|gateway|cancel request|request cancellation|reschedule|notification|pembayaran|deposit|ajukan pembatalan|minta pembatalan|ubah jadwal|notifikasi/,
+      /admin|deposit|gateway|cancel request|request cancellation|reschedule|notification|ajukan pembatalan|minta pembatalan|ubah jadwal|notifikasi/,
     );
   }
 });

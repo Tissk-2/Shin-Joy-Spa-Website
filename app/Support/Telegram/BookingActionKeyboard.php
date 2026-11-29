@@ -55,6 +55,21 @@ final class BookingActionKeyboard
     }
 
     /**
+     * The button set for an already-decided booking: a link to the dashboard and no action tokens.
+     *
+     * @return array{inline_keyboard: list<list<array<string, string>>>}|null
+     */
+    public function viewBooking(Booking $booking): ?array
+    {
+        // Same URL as the message's "Admin:" line.
+        $url = rtrim((string) config('app.url'), '/').'/admin/bookings/'.$booking->reference;
+
+        return self::linkable($url)
+            ? ['inline_keyboard' => [[['text' => 'View booking', 'url' => $url]]]]
+            : null;
+    }
+
+    /**
      * Telegram rejects the whole message (HTTP 400) when a button links to localhost or an IP
      * address, and the booking notification would then never arrive. Only https on a dotted name.
      */
