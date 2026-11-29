@@ -46,6 +46,16 @@ function submit(): void {
     :description="tr('auth.reset.sub')"
   >
     <form class="auth-form" novalidate @submit.prevent="submit">
+      <p
+        v-if="form.errors.email || form.errors.token"
+        class="err"
+        role="alert"
+        aria-live="polite"
+        data-reset-error
+      >
+        {{ form.errors.email || form.errors.token }}
+      </p>
+
       <div class="field" :class="{ invalid: form.errors.password }">
         <label for="password">{{ tr("auth.password") }}</label>
         <div class="input-wrap">

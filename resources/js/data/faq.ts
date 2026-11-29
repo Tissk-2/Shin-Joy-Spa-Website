@@ -32,8 +32,8 @@ export default [
   {
     qId: "Bisakah saya datang bersama teman atau pasangan?",
     qEn: "Can I come with a friend or partner?",
-    aId: "Bisa datang bersamaan, tetapi setiap reservasi berlaku untuk 1 orang (1 ruangan). Silakan buat reservasi terpisah untuk masing-masing orang pada waktu yang sama, atau hubungi kami lewat WhatsApp bila perlu bantuan.",
-    aEn: "You can come at the same time, but each booking is for 1 person (1 room). Please make a separate booking for each person at the same time, or contact us on WhatsApp if you need help.",
+    aId: "Bisa. Untuk paket yang mendukung reservasi rombongan, Anda dapat memilih hingga 4 tamu dalam satu pemesanan selama ruangan yang sesuai tersedia. Untuk paket khusus 1 orang atau rombongan lebih besar, buat reservasi terpisah pada waktu yang sama atau hubungi kami lewat WhatsApp.",
+    aEn: "Yes. For packages that support group bookings, you can select up to 4 guests in one booking when a suitable room is available. For single-guest packages or larger groups, make separate bookings at the same time or message us on WhatsApp.",
   },
   {
     qId: "Bagaimana kebijakan bila air panas terganggu?",

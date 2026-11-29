@@ -65,6 +65,8 @@ export default {
     "ad.settings.title": "Pengaturan pemesanan",
     "ad.settings.purpose":
       "Menyimpan pengaturan ini menyiapkan alur ketersediaan mendatang. Pengaturan ini belum mengubah batas pemesanan pelanggan atau mengaktifkan penjadwalan.",
+    "ad.settings.purposeActive":
+      "Batas pemesanan ini sedang aktif dan berlaku langsung pada kalender reservasi pelanggan.",
     "ad.settings.unconfigured":
       "Pengaturan pemesanan belum dikonfigurasi. Isi semua nilai wajib sebelum peluncuran.",
     "ad.settings.unavailable":
@@ -888,7 +890,7 @@ export default {
     "ad.catalog.lifecycle.package.archive.confirm": "Arsipkan paket",
     "ad.catalog.lifecycle.package.restore.title": "Pulihkan paket?",
     "ad.catalog.lifecycle.package.restore.body":
-      "Pulihkan {name} sebagai draf.",
+      "Pulihkan {name} agar tampil kembali di menu publik.",
     "ad.catalog.lifecycle.package.restore.confirm": "Pulihkan paket",
     "ad.catalog.lifecycle.package.delete.title": "Hapus draf paket?",
     "ad.catalog.lifecycle.package.delete.body":
@@ -1131,6 +1133,8 @@ export default {
     "ad.settings.title": "Booking settings",
     "ad.settings.purpose":
       "Saving these settings prepares the future availability flow. They do not yet change customer booking limits or activate scheduling.",
+    "ad.settings.purposeActive":
+      "These booking limits are active and apply directly to the customer booking calendar.",
     "ad.settings.unconfigured":
       "Booking settings are not configured. Complete all required values before launch.",
     "ad.settings.unavailable":
@@ -1946,7 +1950,8 @@ export default {
       "Temporarily remove {name} from the public menu.",
     "ad.catalog.lifecycle.package.archive.confirm": "Archive package",
     "ad.catalog.lifecycle.package.restore.title": "Restore package?",
-    "ad.catalog.lifecycle.package.restore.body": "Restore {name} as a draft.",
+    "ad.catalog.lifecycle.package.restore.body":
+      "Restore {name} so it appears live on the public menu again.",
     "ad.catalog.lifecycle.package.restore.confirm": "Restore package",
     "ad.catalog.lifecycle.package.delete.title": "Delete draft package?",
     "ad.catalog.lifecycle.package.delete.body":

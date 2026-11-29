@@ -444,4 +444,43 @@ class ProfileUpdateTest extends TestCase
 
         $this->assertDatabaseHas('password_reset_tokens', ['email' => $user->email]);
     }
+
+    public function test_profile_email_update_normalizes_case_and_enforces_max_254(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create(['email' => 'jane@example.com']);
+
+        $this->actingAs($user)
+            ->patch('/settings/profile', [
+                'name' => 'Jane Doe',
+                'email' => '  Jane@Example.COM  ',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/settings/profile');
+
+        $this->assertSame('jane@example.com', $user->fresh()->email);
+        $this->assertNotNull($user->fresh()->email_verified_at);
+        Notification::assertNothingSent();
+
+        $this->actingAs($user)
+            ->patch('/settings/profile', [
+                'name' => 'Jane Doe',
+                'email' => '  New.Jane@Example.COM  ',
+                'current_password' => 'password',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/verify-email');
+
+        $this->assertSame('new.jane@example.com', $user->fresh()->email);
+
+        $tooLong = str_repeat('a', 243).'@example.com';
+        $this->assertSame(255, strlen($tooLong));
+        $this->actingAs($user)
+            ->patch('/settings/profile', [
+                'name' => 'Jane Doe',
+                'email' => $tooLong,
+                'current_password' => 'password',
+            ])
+            ->assertSessionHasErrors('email');
+    }
 }

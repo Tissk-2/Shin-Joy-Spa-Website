@@ -125,6 +125,24 @@ class VerificationNotificationTest extends TestCase
         Notification::assertSentToTimes($user, VerifyEmail::class, 1);
     }
 
+    public function test_clicking_verification_link_immediately_after_resend_is_not_rate_limited(): void
+    {
+        $user = User::factory()->unverified()->create();
+        $dispatcher = new CapturingVerificationNotificationDispatcher;
+        $this->app->instance(NotificationDispatcher::class, $dispatcher);
+
+        $this->actingAs($user)
+            ->post(route('verification.send'))
+            ->assertRedirect();
+
+        $this->assertNotNull($dispatcher->actionUrl);
+
+        $this->get($dispatcher->actionUrl)
+            ->assertRedirect(route('profile', absolute: false).'?verified=1');
+
+        $this->assertTrue($user->fresh()->hasVerifiedEmail());
+    }
+
     /**
      * @return array<string, string>
      */

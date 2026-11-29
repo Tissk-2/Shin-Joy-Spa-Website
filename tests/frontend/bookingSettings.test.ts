@@ -160,6 +160,10 @@ describe("owner booking settings", () => {
     expect(wrapper.find('[data-reading="booking_horizon_days"]').exists()).toBe(
       false,
     );
+    await wrapper.get("#booking_horizon_days").setValue("60");
+    expect(wrapper.find('[data-reading="booking_horizon_days"]').exists()).toBe(
+      false,
+    );
     await wrapper.get("#minimum_lead_minutes").setValue("1530");
     expect(wrapper.get('[data-reading="minimum_lead_minutes"]').text()).toBe(
       "= 1 day 1 hour 30 minutes",
@@ -168,6 +172,19 @@ describe("owner booking settings", () => {
     expect(wrapper.find('[data-reading="minimum_lead_minutes"]').exists()).toBe(
       false,
     );
+  });
+
+  it("shows the active limits purpose copy when room scheduling is enabled", () => {
+    const wrapper = render({
+      state: "configured",
+      settings: saved,
+      version: 1,
+      schedulingEnabled: true,
+    });
+    expect(wrapper.text()).toContain(
+      "These booking limits are active and apply directly to the customer booking calendar.",
+    );
+    expect(wrapper.text()).not.toContain("do not yet change");
   });
 
   // Catches the payment window hiding a required field or pretending to work while payments are off.

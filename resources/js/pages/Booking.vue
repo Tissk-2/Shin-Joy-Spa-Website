@@ -14,7 +14,11 @@ import { useContactInformation } from "@/composables/useContactInformation";
 import { useLanguage } from "@/composables/useLanguage";
 import { useMonthAvailability } from "@/composables/useMonthAvailability";
 import { useRoomAvailability } from "@/composables/useRoomAvailability";
-import { jakartaAppointment, slotTimeStates } from "@/lib/roomAvailability";
+import {
+  availabilityQueryKey,
+  jakartaAppointment,
+  slotTimeStates,
+} from "@/lib/roomAvailability";
 import {
   buildBookingSubmissionPayload,
   todayIso,
@@ -304,16 +308,16 @@ const {
   generatedAt: availabilityGeneratedAt,
 } = availability;
 const { fullDates: monthFullDates } = monthAvailability;
-// Clear immediately, including before Vue renders a changed selection or refresh.
+// Compare the query by value: re-sent props after a server error or locale switch
+// rebuild the query object without changing the selection, and must not wipe the time.
 watch(
-  [availabilityQuery, availabilityEnabled],
+  [() => availabilityQueryKey(availabilityQuery.value), availabilityEnabled],
   () => {
     if (availabilityEnabled.value) bookingForm.time = "";
   },
   { flush: "sync" },
 );
 function refreshAvailability(): void {
-  bookingForm.time = "";
   void availability.refresh();
   void monthAvailability.refresh();
 }
@@ -351,9 +355,13 @@ const selectableTimeSlots = computed(() =>
   ),
 );
 watch(
-  selectableTimeSlots,
-  (slots) => {
-    if (bookingForm.time && !slots.includes(bookingForm.time))
+  [selectableTimeSlots, availabilityStatus],
+  ([slots, status]) => {
+    if (
+      bookingForm.time &&
+      (!availabilityEnabled.value || status === "success") &&
+      !slots.includes(bookingForm.time)
+    )
       bookingForm.time = "";
   },
   { flush: "sync" },
@@ -531,12 +539,8 @@ function describedBy(
 }
 function submit(): void {
   if (bookingForm.processing || recoveryRequired.value) return;
-  if (!availabilityAllowsTime.value) {
-    void focusAfterRender(() => document.querySelector<HTMLElement>("#f-time"));
-    return;
-  }
 
-  localErrors.value = validateBooking(
+  const nextErrors = validateBooking(
     {
       name: bookingForm.name,
       phone: bookingForm.phone,
@@ -551,6 +555,10 @@ function submit(): void {
     },
     props.packages,
   );
+  if (!availabilityAllowsTime.value && !nextErrors.time) {
+    nextErrors.time = tr("b.err.time");
+  }
+  localErrors.value = nextErrors;
   if (!Object.keys(localErrors.value).length) {
     bookingForm.expected_total_price_idr = total.value.price;
     reviewing.value = true;

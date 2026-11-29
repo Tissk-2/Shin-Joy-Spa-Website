@@ -83,6 +83,20 @@ class FortifyServiceProvider extends ServiceProvider
         RateLimiter::for('password-reset', fn (Request $request): Limit => Limit::perMinute(5)
             ->by($request->ip()));
 
+        RateLimiter::for('verification-send', function (Request $request): Limit {
+            [$maxAttempts, $decayMinutes] = array_pad(
+                array_map('intval', explode(',', (string) config('fortify.limiters.verification', '1,1'))),
+                2,
+                1,
+            );
+
+            return Limit::perMinutes(max(1, $decayMinutes), max(1, $maxAttempts))
+                ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()));
+        });
+
+        RateLimiter::for('verification-verify', fn (Request $request): Limit => Limit::perMinute(10)
+            ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip())));
+
         RateLimiter::for('registration', function (Request $request): array {
             $email = $request->input('email');
             $key = (is_string($email) ? CustomerIdentity::email($email) : '').'|'.$request->ip();

@@ -1,14 +1,19 @@
 <script setup lang="ts">
-import { Link } from "@inertiajs/vue3";
+import { Link, usePage } from "@inertiajs/vue3";
 
 import CatalogLifecycleActions from "@/components/admin/catalog/CatalogLifecycleActions.vue";
 
 import CatalogStatusBadge from "@/components/admin/catalog/CatalogStatusBadge.vue";
 import { useLanguage } from "@/composables/useLanguage";
 import AdminLayout from "@/layouts/admin/AdminLayout.vue";
-import type { AdminCatalogIndexProps, AdminCatalogPackageData } from "@/types";
+import type {
+  AdminCatalogIndexProps,
+  AdminCatalogPackageData,
+  AppPageProps,
+} from "@/types";
 
 const props = defineProps<AdminCatalogIndexProps>();
+const page = usePage<AppPageProps>();
 const { language, tr } = useLanguage();
 
 function localizedName(record: AdminCatalogPackageData): string {
@@ -27,6 +32,15 @@ function otherName(record: AdminCatalogPackageData): string {
       :subtitle="tr('ad.catalog.subtitle')"
     >
       <div class="catalog-index">
+        <p
+          v-if="page.props.flash?.status"
+          class="admin-flash"
+          role="status"
+          aria-live="polite"
+          data-catalog-flash
+        >
+          {{ page.props.flash.status }}
+        </p>
         <section
           class="catalog-section"
           aria-labelledby="catalog-packages-title"

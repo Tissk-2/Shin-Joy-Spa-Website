@@ -79,7 +79,7 @@ Do this once, in this order. For each switch, set `true` to turn it on and `fals
 3. **To decline:**
    - in Telegram, press **Decline**, then **Yes, decline** within 5 minutes (only you can press it);
    - or open the booking and choose **Cancelled**, with an optional reason.
-   The reason is for staff only: the customer never sees it.
+   Any reason you type on the dashboard is shown to the customer on their booking page and cancellation email, so keep it polite and clear.
 4. **Decide before the start time.** An undecided request expires at its start time. Its history then shows "System (expired automatically)", and the customer gets the expiry email (when emails are on). An expired request can't be reopened (see 5.2).
 
 **Done when:**

@@ -26,7 +26,7 @@ class ProfileUpdateRequest extends FormRequest
                 'string',
                 'lowercase',
                 'email',
-                'max:255',
+                'max:254',
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
             // A new email lets its owner reset the password, so a session alone must not be enough.
@@ -43,6 +43,10 @@ class ProfileUpdateRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        if (is_string($this->input('email'))) {
+            $this->merge(['email' => CustomerIdentity::email($this->input('email'))]);
+        }
+
         if (is_string($this->input('phone'))) {
             $this->merge(['phone' => CustomerIdentity::phone($this->input('phone'))]);
         }

@@ -89,17 +89,15 @@ if (app()->environment('testing')) {
 require __DIR__.'/settings.php';
 require __DIR__.'/admin.php';
 
-$verificationLimiter = config('fortify.limiters.verification', '6,1');
-
-Route::middleware('auth')->group(function () use ($verificationLimiter): void {
+Route::middleware('auth')->group(function (): void {
     Route::get('verify-email', EmailVerificationPromptController::class)
         ->name('verification.notice');
 
     Route::get('verify-email/{id}/{hash}', VerifyEmailController::class)
-        ->middleware(['signed', "throttle:{$verificationLimiter}"])
+        ->middleware(['signed', 'throttle:verification-verify'])
         ->name('verification.verify');
 
     Route::post('email/verification-notification', [EmailVerificationNotificationController::class, 'store'])
-        ->middleware("throttle:{$verificationLimiter}")
+        ->middleware('throttle:verification-send')
         ->name('verification.send');
 });

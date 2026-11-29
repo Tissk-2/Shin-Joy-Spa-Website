@@ -14,7 +14,11 @@ final class AdminBookingSettingsController extends Controller
 {
     public function edit(Request $request, BookingSettingsQuery $query): Response
     {
-        return inertia('admin/settings/Booking', [...$query->get($request->user()), 'catalog' => ['packages' => []]]);
+        return inertia('admin/settings/Booking', [
+            ...$query->get($request->user()),
+            'schedulingEnabled' => (bool) config('booking.scheduling_enabled', false),
+            'catalog' => ['packages' => []],
+        ]);
     }
 
     public function update(Request $request, SaveBookingSettings $save): RedirectResponse

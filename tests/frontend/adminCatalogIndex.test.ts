@@ -282,4 +282,16 @@ describe("admin catalog index", () => {
         .classes(),
     ).not.toContain("catalog-control--danger");
   });
+
+  it("renders status flash messages returned after catalog lifecycle actions", () => {
+    inertia.page.props.flash = { status: "Package archived." };
+    const wrapper = mountIndex();
+    expect(wrapper.get("[data-catalog-flash]").attributes("role")).toBe(
+      "status",
+    );
+    expect(wrapper.get("[data-catalog-flash]").text()).toBe(
+      "Package archived.",
+    );
+    inertia.page.props.flash = {};
+  });
 });

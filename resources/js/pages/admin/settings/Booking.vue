@@ -9,6 +9,7 @@ const props = defineProps<{
   state: "configured" | "unconfigured" | "invalid" | "unavailable";
   settings: BookingSettingsData | null;
   version: number | null;
+  schedulingEnabled?: boolean;
 }>();
 const { language, tr } = useLanguage();
 const page = usePage();
@@ -130,7 +131,13 @@ function submit() {
   <div class="admin-shell">
     <AdminLayout
       :title="tr('ad.settings.title')"
-      :subtitle="tr('ad.settings.purpose')"
+      :subtitle="
+        tr(
+          props.schedulingEnabled
+            ? 'ad.settings.purposeActive'
+            : 'ad.settings.purpose',
+        )
+      "
     >
       <div class="admin-content settings-content">
         <p v-if="flash" role="status" class="admin-flash">
@@ -193,7 +200,10 @@ function submit() {
                   {{ tr(`ad.settings.${field}Help`) }}
                 </p>
                 <p
-                  v-if="minutesReading(values[field])"
+                  v-if="
+                    field !== 'booking_horizon_days' &&
+                    minutesReading(values[field])
+                  "
                   class="settings-reading"
                   :data-reading="field"
                 >

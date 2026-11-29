@@ -549,5 +549,49 @@ describe("booking page availability integration", () => {
       );
       wrapper.unmount();
     });
+
+    it("surfaces validation errors instead of failing silently when submitting without a time", async () => {
+      vi.mocked(fetch).mockResolvedValue(ok(labelled(true)));
+      const wrapper = mountPage(true);
+      await wrapper.get("#f-date").setValue("2099-09-06");
+      await flushPromises();
+      await wrapper.get("form").trigger("submit");
+      expect(wrapper.get("#f-time-error").text()).not.toBe("");
+      wrapper.unmount();
+    });
+
+    it("keeps a chosen time when Inertia re-sends packages with identical query values", async () => {
+      vi.mocked(fetch).mockResolvedValue(ok(labelled(true)));
+      const wrapper = mountPage(true);
+      await wrapper.get("#f-date").setValue("2099-09-06");
+      await flushPromises();
+      await wrapper.get('#f-time input[value="15:30"]').setValue(true);
+      expect(inertia.forms[0].time).toBe("15:30");
+
+      await wrapper.setProps({
+        packages: JSON.parse(JSON.stringify(wrapper.props("packages"))),
+      });
+      await flushPromises();
+      expect(inertia.forms[0].time).toBe("15:30");
+      wrapper.unmount();
+    });
+
+    it("preserves a still-open chosen time after refreshing availability on the review step", async () => {
+      vi.mocked(fetch).mockResolvedValue(ok(labelled(true)));
+      const wrapper = mountPage(true);
+      await wrapper.get("#f-date").setValue("2099-09-06");
+      await flushPromises();
+      await wrapper.get('#f-time input[value="15:30"]').setValue(true);
+      await wrapper.get("form").trigger("submit");
+      expect(wrapper.find("[data-booking-confirm]").exists()).toBe(true);
+
+      await wrapper.get("[data-availability-refresh]").trigger("click");
+      await flushPromises();
+      expect(inertia.forms[0].time).toBe("15:30");
+      expect(
+        wrapper.get("[data-booking-confirm]").attributes("disabled"),
+      ).toBeUndefined();
+      wrapper.unmount();
+    });
   });
 });

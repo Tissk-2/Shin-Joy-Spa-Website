@@ -41,15 +41,17 @@ export function useRoomAvailability(
   async function refresh(): Promise<void> {
     const request = ++generation;
     controller?.abort();
-    slots.value = [];
-    generatedAt.value = null;
     if (disposed || enabled.value !== true) {
       status.value = "disabled";
+      slots.value = [];
+      generatedAt.value = null;
       return;
     }
     const identity = key.value;
     if (!identity) {
       status.value = "incomplete";
+      slots.value = [];
+      generatedAt.value = null;
       return;
     }
     const expectedDate = query.value?.date;
@@ -58,6 +60,8 @@ export function useRoomAvailability(
         ? undefined
         : new AbortController();
     status.value = "loading";
+    slots.value = [];
+    generatedAt.value = null;
     try {
       const response = await fetch(`${endpoint}?${identity}`, {
         headers: { Accept: "application/json" },

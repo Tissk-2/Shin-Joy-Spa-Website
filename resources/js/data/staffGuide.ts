@@ -118,14 +118,14 @@ export const staffGuide: Record<Locale, GuideCopy> = {
         id: "owner",
         title: "Khusus pemilik",
         summary:
-          "Pengaturan akses staf, pemeliharaan ruangan, dan verifikasi harga hanya bisa dilakukan oleh akun pemilik.",
+          "Pengaturan akses staf, daftar ruangan fisik, batas pemesanan, dan verifikasi harga hanya bisa dilakukan oleh akun pemilik.",
         ownerOnly: true,
         steps: [
           "Izin staf & Telegram: buka halaman Staf untuk memberikan atau mencabut izin pemesanan serta menautkan atau menghapus tautan Telegram. Jika staf berhenti bekerja, cabut izin pemesanan, hapus tautan Telegram, dan keluarkan dari grup Telegram.",
-          "Pemeliharaan ruangan: jika ada perbaikan AC atau penutupan sementara, catat di Periode pemeliharaan agar sistem tidak menawarkan ruangan tersebut ke tamu.",
+          "Ruangan & pemeliharaan: tambah atau ubah ruangan fisik di halaman Ruangan (khusus pemilik). Staf yang memiliki izin pemesanan juga dapat mencatat periode pemeliharaan sementara agar sistem tidak menawarkan ruangan yang sedang diperbaiki.",
           "Verifikasi harga paket: setiap kali harga atau dasar harga paket diubah di Katalog, status verifikasinya otomatis hilang. Buka paket tersebut lalu klik Verifikasi harga setelah memastikan nominalnya benar.",
         ],
-        note: "Setiap reservasi di situs saat ini berlaku untuk 1 orang (1 ruangan). Tamu yang datang bersama teman atau pasangan dapat membuat reservasi terpisah per orang.",
+        note: "Paket dengan harga grup yang sudah diverifikasi menerima 1–4 tamu sesuai kapasitas ruangan yang tersedia; paket lainnya tetap 1 tamu per reservasi. Tamu yang datang beramai-ramai juga tetap bisa membuat reservasi terpisah.",
         links: [
           { href: "/admin/staff", label: "Kelola staf" },
           { href: "/admin/rooms", label: "Kelola ruangan" },
@@ -223,14 +223,14 @@ export const staffGuide: Record<Locale, GuideCopy> = {
         id: "owner",
         title: "Owner tasks",
         summary:
-          "Staff permissions, room maintenance periods, and package price verification are owner-only.",
+          "Staff permissions, physical room setup, booking limits, and package price verification are owner-only.",
         ownerOnly: true,
         steps: [
           "Staff & Telegram access: use the Staff page to grant or revoke booking management and link or remove Telegram accounts. When a staff member leaves, revoke booking management, remove their Telegram link, and remove them from the Telegram group.",
-          "Room maintenance: record temporary closures or repairs under Maintenance periods so guests are not offered unavailable rooms.",
+          "Rooms & maintenance: adding or editing physical rooms on the Rooms page is owner-only. Staff with booking permission can also record temporary maintenance periods so guests are not offered unavailable rooms.",
           "Package price verification: editing prices or pricing basis in the Catalog clears verification automatically. Reopen the package and press Verify pricing once you confirm the numbers.",
         ],
-        note: "Each booking is currently for 1 guest (1 room). Guests coming with a friend or partner make separate bookings per person.",
+        note: "Packages with verified group pricing accept 1–4 guests when a suitable room is open; other packages remain 1 guest per booking. Guests coming together can also make separate bookings.",
         links: [
           { href: "/admin/staff", label: "Manage staff" },
           { href: "/admin/rooms", label: "Manage rooms" },

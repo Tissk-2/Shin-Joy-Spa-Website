@@ -18,9 +18,14 @@ const details = useForm({
 });
 
 // The server asks for the password whenever the email changes.
-const emailChanged = computed(() => details.email !== account.value?.email);
+const emailChanged = computed(
+  () =>
+    details.email.trim().toLowerCase() !==
+    (account.value?.email ?? "").trim().toLowerCase(),
+);
 
 function saveDetails(): void {
+  details.email = details.email.trim().toLowerCase();
   details.patch("/settings/profile", {
     preserveScroll: true,
     // A successful save copies the submitted data into the form's defaults,

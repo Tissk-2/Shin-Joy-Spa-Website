@@ -370,8 +370,15 @@ describe("branded Laravel auth pages", () => {
         .get("input[name='password_confirmation']")
         .attributes("autocomplete"),
     ).toBe("new-password");
-    form.errors = fieldError("password_confirmation", "Entries must match");
+    form.errors = {
+      ...fieldError("email", "This password reset token is invalid."),
+      ...fieldError("password_confirmation", "Entries must match"),
+    };
     await wrapper.vm.$nextTick();
+    expect(wrapper.get("[data-reset-error]").attributes("role")).toBe("alert");
+    expect(wrapper.get("[data-reset-error]").text()).toBe(
+      "This password reset token is invalid.",
+    );
     expect(
       wrapper
         .get("input[name='password_confirmation']")

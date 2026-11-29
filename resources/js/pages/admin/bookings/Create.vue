@@ -194,7 +194,6 @@ watch(
   { flush: "sync" },
 );
 function refreshAvailability(): void {
-  values.value.time = "";
   void availability.refresh();
   void monthAvailability.refresh();
 }
@@ -232,9 +231,13 @@ const selectableTimeSlots = computed(() =>
   ),
 );
 watch(
-  selectableTimeSlots,
-  (slots) => {
-    if (values.value.time && !slots.includes(values.value.time))
+  [selectableTimeSlots, availabilityStatus],
+  ([slots, status]) => {
+    if (
+      values.value.time &&
+      (!availabilityEnabled.value || status === "success") &&
+      !slots.includes(values.value.time)
+    )
       values.value.time = "";
   },
   { flush: "sync" },
