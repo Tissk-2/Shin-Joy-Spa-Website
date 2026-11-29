@@ -1029,6 +1029,8 @@ export default {
     "ad.notify.state.completed.telegram": "Diproses",
     "ad.notify.state.skipped": "Tidak dikirim: {reason}",
     "ad.notify.skip.disabled": "email tamu sedang dinonaktifkan",
+    "ad.notify.skip.disabled.telegram":
+      "pesan Telegram staf sedang dinonaktifkan",
     "ad.notify.skip.superseded": "digantikan oleh keputusan yang lebih baru",
     "ad.notify.skip.awaiting_payment": "menunggu pembayaran online",
     "ad.notify.skip.no_email": "reservasi ini tidak memiliki alamat email",
@@ -2093,6 +2095,8 @@ export default {
     "ad.notify.state.completed.telegram": "Processed",
     "ad.notify.state.skipped": "Not sent: {reason}",
     "ad.notify.skip.disabled": "customer emails are switched off",
+    "ad.notify.skip.disabled.telegram":
+      "staff Telegram notices are switched off",
     "ad.notify.skip.superseded": "a newer decision replaced it",
     "ad.notify.skip.awaiting_payment": "waiting for online payment",
     "ad.notify.skip.no_email": "this booking has no email address",

@@ -47,7 +47,8 @@ const needsContact = computed(() =>
 );
 const telegramMessageKey = computed(() => {
   const message = props.booking.telegramMessage;
-  // A Telegram notice finishes as "Processed" even when nothing was posted, so say when no message is recorded.
+  // A finished Telegram notice without a recorded chat message can mean Telegram was off
+  // or the booking was entered by staff, so say clearly when no message was stored.
   if (!message) return "ad.notify.telegram.none";
   return message.state === "sent"
     ? `ad.notify.telegram.sent.${message.current ? "current" : "stale"}`
@@ -57,7 +58,10 @@ const telegramMessageKey = computed(() => {
 function noticeStatus(notice: AdminBookingNotification): string {
   if (notice.state === "skipped") {
     const reason = (notice.detail ?? "").replace(/^skipped: /, "");
-    const key = `ad.notify.skip.${reason}`;
+    const key =
+      reason === "disabled" && notice.channel === "telegram"
+        ? "ad.notify.skip.disabled.telegram"
+        : `ad.notify.skip.${reason}`;
     const label = tr(key);
     // An unknown reason shows its code instead of an untranslated key.
     return tr("ad.notify.state.skipped", {

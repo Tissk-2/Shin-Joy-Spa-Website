@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import path from "node:path";
 
-import { registerVerifiedAdmin } from "./helpers/admin";
+import { registerVerifiedOwner } from "./helpers/admin";
 import { registerCustomer, verifyCustomer } from "./helpers/auth";
 import { futureDate } from "./helpers/dates";
 import { projectRoot, resetTestingDatabase } from "./testing-environment";
@@ -252,7 +252,7 @@ test.describe.serial("administrator catalog publishing", () => {
     const adminEmail = "catalog-admin@example.com";
     const customerEmail = "catalog-customer@example.com";
 
-    await registerVerifiedAdmin(page, adminEmail);
+    await registerVerifiedOwner(page, adminEmail);
 
     await page.setViewportSize({ width: 320, height: 760 });
     await page.goto("/admin/catalog");

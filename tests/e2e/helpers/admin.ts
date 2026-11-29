@@ -17,3 +17,17 @@ export async function registerVerifiedAdmin(
     stdio: "pipe",
   });
 }
+
+export async function registerVerifiedOwner(
+  page: Page,
+  email: string,
+): Promise<void> {
+  await registerCustomer(page, email);
+  await verifyCustomer(page, email);
+
+  execFileSync("php", ["artisan", "owner:grant", email, "--yes"], {
+    cwd: projectRoot,
+    env: { ...process.env, ...testingEnvironment },
+    stdio: "pipe",
+  });
+}

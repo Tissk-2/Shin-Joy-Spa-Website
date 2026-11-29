@@ -113,17 +113,19 @@ test("a pay-at-spa request reaches staff, and every decision reaches the custome
   await decide(staff, kept, "confirmed");
   await decide(staff, declined, "cancelled", "Fully booked that afternoon");
 
-  // The scheduler's outbox run: the staff message is processed, and the customer email is skipped because
-  // customer emails are switched off here.
+  // The scheduler's outbox run: both channels stay skipped with channel-accurate reasons
+  // while Telegram notifications and customer emails are switched off here.
   artisan("outbox:dispatch");
   await staff.goto(`/admin/bookings/${kept}`);
   await expect(staff.locator("[data-notice]")).toHaveCount(2);
+  const skipped = staff.locator('[data-notice][data-notice-state="skipped"]');
+  await expect(skipped).toHaveCount(2);
   await expect(
-    staff.locator('[data-notice][data-notice-state="completed"]'),
-  ).toContainText("Processed");
-  await expect(
-    staff.locator('[data-notice][data-notice-state="skipped"]'),
-  ).toContainText("Not sent: customer emails are switched off");
+    skipped.filter({ hasText: "Staff Telegram message" }),
+  ).toContainText("Not sent: staff Telegram notices are switched off");
+  await expect(skipped.filter({ hasText: "Customer email" })).toContainText(
+    "Not sent: customer emails are switched off",
+  );
 
   // The customer sees each decision on their booking page.
   await customer.goto(`/bookings/${kept}`);
@@ -172,8 +174,15 @@ test("a pay-at-spa request reaches staff, and every decision reaches the custome
   // asks no one to phone the guest: the operations guide says the reminder appears only when emails are on.
   artisan("outbox:dispatch");
   await staff.reload();
+  const walkInSkipped = staff.locator(
+    '[data-notice][data-notice-state="skipped"]',
+  );
+  await expect(walkInSkipped).toHaveCount(2);
   await expect(
-    staff.locator('[data-notice][data-notice-state="skipped"]'),
+    walkInSkipped.filter({ hasText: "Staff Telegram message" }),
+  ).toContainText("Not sent: staff Telegram notices are switched off");
+  await expect(
+    walkInSkipped.filter({ hasText: "Customer email" }),
   ).toContainText("Not sent: customer emails are switched off");
   await expect(staff.locator("[data-contact-task]")).toHaveCount(0);
 

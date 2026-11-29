@@ -789,24 +789,48 @@ describe("notifications", () => {
   );
 
   it.each([
-    ["skipped: disabled", "Not sent: customer emails are switched off"],
-    ["skipped: superseded", "Not sent: a newer decision replaced it"],
-    ["skipped: awaiting_payment", "Not sent: waiting for online payment"],
-    ["skipped: no_email", "Not sent: this booking has no email address"],
-    ["skipped: something_new", "Not sent: something_new"],
-  ])("explains why a notice was not sent: %j", (detail, expected) => {
-    const wrapper = mountPage({
-      ...booking,
-      notifications: [notice({ state: "skipped", detail })],
-    });
-    const text = wrapper.get("[data-notice]").text();
-    expect(text).toContain(expected);
-    expect(text).not.toContain("ad.notify");
-    // The label explains the skip, so its code isn't repeated underneath.
-    expect(wrapper.find("[data-notice] .admin-record-secondary").exists()).toBe(
-      false,
-    );
-  });
+    [
+      "customer",
+      "skipped: disabled",
+      "Not sent: customer emails are switched off",
+    ],
+    [
+      "telegram",
+      "skipped: disabled",
+      "Not sent: staff Telegram notices are switched off",
+    ],
+    [
+      "customer",
+      "skipped: superseded",
+      "Not sent: a newer decision replaced it",
+    ],
+    [
+      "customer",
+      "skipped: awaiting_payment",
+      "Not sent: waiting for online payment",
+    ],
+    [
+      "customer",
+      "skipped: no_email",
+      "Not sent: this booking has no email address",
+    ],
+    ["customer", "skipped: something_new", "Not sent: something_new"],
+  ])(
+    "explains why a notice was not sent (%s / %j)",
+    (channel: "customer" | "telegram", detail, expected) => {
+      const wrapper = mountPage({
+        ...booking,
+        notifications: [notice({ channel, state: "skipped", detail })],
+      });
+      const text = wrapper.get("[data-notice]").text();
+      expect(text).toContain(expected);
+      expect(text).not.toContain("ad.notify");
+      // The label explains the skip, so its code isn't repeated underneath.
+      expect(
+        wrapper.find("[data-notice] .admin-record-secondary").exists(),
+      ).toBe(false);
+    },
+  );
 
   it("shows the contact task only when a guest has no email", () => {
     const noEmail = mountPage({
@@ -898,7 +922,7 @@ describe("notifications", () => {
       .filter((key) => key.startsWith("ad.notify."))
       .sort();
     expect(idKeys).toEqual(enKeys);
-    expect(idKeys).toHaveLength(28);
+    expect(idKeys).toHaveLength(29);
   });
 
   it("renders auto-declined slot_full system history in both languages", async () => {
