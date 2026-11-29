@@ -102,15 +102,9 @@ const quickItems = computed(() => navGroups.value[0].items);
 
 function isCurrent(href: string): boolean {
   // The dashboard lives at the parent path, so it only counts when it is the
-  // current path itself (or its owner-only Reports tab), never as a prefix of
-  // every other admin page.
+  // current path itself, never as a prefix of every other admin page.
   if (href === "/admin") {
-    return (
-      page.url === "/admin" ||
-      page.url.startsWith("/admin?") ||
-      page.url === "/admin/reports" ||
-      page.url.startsWith("/admin/reports?")
-    );
+    return page.url === "/admin" || page.url.startsWith("/admin?");
   }
   return (
     page.url === href ||

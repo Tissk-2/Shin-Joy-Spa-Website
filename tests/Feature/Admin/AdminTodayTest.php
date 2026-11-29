@@ -108,9 +108,10 @@ class AdminTodayTest extends TestCase
 
         $props = $this->actingAs($staff)->get('/admin')->assertOk()->inertiaProps();
 
-        foreach (['queue', 'queueTotal', 'today', 'nextAppointments', 'roomSummary', 'pricingUnverified', 'roomSchedulingEnabled', 'canCreate'] as $key) {
+        foreach (['queue', 'queueTotal', 'today', 'nextAppointments', 'roomSummary', 'pricingUnverified', 'roomSchedulingEnabled', 'canCreate', 'report'] as $key) {
             $this->assertArrayHasKey($key, $props);
         }
+        $this->assertNull($props['report']);
         foreach (['stats', 'upcoming', 'recent', 'categoryStats'] as $key) {
             $this->assertArrayNotHasKey($key, $props);
         }

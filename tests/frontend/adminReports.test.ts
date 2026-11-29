@@ -2,12 +2,12 @@ import { mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import Reports from "@/pages/admin/Reports.vue";
+import Dashboard from "@/pages/admin/Dashboard.vue";
 import type { AdminReportData, Locale } from "@/types";
 
 const inertia = vi.hoisted(() => ({
   page: {
-    url: "/admin/reports",
+    url: "/admin",
     props: {
       auth: {
         user: {
@@ -27,7 +27,7 @@ const inertia = vi.hoisted(() => ({
       adminNav: { pendingBookings: 1 },
     },
   },
-  gets: [] as Array<{ url: string; data: unknown }>,
+  gets: [] as Array<{ url: string; data: unknown; only?: string[] }>,
 }));
 
 vi.mock("@inertiajs/vue3", async (importOriginal) => {
@@ -35,9 +35,14 @@ vi.mock("@inertiajs/vue3", async (importOriginal) => {
   const { reactive, defineComponent, h } = await import("vue");
   inertia.page = reactive(inertia.page);
   vi.spyOn(actual.router, "get").mockImplementation((url, data, options) => {
-    inertia.gets.push({ url: String(url), data });
     const opts = options as
-      { onStart?: () => void; onFinish?: () => void } | undefined;
+      | {
+          only?: string[];
+          onStart?: () => void;
+          onFinish?: () => void;
+        }
+      | undefined;
+    inertia.gets.push({ url: String(url), data, only: opts?.only });
     opts?.onStart?.();
     opts?.onFinish?.();
   });
@@ -131,8 +136,16 @@ function sampleReport(
 
 const mounted: ReturnType<typeof mount>[] = [];
 function mountPage(report: AdminReportData = sampleReport()) {
-  const wrapper = mount(Reports, {
-    props: { report },
+  const wrapper = mount(Dashboard, {
+    props: {
+      queue: [],
+      queueTotal: 0,
+      today: [],
+      pricingUnverified: null,
+      roomSchedulingEnabled: false,
+      canCreate: true,
+      report,
+    },
     attachTo: document.body,
   });
   mounted.push(wrapper);
@@ -150,62 +163,44 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("admin Reports page", () => {
+describe("admin Reports section inside /admin", () => {
   it("renders honest KPI metrics, trend bars, top treatments, peak hours, outcomes, and channels", async () => {
     const wrapper = mountPage();
-    expect(wrapper.get("h1").text()).toBe("Reports");
-    const tabs = wrapper.get("[data-overview-tabs]");
-    expect(tabs.findAll("a").map((a) => a.attributes("href"))).toEqual([
-      "/admin",
-      "/admin/reports",
-    ]);
-    expect(
-      tabs.get('a[href="/admin"]').attributes("aria-current"),
-    ).toBeUndefined();
-    expect(
-      tabs.get('a[href="/admin/reports"]').attributes("aria-current"),
-    ).toBe("page");
+    expect(wrapper.get("h1").text()).toBe("Today");
+    expect(wrapper.find("[data-overview-tabs]").exists()).toBe(false);
+    expect(wrapper.get("[data-report-section] h2").text()).toBe("Reports");
     expect(wrapper.get("[data-kpi='total']").text()).toContain("12");
     expect(wrapper.get("[data-kpi-delta='total']").text()).toBe("+20%");
     expect(wrapper.get("[data-kpi-delta='lost']").classes()).toContain(
       "admin-delta--good",
     );
-    expect(wrapper.get("[data-kpi='completed']").text()).toContain("67%");
-    expect(wrapper.get("[data-kpi='lost']").text()).toContain("3");
     expect(wrapper.get("[data-kpi='value']").text()).toContain("Rp 1.590.000");
-    expect(wrapper.get("[data-report-peak-day]").text()).toContain("3");
+    expect(wrapper.get("[data-kpi='value']").text()).toContain("Rp 530.000");
+    expect(wrapper.get("[data-report-peak-day]").text()).toContain(
+      "Busiest day:",
+    );
     expect(wrapper.get("[data-report-peak-hour]").text()).toContain(
-      "10:00 WIB",
+      "Busiest hour: 10:00 WIB",
     );
-    expect(wrapper.get("[data-report-estimate-note]").text()).toContain(
-      "Payment is collected at the spa",
-    );
+    expect(wrapper.find("[data-trend-drilldown]").exists()).toBe(false);
+    expect(wrapper.findAll(".admin-trend__col")).toHaveLength(3);
 
-    // Real mouse order (mouseenter -> focus -> click) must pin the day rather than toggling it off.
-    const trendCols = wrapper.findAll(
-      "[data-report-trend] button.admin-trend__col",
-    );
-    expect(trendCols).toHaveLength(3);
-    // Max daily total = 3 -> even Y-axis ceiling = 4 with exact midpoint 2 and 0.
-    expect(
-      wrapper.findAll("[data-trend-yaxis] span").map((s) => s.text()),
-    ).toEqual(["4", "2", "0"]);
-    await trendCols[1].trigger("mouseenter");
-    await trendCols[1].trigger("focus");
-    await trendCols[1].trigger("click");
-    expect(trendCols[1].attributes("aria-pressed")).toBe("true");
-    await trendCols[1].trigger("mouseleave");
-    await trendCols[1].trigger("blur");
-    expect(wrapper.get("[data-report-trend] header p").text()).toContain(
-      "3 bookings (1 completed, 1 active, 1 lost)",
-    );
-    expect(wrapper.get("[data-trend-drilldown]").attributes("href")).toBe(
+    // Clicking a bar pins the day and reveals a drilldown link to filtered Bookings.
+    await wrapper.findAll(".admin-trend__col")[1].trigger("click");
+    const drilldown = wrapper.get("[data-trend-drilldown]");
+    expect(drilldown.attributes("href")).toBe(
       "/admin/bookings?scope=all&dateFrom=2026-11-27&dateTo=2026-11-27",
     );
-    // Clicking the pinned bar a second time unpins it.
-    await trendCols[1].trigger("click");
-    expect(trendCols[1].attributes("aria-pressed")).toBe("false");
+
+    // Clicking the same bar again unpins it.
+    await wrapper.findAll(".admin-trend__col")[1].trigger("click");
     expect(wrapper.find("[data-trend-drilldown]").exists()).toBe(false);
+
+    // Hovering a bar shows its detail, and leaving clears it when nothing is pinned.
+    await wrapper.findAll(".admin-trend__col")[0].trigger("mouseenter");
+    expect(wrapper.get(".admin-trend-readout").text()).toContain("26");
+    await wrapper.findAll(".admin-trend__col")[0].trigger("mouseleave");
+    expect(wrapper.find(".admin-chart-tooltip").exists()).toBe(false);
 
     expect(wrapper.get("[data-report-packages]").text()).toContain(
       "Nezuko VIP",
@@ -272,7 +267,7 @@ describe("admin Reports page", () => {
     const wrapper = mountPage();
     await wrapper.get("[data-period='7d']").trigger("click");
     expect(inertia.gets).toEqual([
-      { url: "/admin/reports", data: { period: "7d" } },
+      { url: "/admin", data: { period: "7d" }, only: ["report"] },
     ]);
 
     // Clicking the already active period does not re-fetch.
@@ -281,7 +276,7 @@ describe("admin Reports page", () => {
 
     await wrapper.get("button[data-admin-locale='id']").trigger("click");
     await nextTick();
-    expect(wrapper.get("h1").text()).toBe("Laporan");
+    expect(wrapper.get("[data-report-section] h2").text()).toBe("Laporan");
     expect(wrapper.get("[data-report-estimate-note]").text()).toContain(
       "Pembayaran dilakukan di spa",
     );
@@ -332,5 +327,6 @@ describe("admin Reports page", () => {
     expect(wrapper.get("[data-report-hours]").text()).toContain(
       "No start-time data in this period.",
     );
+    expect(wrapper.find("[data-completion-ring]").exists()).toBe(false);
   });
 });

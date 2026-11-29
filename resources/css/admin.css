@@ -1512,7 +1512,28 @@ select.admin-control {
   text-underline-offset: 0.2em;
 }
 
-/* Owner reports page: calm boutique spa 2-column workspace with dedicated botanical/mineral data palette. */
+/* Owner reports section inside /admin: calm boutique spa 2-column workspace with dedicated botanical/mineral data palette. */
+.admin-report-section {
+  display: grid;
+  gap: 1rem;
+  margin-top: 0.75rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--admin-line);
+}
+.admin-report-section__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.admin-report-section__head h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.admin-report-section__head p {
+  margin: 0.125rem 0 0;
+}
 .admin-report-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -1662,7 +1683,7 @@ select.admin-control {
   gap: 0.625rem 1rem;
   padding: 1rem 1.25rem 0.25rem;
 }
-.admin-hero-report__subhead h2 {
+.admin-hero-report__subhead :is(h2, h3) {
   font-size: 0.9375rem;
 }
 .admin-hero-report__subhead p {
@@ -2220,7 +2241,7 @@ select.admin-control {
   padding: 1rem 1rem 0.75rem;
   border-bottom: 1px solid var(--admin-line);
 }
-.admin-panel__head h2 {
+.admin-panel__head :is(h2, h3) {
   display: flex;
   align-items: center;
   gap: 0.5rem;

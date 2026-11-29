@@ -322,18 +322,18 @@ describe("administrator layout", () => {
       wrapper.findAll(".admin-nav-group__label").map((label) => label.text()),
     ).toEqual(["Daily", "Manage", "Owner"]);
 
-    for (const url of [
-      "/admin",
-      "/admin?view=today",
-      "/admin/reports",
-      "/admin/reports?period=7d",
-    ]) {
+    for (const url of ["/admin", "/admin?period=7d"]) {
       inertia.page.url = url;
       await wrapper.vm.$nextTick();
       expect(
         wrapper.get('aside nav a[href="/admin"]').attributes("aria-current"),
       ).toBe("page");
     }
+    inertia.page.url = "/admin/reports";
+    await wrapper.vm.$nextTick();
+    expect(
+      wrapper.get('aside nav a[href="/admin"]').attributes("aria-current"),
+    ).toBeUndefined();
   });
 
   it("shows the signed-in staff member once, with the account actions beside them", () => {

@@ -165,23 +165,51 @@ describe("admin Today page", () => {
     );
   });
 
-  it("shows Today and Reports overview tabs only for owners", async () => {
+  it("shows the owner reports section only when report data is provided", async () => {
     const wrapper = mountPage();
-    const tabs = wrapper.get("[data-overview-tabs]");
-    expect(tabs.findAll("a").map((a) => a.attributes("href"))).toEqual([
-      "/admin",
-      "/admin/reports",
-    ]);
-    expect(tabs.get('a[href="/admin"]').attributes("aria-current")).toBe(
-      "page",
-    );
-    expect(
-      tabs.get('a[href="/admin/reports"]').attributes("aria-current"),
-    ).toBeUndefined();
+    expect(wrapper.find("[data-report-section]").exists()).toBe(false);
 
-    inertia.page.props.auth.isOwner = false;
-    await nextTick();
+    await wrapper.setProps({
+      report: {
+        period: "30d",
+        range: { from: "2026-10-30", to: "2026-11-28" },
+        previousRange: { from: "2026-09-30", to: "2026-10-29" },
+        summary: {
+          totalBookings: 2,
+          completedCount: 1,
+          confirmedCount: 1,
+          pendingCount: 0,
+          awaitingPaymentCount: 0,
+          cancelledCount: 0,
+          noShowCount: 0,
+          expiredCount: 0,
+          slotFullCount: 0,
+          manualCancelledCount: 0,
+          estimatedCompletedRevenueIdr: 265000,
+          confirmedPipelineIdr: 265000,
+          completionRate: 100,
+        },
+        previousSummary: {
+          totalBookings: 1,
+          completedCount: 1,
+          lostCount: 0,
+          estimatedCompletedRevenueIdr: 265000,
+        },
+        dailyTrend: [
+          { date: "2026-11-28", total: 2, completed: 1, active: 1, lost: 0 },
+        ],
+        topPackages: [],
+        peakHours: [{ hour: "09:00", count: 1 }],
+        channels: [
+          { key: "website", count: 2 },
+          { key: "walk_in", count: 0 },
+          { key: "phone", count: 0 },
+          { key: "whatsapp", count: 0 },
+        ],
+      },
+    });
     expect(wrapper.find("[data-overview-tabs]").exists()).toBe(false);
+    expect(wrapper.get("[data-report-section] h2").text()).toBe("Reports");
   });
 
   // Catches a truncated queue hiding how many requests wait.

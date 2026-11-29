@@ -3,7 +3,7 @@ import { Link, usePage } from "@inertiajs/vue3";
 import { Plus } from "lucide-vue-next";
 import { computed, nextTick, ref } from "vue";
 
-import AdminOverviewTabs from "@/components/admin/AdminOverviewTabs.vue";
+import AdminReportSection from "@/components/admin/AdminReportSection.vue";
 import BookingStatusDialog from "@/components/admin/BookingStatusDialog.vue";
 import { useLanguage } from "@/composables/useLanguage";
 import AdminLayout from "@/layouts/admin/AdminLayout.vue";
@@ -16,6 +16,7 @@ import {
 } from "@/lib/adminBooking";
 import type {
   AdminBookingSummaryData,
+  AdminReportData,
   AdminRoomSummaryData,
   AppPageProps,
   BookingStatus,
@@ -31,10 +32,12 @@ const props = withDefaults(
     pricingUnverified: number | null;
     roomSchedulingEnabled: boolean;
     canCreate: boolean;
+    report?: AdminReportData | null;
   }>(),
   {
     nextAppointments: () => [],
     roomSummary: null,
+    report: null,
   },
 );
 
@@ -222,7 +225,6 @@ function onQueueKeydown(event: KeyboardEvent): void {
         </Link>
       </template>
       <div class="admin-content">
-        <AdminOverviewTabs active="today" />
         <p
           v-if="page.props.flash.status"
           class="admin-flash"
@@ -445,12 +447,6 @@ function onQueueKeydown(event: KeyboardEvent): void {
                     class="admin-quiet-link"
                     >{{ tr("ad.today.openBookings") }}</Link
                   >
-                  <Link
-                    v-if="page.props.auth.isOwner"
-                    href="/admin/reports"
-                    class="admin-quiet-link"
-                    >{{ tr("ad.today.openReports") }}</Link
-                  >
                 </div>
               </div>
               <div
@@ -554,6 +550,8 @@ function onQueueKeydown(event: KeyboardEvent): void {
             >
           </section>
         </div>
+
+        <AdminReportSection v-if="report" :report="report" />
       </div>
     </AdminLayout>
     <BookingStatusDialog

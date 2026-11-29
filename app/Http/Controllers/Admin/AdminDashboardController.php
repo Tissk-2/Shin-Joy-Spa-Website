@@ -6,9 +6,11 @@ use App\Enums\BookingStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Service;
+use App\Queries\AdminReportQuery;
 use App\Queries\AdminRoomIndexQuery;
 use App\Queries\PublicCatalogQuery;
 use App\Support\AdminBookingPresenter;
+use App\Support\Rooms\RoomOwner;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -26,6 +28,7 @@ final class AdminDashboardController extends Controller
         AdminBookingPresenter $presenter,
         PublicCatalogQuery $catalog,
         AdminRoomIndexQuery $roomIndex,
+        AdminReportQuery $reports,
     ): Response {
         $today = CarbonImmutable::now('Asia/Jakarta')->toDateString();
         $pending = Booking::query()->where('status', BookingStatus::Pending->value);
@@ -62,6 +65,8 @@ final class AdminDashboardController extends Controller
             : [];
 
         $roomSchedulingEnabled = (bool) config('booking.scheduling_enabled');
+        $isOwner = (new RoomOwner)->current($request->user()) !== null;
+        $period = is_string($request->query('period')) ? $request->query('period') : null;
 
         return inertia('admin/Dashboard', [
             'queue' => $queue,
@@ -70,13 +75,14 @@ final class AdminDashboardController extends Controller
             'nextAppointments' => $nextAppointments,
             'roomSummary' => $roomSchedulingEnabled ? $this->roomSummary($roomIndex) : null,
             // Unverified pricing books one guest only, and only the owner can verify it.
-            'pricingUnverified' => $request->user()?->isOwner()
+            'pricingUnverified' => $isOwner
                 ? $catalog->categories()->flatMap->services
                     ->reject(fn (Service $service): bool => $service->hasVerifiedPricing())
                     ->count()
                 : null,
             'roomSchedulingEnabled' => $roomSchedulingEnabled,
             'canCreate' => Gate::allows('create', Booking::class),
+            'report' => $isOwner ? fn (): array => $reports->get($period) : null,
         ]);
     }
 

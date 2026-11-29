@@ -30,7 +30,7 @@ class AdminReportTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_only_a_verified_owner_can_view_reports(): void
+    public function test_only_a_verified_owner_receives_report_data_on_admin_overview(): void
     {
         $booking = Booking::factory()->create(['customer_name' => 'PRIVATE-REPORT-CANARY']);
         $customer = User::factory()->create();
@@ -38,23 +38,33 @@ class AdminReportTest extends TestCase
         $unverifiedOwner = User::factory()->owner()->unverified()->create();
         $owner = User::factory()->owner()->create();
 
-        $this->get('/admin/reports')->assertRedirect(route('login', absolute: false));
-        $this->actingAs($unverifiedOwner)->get('/admin/reports')
+        $this->get('/admin')->assertRedirect(route('login', absolute: false));
+        $this->actingAs($unverifiedOwner)->get('/admin')
             ->assertRedirect(route('verification.notice', absolute: false));
-        $this->actingAs($customer)->get('/admin/reports')->assertForbidden();
-        $this->actingAs($staff)->get('/admin/reports')->assertForbidden();
+        $customerResponse = $this->actingAs($customer)->get('/admin')->assertForbidden();
+        $this->assertStringNotContainsString($booking->customer_name, $customerResponse->getContent());
+        $this->actingAs($staff)->get('/admin')->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/Dashboard', false)
+                ->where('report', null));
 
         // Revoked owner in database loses access even with a stale session model.
         $revokedOwner = User::factory()->owner()->create();
         $this->actingAs($revokedOwner);
         DB::table('users')->where('id', $revokedOwner->id)->update(['role' => UserRole::Admin->value]);
-        $this->get('/admin/reports')->assertForbidden();
+        $this->get('/admin')->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('report', null));
 
-        $response = $this->actingAs($owner)->get('/admin/reports')->assertOk();
-        $this->assertStringNotContainsString($booking->customer_name, $response->getContent());
+        $response = $this->actingAs($owner)->get('/admin')->assertOk();
+        $this->assertStringNotContainsString(
+            $booking->customer_name,
+            json_encode($response->inertiaProps('report'), JSON_THROW_ON_ERROR),
+        );
         $response->assertInertia(fn (Assert $page) => $page
-            ->component('admin/Reports', false)
+            ->component('admin/Dashboard', false)
             ->where('report.period', '30d'));
+
+        $this->actingAs($owner)->get('/admin/reports')->assertNotFound();
     }
 
     public function test_reports_aggregate_outcomes_packages_hours_and_channels_for_the_selected_period(): void
@@ -130,7 +140,7 @@ class AdminReportTest extends TestCase
             'total_price_idr' => 999000,
         ]);
 
-        $this->actingAs($owner)->get('/admin/reports?period=7d')
+        $this->actingAs($owner)->get('/admin?period=7d')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('report.period', '7d')
@@ -157,7 +167,7 @@ class AdminReportTest extends TestCase
                 ->where('report.peakHours.1', ['hour' => '10:00', 'count' => 2]));
 
         // Invalid period falls back safely to 30d (and 2026-10-01 lands in its previous 30d window).
-        $this->actingAs($owner)->get('/admin/reports?period=drop-table')
+        $this->actingAs($owner)->get('/admin?period=drop-table')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('report.period', '30d')
@@ -169,7 +179,7 @@ class AdminReportTest extends TestCase
                 ->where('report.previousSummary.estimatedCompletedRevenueIdr', 999000));
 
         // Month-to-date starts on 2026-11-01.
-        $this->actingAs($owner)->get('/admin/reports?period=month')
+        $this->actingAs($owner)->get('/admin?period=month')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('report.period', 'month')
