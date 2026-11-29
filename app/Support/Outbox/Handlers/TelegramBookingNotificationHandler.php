@@ -5,6 +5,7 @@ namespace App\Support\Outbox\Handlers;
 use App\Contracts\OutboxHandler;
 use App\Exceptions\Outbox\OutboxPermanentException;
 use App\Exceptions\Outbox\OutboxRetryableException;
+use App\Exceptions\Outbox\OutboxSkippedException;
 use App\Models\Booking;
 use App\Models\OutboxMessage;
 use App\Support\TelegramBookingSender;
@@ -19,7 +20,7 @@ final class TelegramBookingNotificationHandler implements OutboxHandler
     public function handle(OutboxMessage $message): void
     {
         if (! config('services.telegram.booking_notifications_enabled')) {
-            return;
+            throw new OutboxSkippedException('disabled');
         }
 
         $bookingId = $message->payload['booking_id'] ?? null;

@@ -27,5 +27,16 @@ final class PruneTelegramData
             ->where('created_at', '<', $cutoff)
             ->where('payload', '!=', '{}')
             ->update(['payload' => '{}', 'updated_at' => $now]);
+
+        DB::table('telegram_action_tokens')
+            ->where('expires_at', '<', $cutoff)
+            ->delete();
+
+        DB::table('telegram_enrollments')
+            ->where('created_at', '<', $cutoff)
+            ->where(fn ($query) => $query->whereNotNull('activated_at')
+                ->orWhereNotNull('cancelled_at')
+                ->orWhere('expires_at', '<', $cutoff))
+            ->delete();
     }
 }

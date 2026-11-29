@@ -211,4 +211,19 @@ describe("account page", () => {
     expect(inertia.options.at(-1)?.preserveScroll).toBe("errors");
     wrapper.unmount();
   });
+
+  it("warns inside the delete dialog when the account still has active bookings", async () => {
+    const wrapper = mount(DeleteUser, {
+      props: { activeBookingsCount: 2 },
+      attachTo: document.body,
+    });
+    await wrapper.get("button").trigger("click");
+    await flushPromises();
+
+    const warning = document.body.querySelector(
+      "[data-delete-active-bookings]",
+    );
+    expect(warning?.textContent).toContain("2 active booking");
+    wrapper.unmount();
+  });
 });

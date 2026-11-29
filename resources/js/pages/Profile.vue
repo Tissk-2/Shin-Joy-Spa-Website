@@ -6,6 +6,12 @@ import { useLanguage } from "@/composables/useLanguage";
 import MainLayout from "@/layouts/MainLayout.vue";
 import type { AppPageProps } from "@/types";
 
+const props = withDefaults(
+  defineProps<{
+    activeBookingsCount?: number;
+  }>(),
+  { activeBookingsCount: 0 },
+);
 const page = usePage<AppPageProps>();
 const { tr } = useLanguage();
 const account = computed(() => page.props.auth.user);
@@ -269,7 +275,7 @@ function savePassword(): void {
             </p>
           </section>
 
-          <DeleteUser />
+          <DeleteUser :active-bookings-count="props.activeBookingsCount" />
         </div>
       </div>
     </section>

@@ -34,8 +34,8 @@ class TransitionBookingStatus
         $context = new ActionContext('dashboard', $ipAddress, $userAgent);
 
         match (true) {
-            $currentStatus === BookingStatus::Pending && $nextStatus === BookingStatus::Confirmed => (new ApproveBooking)($admin, $booking->getKey(), $currentStatus, $context, $operationalConfirmed, $reason),
-            ($currentStatus === BookingStatus::Pending || $currentStatus === BookingStatus::Confirmed) && $nextStatus === BookingStatus::Cancelled => (new CancelBooking)($admin, $booking->getKey(), $currentStatus, $reason, $context),
+            ($currentStatus === BookingStatus::Pending || $currentStatus === BookingStatus::AwaitingPayment) && $nextStatus === BookingStatus::Confirmed => (new ApproveBooking)($admin, $booking->getKey(), $currentStatus, $context, $operationalConfirmed, $reason),
+            in_array($currentStatus, [BookingStatus::Pending, BookingStatus::AwaitingPayment, BookingStatus::Confirmed], true) && $nextStatus === BookingStatus::Cancelled => (new CancelBooking)($admin, $booking->getKey(), $currentStatus, $reason, $context),
             $currentStatus === BookingStatus::Confirmed && $nextStatus === BookingStatus::Completed => (new CompleteBooking)($admin, $booking->getKey(), $currentStatus, $context, $reason),
             $currentStatus === BookingStatus::Confirmed && $nextStatus === BookingStatus::NoShow => (new RecordNoShow)($admin, $booking->getKey(), $currentStatus, $context, $reason),
             default => throw ValidationException::withMessages(['nextStatus' => __('admin.status.invalid')]),

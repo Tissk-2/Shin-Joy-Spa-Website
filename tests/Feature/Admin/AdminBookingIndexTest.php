@@ -505,6 +505,30 @@ class AdminBookingIndexTest extends TestCase
         );
     }
 
+    public function test_upcoming_excludes_cancelled_and_keeps_in_progress_bookings_until_treatment_ends(): void
+    {
+        $ongoing = Booking::factory()->create([
+            'reference' => 'SJ-ONGOING',
+            'status' => BookingStatus::Confirmed,
+            'appointment_date' => '2026-09-07',
+            'appointment_time' => '11:30',
+            'starts_at' => CarbonImmutable::parse('2026-09-07 11:30', 'Asia/Jakarta')->utc(),
+            'treatment_ends_at' => CarbonImmutable::parse('2026-09-07 13:00', 'Asia/Jakarta')->utc(),
+        ]);
+        Booking::factory()->create([
+            'reference' => 'SJ-CANCELLED-FUTURE',
+            'status' => BookingStatus::Cancelled,
+            'appointment_date' => '2026-09-08',
+            'appointment_time' => '10:00',
+            'starts_at' => CarbonImmutable::parse('2026-09-08 10:00', 'Asia/Jakarta')->utc(),
+            'treatment_ends_at' => CarbonImmutable::parse('2026-09-08 11:30', 'Asia/Jakarta')->utc(),
+        ]);
+
+        $upcoming = $this->actingAs($this->admin)->get('/admin/bookings?scope=upcoming');
+        $this->assertSame([$ongoing->reference], array_column($upcoming->inertiaProps('bookings.data'), 'reference'));
+        $this->assertSame(1, $upcoming->inertiaProps('counts.upcoming'));
+    }
+
     private function requestedAt(string $reference, string $createdAt, string $date, string $time): Booking
     {
         return Booking::factory()->create([

@@ -56,14 +56,15 @@ class ApproveBooking
                     throw ValidationException::withMessages(['nextStatus' => __('admin.status.expired')]);
                 }
 
+                $confirmingPayment = $expected === BookingStatus::AwaitingPayment;
                 $online = $locked->payment_preference === 'online';
-                if ($online && ! config('booking.online_payments_enabled')) {
+                if (! $confirmingPayment && $online && ! config('booking.online_payments_enabled')) {
                     throw ValidationException::withMessages(['nextStatus' => __('admin.status.online_payments_disabled')]);
                 }
 
                 $attestedAt = null;
                 $reservation = null;
-                if (config('booking.scheduling_enabled')) {
+                if (config('booking.scheduling_enabled') && ! $confirmingPayment) {
                     if (! $operationalConfirmed) {
                         throw ValidationException::withMessages(['operationalConfirmed' => __('admin.status.operational_required')]);
                     }
@@ -82,11 +83,15 @@ class ApproveBooking
                     $attestedAt = CarbonImmutable::now('UTC')->setMicrosecond(0);
                 }
 
-                $locked->approved_at = CarbonImmutable::now('UTC')->setMicrosecond(0);
+                $locked->approved_at ??= CarbonImmutable::now('UTC')->setMicrosecond(0);
+
+                $nextStatus = $confirmingPayment || ! $online
+                    ? BookingStatus::Confirmed
+                    : BookingStatus::AwaitingPayment;
 
                 $approved = (new BookingStateWriter)->transitionLocked(
                     $locked,
-                    $online ? BookingStatus::AwaitingPayment : BookingStatus::Confirmed,
+                    $nextStatus,
                     $reason,
                     $lockedActor,
                     $context,

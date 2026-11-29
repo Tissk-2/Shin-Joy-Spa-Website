@@ -156,7 +156,7 @@ class AdminReportTest extends TestCase
                 ->where('report.summary.noShowCount', 1)
                 ->where('report.summary.estimatedCompletedRevenueIdr', 265000)
                 ->where('report.summary.confirmedPipelineIdr', 360000)
-                ->where('report.summary.completionRate', 25)
+                ->where('report.summary.completionRate', 33)
                 ->where('report.previousRange', ['from' => '2026-11-15', 'to' => '2026-11-21'])
                 ->where('report.previousSummary', [
                     'totalBookings' => 0,
@@ -178,12 +178,13 @@ class AdminReportTest extends TestCase
                 ->where('report.previousSummary.completedCount', 1)
                 ->where('report.previousSummary.estimatedCompletedRevenueIdr', 999000));
 
-        // Month-to-date starts on 2026-11-01.
+        // Month-to-date starts on 2026-11-01 (28 days) and compares against the preceding 28 days.
         $this->actingAs($owner)->get('/admin?period=month')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('report.period', 'month')
                 ->where('report.range', ['from' => '2026-11-01', 'to' => '2026-11-28'])
+                ->where('report.previousRange', ['from' => '2026-10-04', 'to' => '2026-10-31'])
                 ->has('report.dailyTrend', 28));
     }
 }

@@ -109,13 +109,18 @@ class TelegramBookingNotificationHandlerTest extends TestCase
         });
     }
 
-    public function test_flag_switched_off_after_recording_completes_as_a_clean_noop(): void
+    public function test_flag_switched_off_after_recording_skips_with_disabled_reason(): void
     {
         $booking = $this->booking();
         $message = $this->message($booking);
         config(['services.telegram.booking_notifications_enabled' => false]);
 
-        $this->handler()->handle($message);
+        try {
+            $this->handler()->handle($message);
+            $this->fail('Expected disabled telegram notification to throw OutboxSkippedException.');
+        } catch (\App\Exceptions\Outbox\OutboxSkippedException $exception) {
+            $this->assertSame('disabled', $exception->reason());
+        }
 
         Http::assertNothingSent();
         $this->assertSame([], $this->logs->lines);

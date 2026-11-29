@@ -5,6 +5,12 @@ import { ref } from "vue";
 import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useLanguage } from "@/composables/useLanguage";
 
+const props = withDefaults(
+  defineProps<{
+    activeBookingsCount?: number;
+  }>(),
+  { activeBookingsCount: 0 },
+);
 const { tr } = useLanguage();
 const open = ref(false);
 const passwordInput = ref<HTMLInputElement | null>(null);
@@ -61,6 +67,18 @@ function deleteUser(): void {
             <DialogDescription as-child>
               <p class="account-hint">{{ tr("profile.delete.dialogBody") }}</p>
             </DialogDescription>
+            <p
+              v-if="props.activeBookingsCount > 0"
+              class="err"
+              role="status"
+              data-delete-active-bookings
+            >
+              {{
+                tr("profile.delete.activeBookingsWarning", {
+                  count: props.activeBookingsCount,
+                })
+              }}
+            </p>
             <div class="field">
               <label for="delete-password">{{
                 tr("profile.delete.password")

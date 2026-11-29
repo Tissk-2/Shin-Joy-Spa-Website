@@ -459,9 +459,11 @@ async function copyReference(): Promise<void> {
                       change.actor.name === null &&
                       change.reason === "slot_full"
                         ? tr("ad.history.slotFull")
-                        : change.reason?.trim()
-                          ? change.reason
-                          : tr("ad.history.noReason")
+                        : change.reason === "staff_declined"
+                          ? tr("ad.history.staffDeclined")
+                          : change.reason?.trim()
+                            ? change.reason
+                            : tr("ad.history.noReason")
                     }}
                   </p>
                 </div>

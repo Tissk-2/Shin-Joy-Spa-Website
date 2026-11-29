@@ -90,23 +90,44 @@ final class AdminBookingIndexQuery
 
         $date = $now->toDateString();
         $time = $now->format('H:i');
+        $nowUtc = $now->utc()->format('Y-m-d H:i:s');
 
-        $query->where(function (Builder $nested) use ($scope, $date, $time): void {
+        if ($scope === 'upcoming') {
+            $query->where('status', '!=', BookingStatus::Cancelled->value);
+        }
+
+        $query->where(function (Builder $nested) use ($scope, $date, $time, $nowUtc): void {
             if ($scope === 'upcoming') {
-                $nested->whereDate('appointment_date', '>', $date)
-                    ->orWhere(function (Builder $today) use ($date, $time): void {
-                        $today->whereDate('appointment_date', $date)
-                            ->where('appointment_time', '>=', $time);
-                    });
+                $nested->where(function (Builder $tracked) use ($nowUtc): void {
+                    $tracked->whereNotNull('treatment_ends_at')
+                        ->where('treatment_ends_at', '>', $nowUtc);
+                })->orWhere(function (Builder $legacy) use ($date, $time): void {
+                    $legacy->whereNull('treatment_ends_at')
+                        ->where(function (Builder $byDate) use ($date, $time): void {
+                            $byDate->whereDate('appointment_date', '>', $date)
+                                ->orWhere(function (Builder $today) use ($date, $time): void {
+                                    $today->whereDate('appointment_date', $date)
+                                        ->where('appointment_time', '>=', $time);
+                                });
+                        });
+                });
 
                 return;
             }
 
-            $nested->whereDate('appointment_date', '<', $date)
-                ->orWhere(function (Builder $today) use ($date, $time): void {
-                    $today->whereDate('appointment_date', $date)
-                        ->where('appointment_time', '<', $time);
-                });
+            $nested->where(function (Builder $tracked) use ($nowUtc): void {
+                $tracked->whereNotNull('treatment_ends_at')
+                    ->where('treatment_ends_at', '<=', $nowUtc);
+            })->orWhere(function (Builder $legacy) use ($date, $time): void {
+                $legacy->whereNull('treatment_ends_at')
+                    ->where(function (Builder $byDate) use ($date, $time): void {
+                        $byDate->whereDate('appointment_date', '<', $date)
+                            ->orWhere(function (Builder $today) use ($date, $time): void {
+                                $today->whereDate('appointment_date', $date)
+                                    ->where('appointment_time', '<', $time);
+                            });
+                    });
+            });
         });
     }
 

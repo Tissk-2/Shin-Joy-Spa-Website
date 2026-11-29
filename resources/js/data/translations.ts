@@ -345,6 +345,8 @@ export default {
     "profile.delete.dialogTitle": "Yakin ingin menghapus akun?",
     "profile.delete.dialogBody":
       "Data profil dan akses akun Anda akan dihapus. Riwayat reservasi tetap disimpan, termasuk nama, alamat email, nomor telepon, dan catatan yang tersimpan pada setiap reservasi. Masukkan kata sandi untuk mengonfirmasi.",
+    "profile.delete.activeBookingsWarning":
+      "Anda masih memiliki {count} reservasi aktif. Menghapus akun tidak membatalkan reservasi tersebut — hubungi spa lewat WhatsApp bila ingin membatalkannya.",
     "profile.delete.password": "Kata sandi",
     "profile.delete.cancel": "Batal",
     "profile.delete.confirm": "Hapus akun",
@@ -727,6 +729,7 @@ export default {
     "ad.reports.outcomeCompleted": "Selesai dilayani",
     "ad.reports.outcomeConfirmed": "Terkonfirmasi",
     "ad.reports.outcomePending": "Menunggu tanggapan",
+    "ad.reports.outcomeAwaitingPayment": "Menunggu pembayaran",
     "ad.reports.outcomeManualCancelled": "Dibatalkan (staf atau tamu)",
     "ad.reports.outcomeExpired": "Kedaluwarsa (belum ditanggapi)",
     "ad.reports.outcomeSlotFull": "Ditolak otomatis (ruangan penuh)",
@@ -1003,6 +1006,7 @@ export default {
     "ad.history.system": "Sistem (kedaluwarsa otomatis)",
     "ad.history.systemAuto": "Sistem",
     "ad.history.slotFull": "Seluruh ruangan untuk waktu ini sudah terisi.",
+    "ad.history.staffDeclined": "Ditolak staf lewat Telegram.",
     "ad.notify.title": "Pemberitahuan",
     "ad.notify.empty":
       "Tidak ada pemberitahuan yang tercatat untuk reservasi ini.",
@@ -1413,6 +1417,8 @@ export default {
       "Are you sure you want to delete your account?",
     "profile.delete.dialogBody":
       "Your profile and account access will be removed. Booking history will remain, including the name, email address, phone number, and notes saved with each booking. Enter your password to confirm.",
+    "profile.delete.activeBookingsWarning":
+      "You still have {count} active booking(s). Deleting your account does not cancel them — contact the spa on WhatsApp if you need to cancel.",
     "profile.delete.password": "Password",
     "profile.delete.cancel": "Cancel",
     "profile.delete.confirm": "Delete account",
@@ -1790,6 +1796,7 @@ export default {
     "ad.reports.outcomeCompleted": "Completed",
     "ad.reports.outcomeConfirmed": "Confirmed",
     "ad.reports.outcomePending": "Waiting for response",
+    "ad.reports.outcomeAwaitingPayment": "Awaiting payment",
     "ad.reports.outcomeManualCancelled": "Cancelled (staff or guest)",
     "ad.reports.outcomeExpired": "Expired (past review window)",
     "ad.reports.outcomeSlotFull": "Auto-declined (rooms full)",
@@ -2064,6 +2071,7 @@ export default {
     "ad.history.system": "System (expired automatically)",
     "ad.history.systemAuto": "System",
     "ad.history.slotFull": "All suitable rooms for this time are full.",
+    "ad.history.staffDeclined": "Declined by staff on Telegram.",
     "ad.notify.title": "Notifications",
     "ad.notify.empty": "No notifications were recorded for this booking.",
     "ad.notify.contact":

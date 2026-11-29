@@ -24,6 +24,10 @@ enum BookingStatus: string
 
     public function canTransitionTo(self $next): bool
     {
+        if ($this === self::Pending && $next === self::AwaitingPayment) {
+            return true;
+        }
+
         return in_array($next, $this->allowedTransitions(), true);
     }
 }

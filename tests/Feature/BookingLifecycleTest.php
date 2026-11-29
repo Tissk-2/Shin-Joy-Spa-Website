@@ -405,6 +405,67 @@ class BookingLifecycleTest extends TestCase
         $this->assertDatabaseCount('room_reservations', 0);
     }
 
+    public function test_awaiting_payment_can_transition_to_confirmed_or_cancelled_and_expires_releasing_room(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-10-24 09:00', 'Asia/Jakarta'));
+        config(['booking.scheduling_enabled' => true, 'booking.online_payments_enabled' => true]);
+        [$booking] = (new RoomAllocationTest('fixture'))->fixture();
+        $booking->forceFill(['payment_preference' => 'online'])->save();
+        $actor = User::factory()->bookingStaff()->create();
+
+        (new TransitionBookingStatus)($actor, $booking, BookingStatus::Pending, BookingStatus::Confirmed, null, null, null, true);
+        $this->assertSame(BookingStatus::AwaitingPayment, $booking->fresh()->status);
+        $hold = RoomReservation::query()->where('booking_id', $booking->id)->sole();
+        $this->assertNull($hold->released_at);
+
+        // Staff can confirm payment directly from AwaitingPayment -> Confirmed.
+        (new TransitionBookingStatus)($actor, $booking->fresh(), BookingStatus::AwaitingPayment, BookingStatus::Confirmed, null, null, null, false);
+        $this->assertSame(BookingStatus::Confirmed, $booking->fresh()->status);
+
+        // Another AwaitingPayment booking cancelled releases its unpaid room hold.
+        $second = $booking->replicate(['reference', 'submission_key']);
+        $second->reference = 'awaiting-cancel';
+        $second->submission_key = 'awaiting-cancel';
+        $second->status = BookingStatus::AwaitingPayment;
+        $second->appointment_date = '2026-10-26';
+        $second->starts_at = CarbonImmutable::parse('2026-10-26 10:00', 'Asia/Jakarta')->utc();
+        $second->treatment_ends_at = CarbonImmutable::parse('2026-10-26 11:30', 'Asia/Jakarta')->utc();
+        $second->save();
+        $secondHold = RoomReservation::create([
+            'booking_id' => $second->id,
+            'room_id' => $hold->room_id,
+            'starts_at' => $second->starts_at,
+            'treatment_ends_at' => $second->treatment_ends_at,
+            'ends_at' => $second->treatment_ends_at->addMinutes(15),
+            'cleaning_minutes' => 15,
+        ]);
+
+        (new TransitionBookingStatus)($actor, $second, BookingStatus::AwaitingPayment, BookingStatus::Cancelled, 'Unpaid', null, null);
+        $this->assertSame(BookingStatus::Cancelled, $second->fresh()->status);
+        $this->assertNotNull($secondHold->fresh()->released_at);
+
+        // An unpaid AwaitingPayment booking that reaches starts_at expires and releases its room.
+        $third = $second->replicate(['reference', 'submission_key']);
+        $third->reference = 'awaiting-expire';
+        $third->submission_key = 'awaiting-expire';
+        $third->status = BookingStatus::AwaitingPayment;
+        $third->save();
+        $thirdHold = RoomReservation::create([
+            'booking_id' => $third->id,
+            'room_id' => $hold->room_id,
+            'starts_at' => $third->starts_at,
+            'treatment_ends_at' => $third->treatment_ends_at,
+            'ends_at' => $third->treatment_ends_at->addMinutes(15),
+            'cleaning_minutes' => 15,
+        ]);
+        $this->travelTo($third->starts_at);
+        (new \App\Jobs\ExpirePendingBookings)->handle();
+        $this->assertSame(BookingStatus::Cancelled, $third->fresh()->status);
+        $this->assertSame('expired', $third->fresh()->refund_reason);
+        $this->assertNotNull($thirdHold->fresh()->released_at);
+        $this->assertSame('booking_expired', $thirdHold->fresh()->release_reason);
+    }
+
     public function test_completion_records_event_and_is_terminal(): void
     {
         $booking = Booking::factory()->create(['status' => BookingStatus::Confirmed]);

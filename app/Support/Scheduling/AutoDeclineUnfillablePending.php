@@ -56,6 +56,50 @@ final class AutoDeclineUnfillablePending
             ->lockForUpdate()
             ->get();
 
+        return $this->declineCandidatesLocked($candidates);
+    }
+
+    /**
+     * Cancel future pending bookings for variants whose room supply just shrank
+     * (deactivation, reduced capacity, type change, or removed compatibility)
+     * when no active compatible room can still serve them.
+     *
+     * @param  list<int>  $affectedVariantIds
+     */
+    public function declineForRoomChangeLocked(CarbonImmutable $from, array $affectedVariantIds): int
+    {
+        if (config('booking.scheduling_enabled') !== true || $affectedVariantIds === []) {
+            return 0;
+        }
+        (new ScheduleLock)->assertHeld();
+        if (! Schema::hasTable('bookings') || ! Schema::hasTable('rooms')
+            || ! Schema::hasTable('room_service_variant') || ! Schema::hasTable('room_reservations')
+            || ! Schema::hasTable('room_blocks')) {
+            return 0;
+        }
+
+        $candidates = Booking::query()
+            ->where('status', BookingStatus::Pending->value)
+            ->whereNotNull('starts_at')
+            ->whereNotNull('treatment_ends_at')
+            ->whereIn('service_variant_id', $affectedVariantIds)
+            ->where('treatment_ends_at', '>', $from->utc()->format('Y-m-d H:i:s'))
+            ->whereNotExists(function ($sub): void {
+                $sub->selectRaw('1')
+                    ->from('room_reservations')
+                    ->whereColumn('room_reservations.booking_id', 'bookings.id')
+                    ->whereNull('room_reservations.released_at');
+            })
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+
+        return $this->declineCandidatesLocked($candidates, declineWhenNoRooms: true);
+    }
+
+    /** @param \Illuminate\Database\Eloquent\Collection<int, Booking> $candidates */
+    private function declineCandidatesLocked($candidates, bool $declineWhenNoRooms = false): int
+    {
         if ($candidates->isEmpty()) {
             return 0;
         }
@@ -66,7 +110,7 @@ final class AutoDeclineUnfillablePending
         $declined = 0;
 
         foreach ($candidates as $candidate) {
-            if (! $this->isUnfillableLocked($candidate, $interval)) {
+            if (! $this->isUnfillableLocked($candidate, $interval, $declineWhenNoRooms)) {
                 continue;
             }
 
@@ -85,7 +129,7 @@ final class AutoDeclineUnfillablePending
         return $declined;
     }
 
-    private function isUnfillableLocked(Booking $candidate, RoomBlockInterval $interval): bool
+    private function isUnfillableLocked(Booking $candidate, RoomBlockInterval $interval, bool $declineWhenNoRooms = false): bool
     {
         if (! RoomInput::integer($candidate->guests, 1, 4)) {
             return false;
@@ -106,7 +150,7 @@ final class AutoDeclineUnfillablePending
             ->lockForUpdate()
             ->pluck('room_id');
         if ($roomIds->isEmpty()) {
-            return false;
+            return $declineWhenNoRooms;
         }
 
         $requestedType = $candidate->requested_room_type;
@@ -120,9 +164,10 @@ final class AutoDeclineUnfillablePending
             ->filter(fn (object $room): bool => $requestedType === null || $room->type === $requestedType)
             ->values();
 
-        // Only decline when compatible rooms exist and every single one is occupied.
+        // Normally only decline when compatible rooms exist and every single one is occupied;
+        // after an explicit room restriction, zero remaining compatible rooms is unfillable too.
         if ($rooms->isEmpty()) {
-            return false;
+            return $declineWhenNoRooms;
         }
 
         foreach ($rooms as $room) {

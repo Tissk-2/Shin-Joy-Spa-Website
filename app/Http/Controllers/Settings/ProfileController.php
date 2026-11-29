@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Enums\BookingStatus;
 use App\Exceptions\FinalAdministratorException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Models\Booking;
 use App\Models\User;
 use App\Support\Staff\StaffAccessLock;
 use App\Support\Staff\StaffAuthority;
@@ -14,10 +16,26 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
+use Inertia\Response;
 use Throwable;
 
 class ProfileController extends Controller
 {
+    public function show(Request $request): Response
+    {
+        $activeBookingsCount = Booking::query()
+            ->where('user_id', $request->user()->getKey())
+            ->whereIn('status', [
+                BookingStatus::Pending->value,
+                BookingStatus::AwaitingPayment->value,
+                BookingStatus::Confirmed->value,
+            ])
+            ->count();
+
+        return inertia('Profile', [
+            'activeBookingsCount' => $activeBookingsCount,
+        ]);
+    }
     /**
      * Update the user's profile information.
      */

@@ -615,6 +615,21 @@ class BookingCallbacksTest extends TestCase
         $this->assertSame(1, OutboxMessage::query()->where('type', 'booking.approved')->count());
     }
 
+    public function test_duplicate_decline_press_reuses_active_confirmation_prompt_without_spam(): void
+    {
+        $booking = $this->booking();
+        $this->staff();
+        [, $decline] = $this->render($booking);
+
+        $first = $this->press($decline, 1);
+        $second = $this->press($decline, 2);
+
+        $this->assertSame(['prompted', null], $this->outcome($first));
+        $this->assertSame(['prompted', null], $this->outcome($second));
+        $this->assertSame(1, TelegramActionToken::query()->where('action', 'decline_confirm')->count());
+        $this->assertSame(1, OutboxMessage::query()->where('type', 'telegram.decline.prompt')->count());
+    }
+
     private function endpoint(string $method = 'sendMessage'): string
     {
         return 'https://api.telegram.org/bot123456789:'.str_repeat('A', 35).'/'.$method;

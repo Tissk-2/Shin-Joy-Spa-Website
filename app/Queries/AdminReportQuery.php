@@ -28,15 +28,10 @@ final class AdminReportQuery
         $fromDate = $from->toDateString();
         $toDate = $today->toDateString();
 
-        // Equal-length preceding window for honest period-over-period deltas.
+        // Equal-length preceding window for honest period-over-period deltas across all periods.
         $spanDays = $from->diffInDays($today) + 1;
         $previousTo = $from->subDay();
-        $previousFrom = $period === 'month'
-            ? $today->subMonthNoOverflow()->startOfMonth()
-            : $previousTo->subDays($spanDays - 1);
-        if ($period === 'month') {
-            $previousTo = $previousFrom->addDays(min($spanDays - 1, $previousFrom->daysInMonth - 1));
-        }
+        $previousFrom = $previousTo->subDays($spanDays - 1);
         $previousFromDate = $previousFrom->toDateString();
         $previousToDate = $previousTo->toDateString();
 
@@ -193,7 +188,8 @@ final class AdminReportQuery
         });
 
         $cancelledCount = $manualCancelledCount + $expiredCount + $slotFullCount;
-        $decidedCount = $completedCount + $noShowCount + $cancelledCount;
+        // Auto-declines from full capacity (slot_full) are unmet overflow demand, not failed visits.
+        $decidedCount = $completedCount + $noShowCount + $manualCancelledCount + $expiredCount;
         $completionRate = $decidedCount > 0 ? (int) round(($completedCount / $decidedCount) * 100) : null;
 
         return [

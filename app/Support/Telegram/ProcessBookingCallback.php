@@ -149,6 +149,23 @@ final class ProcessBookingCallback
             return $this->answer($update, 'stale', 'changed');
         }
 
+        // Reuse an active decline confirmation for the same staff member & version so double-taps
+        // during slow Telegram round-trips do not spam duplicate prompt messages.
+        $existingPrompt = TelegramActionToken::query()
+            ->where('booking_id', $booking->id)
+            ->where('booking_version', $booking->booking_version)
+            ->where('action', 'decline_confirm')
+            ->where('initiating_user_id', $user->id)
+            ->whereNull('consumed_at')
+            ->where('expires_at', '>', $now)
+            ->lockForUpdate()
+            ->first();
+        if ($existingPrompt !== null) {
+            $remaining = max(1, intdiv($existingPrompt->expires_at->getTimestamp() - $now->getTimestamp(), 60));
+
+            return $this->answer($update, 'prompted', null, __('admin.telegram.callback.prompted', ['minutes' => $remaining]));
+        }
+
         $nonce = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
         $expires = $now->addMinutes(self::DECLINE_MINUTES);
         $expires = $booking->starts_at !== null && $booking->starts_at < $expires ? $booking->starts_at : $expires;   // mutation X

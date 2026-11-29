@@ -37,7 +37,7 @@ class LoginResponse implements LoginResponseContract
             return redirect()->route('verification.notice');
         }
 
-        return redirect(SafeIntendedPath::pull($request) ?? Fortify::redirects('login'));
+        return redirect(SafeIntendedPath::pullForUser($request, $user) ?? Fortify::redirects('login'));
     }
 
     private static function ownVerificationLink(?string $intended, Authenticatable $user): ?string

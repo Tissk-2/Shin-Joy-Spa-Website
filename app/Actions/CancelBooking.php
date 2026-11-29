@@ -53,7 +53,7 @@ class CancelBooking
                 $locked->refund_eligible_at = $now;
                 $locked->refund_reason = 'cancelled_by_staff';
 
-                if ($roomAware && $locked->payment_preference !== 'online') {
+                if ($roomAware && ($locked->payment_preference !== 'online' || $locked->status === BookingStatus::AwaitingPayment)) {
                     $reservation = RoomReservation::query()->where('booking_id', $locked->getKey())->lockForUpdate()->first();
                     if ($reservation && $reservation->released_at === null && $now->lessThan($reservation->ends_at)) {
                         (new RoomAllocator)->releaseLocked($locked, 'booking_cancelled', $now);

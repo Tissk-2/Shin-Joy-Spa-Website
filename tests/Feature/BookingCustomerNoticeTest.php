@@ -162,12 +162,12 @@ class BookingCustomerNoticeTest extends TestCase
     {
         $staff = $this->staff();
         $booking = $this->booking([
+            'status' => BookingStatus::Confirmed,
             'appointment_date' => '2026-11-08',
             'starts_at' => '2026-11-08 03:30:00',
             'payment_preference' => 'at_spa',
         ]);
 
-        $this->approve($booking, $staff);
         (new RecordNoShow)($staff, $booking->id, BookingStatus::Confirmed, new ActionContext('dashboard'));
 
         $this->handle($this->event('booking.no_show', $booking));

@@ -55,7 +55,7 @@ Route::post('/locale', function (Request $request) {
     return back(status: 303);
 })->name('locale.update');
 
-Route::inertia('/profile', 'Profile')
+Route::get('/profile', [\App\Http\Controllers\Settings\ProfileController::class, 'show'])
     ->middleware(['auth', 'verified'])
     ->name('profile');
 

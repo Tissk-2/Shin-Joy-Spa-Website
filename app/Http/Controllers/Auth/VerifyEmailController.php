@@ -19,7 +19,7 @@ class VerifyEmailController extends Controller
     public function __invoke(EmailVerificationRequest $request): RedirectResponse
     {
         if ($request->user()->hasVerifiedEmail()) {
-            return redirect(SafeIntendedPath::pull($request) ?? route('profile', absolute: false).'?verified=1');
+            return redirect(SafeIntendedPath::pullForUser($request, $request->user()) ?? route('profile', absolute: false).'?verified=1');
         }
 
         if ($request->user()->markEmailAsVerified()) {
@@ -36,6 +36,6 @@ class VerifyEmailController extends Controller
             event(new Verified($user));
         }
 
-        return redirect(SafeIntendedPath::pull($request) ?? route('profile', absolute: false).'?verified=1');
+        return redirect(SafeIntendedPath::pullForUser($request, $request->user()) ?? route('profile', absolute: false).'?verified=1');
     }
 }

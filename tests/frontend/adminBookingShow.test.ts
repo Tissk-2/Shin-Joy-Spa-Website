@@ -928,4 +928,27 @@ describe("notifications", () => {
     );
     expect(wrapper.text()).not.toContain("kedaluwarsa otomatis");
   });
+
+  it("translates Telegram staff_declined history reason in both languages", async () => {
+    const wrapper = mountPage({
+      ...booking,
+      status: "cancelled",
+      history: [
+        {
+          actor: { name: "Dewi", email: "dewi@example.test" },
+          fromStatus: "pending",
+          toStatus: "cancelled",
+          reason: "staff_declined",
+          createdAt: "2026-10-25T08:00:00Z",
+          operationalConfirmedAt: null,
+        },
+      ],
+    });
+    expect(wrapper.text()).toContain("Declined by staff on Telegram.");
+    expect(wrapper.text()).not.toContain("staff_declined");
+
+    await wrapper.get("[data-admin-locale='id']").trigger("click");
+    await settle();
+    expect(wrapper.text()).toContain("Ditolak staf lewat Telegram.");
+  });
 });

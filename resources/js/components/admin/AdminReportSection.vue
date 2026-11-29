@@ -315,6 +315,16 @@ const allOutcomes = computed(() => [
     count: props.report.summary.pendingCount,
     dot: "pending",
   },
+  ...(props.report.summary.awaitingPaymentCount > 0
+    ? [
+        {
+          key: "awaitingPayment",
+          label: tr("ad.reports.outcomeAwaitingPayment"),
+          count: props.report.summary.awaitingPaymentCount,
+          dot: "pending" as const,
+        },
+      ]
+    : []),
   {
     key: "manualCancelled",
     label: tr("ad.reports.outcomeManualCancelled"),

@@ -16,6 +16,10 @@ final class AdminLoginController extends Controller
             return to_route('login');
         }
 
+        if (! $request->user()->isAdmin()) {
+            return to_route('profile');
+        }
+
         return to_route('admin.bookings.index');
     }
 }

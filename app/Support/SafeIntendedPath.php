@@ -2,7 +2,10 @@
 
 namespace App\Support;
 
+use App\Models\User;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;
+use Throwable;
 
 class SafeIntendedPath
 {
@@ -14,6 +17,32 @@ class SafeIntendedPath
     public static function pull(Request $request): ?string
     {
         return self::validate($request->session()->pull('url.intended'));
+    }
+
+    public static function pullForUser(Request $request, ?Authenticatable $user): ?string
+    {
+        $target = self::pull($request);
+        if ($target === null || $user === null) {
+            return $target;
+        }
+
+        $path = parse_url($target, PHP_URL_PATH) ?: '/';
+        if (($path === '/admin' || str_starts_with($path, '/admin/'))
+            && (! $user instanceof User || ! $user->isAdmin())) {
+            return null;
+        }
+
+        try {
+            $route = app('router')->getRoutes()->match(Request::create($target));
+            if ($route->getName() === 'verification.verify'
+                && (string) $route->parameter('id') !== (string) $user->getAuthIdentifier()) {
+                return null;
+            }
+        } catch (Throwable) {
+            // Unmatched path falls through to normal redirect handling.
+        }
+
+        return $target;
     }
 
     public static function retain(Request $request): void

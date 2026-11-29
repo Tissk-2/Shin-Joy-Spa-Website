@@ -320,4 +320,22 @@ class SaveRoomTest extends TestCase
         }
         $this->assertDatabaseCount('rooms', 0);
     }
+
+    public function test_deactivating_last_compatible_room_auto_declines_future_pending_bookings(): void
+    {
+        config(['booking.scheduling_enabled' => true]);
+        $this->travelTo(CarbonImmutable::parse('2026-10-24 09:00', 'Asia/Jakarta'));
+        [$booking, $room] = (new RoomAllocationTest('fixture'))->fixture();
+        $booking->forceFill([
+            'starts_at' => CarbonImmutable::parse('2026-10-25 10:00', 'Asia/Jakarta')->utc(),
+            'treatment_ends_at' => CarbonImmutable::parse('2026-10-25 11:30', 'Asia/Jakarta')->utc(),
+        ])->save();
+
+        $this->save($room, ['isActive' => false, 'compatibleVariantIds' => [$booking->service_variant_id]]);
+
+        $fresh = $booking->fresh();
+        $this->assertSame(\App\Enums\BookingStatus::Cancelled, $fresh->status);
+        $this->assertSame('slot_full', $fresh->refund_reason);
+        $this->travelBack();
+    }
 }

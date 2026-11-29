@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Support\Rooms\RoomInput;
 use App\Support\Rooms\RoomOwner;
 use App\Support\Rooms\RoomWriteSchema;
+use App\Support\Scheduling\AutoDeclineUnfillablePending;
 use App\Support\Scheduling\ScheduleLock;
 use App\Support\Staff\StaffAccessLock;
 use App\Support\Staff\StaffSchemaException;
@@ -36,8 +37,9 @@ final class SaveRoom
                         $this->fail('version', 'stale');
                     }
                     $this->catalog($input['compatibleVariantIds']);
+                    $restrictedVariants = [];
                     if ($roomId !== null) {
-                        $this->protect($room, $input, $now);
+                        $restrictedVariants = $this->protect($room, $input, $now);
                     }
                     if (DB::table('rooms')->where('code', $input['code'])->when($roomId !== null, fn ($q) => $q->where('id', '<>', $roomId))->lockForUpdate()->first() !== null) {
                         $this->fail('code', 'duplicate');
@@ -63,6 +65,9 @@ final class SaveRoom
                             'room_id' => $room->id, 'service_variant_id' => $id,
                         ], $input['compatibleVariantIds']));
                     }
+                    if ($restrictedVariants !== []) {
+                        (new AutoDeclineUnfillablePending)->declineForRoomChangeLocked($now, $restrictedVariants);
+                    }
 
                     return $room;
                 });
@@ -83,15 +88,16 @@ final class SaveRoom
         }
     }
 
-    private function protect(Room $room, array $input, CarbonImmutable $now): void
+    /** @return list<int> Previously compatible variant IDs when the room's supply is reduced. */
+    private function protect(Room $room, array $input, CarbonImmutable $now): array
     {
-        $currentIds = DB::table('room_service_variant')->where('room_id', $room->id)->orderBy('service_variant_id')->lockForUpdate()->pluck('service_variant_id')->all();
+        $currentIds = array_map('intval', DB::table('room_service_variant')->where('room_id', $room->id)->orderBy('service_variant_id')->lockForUpdate()->pluck('service_variant_id')->all());
         $removed = array_diff($currentIds, $input['compatibleVariantIds']) !== [];
         $lowerCapacity = $input['capacity'] < $room->capacity;
         $changedType = $input['type'] !== $room->type;
         $deactivating = $room->is_active && ! $input['isActive'];
         if (! $deactivating && ! $removed && ! $lowerCapacity && ! $changedType) {
-            return;
+            return [];
         }
         $holds = DB::table('room_reservations')->where('room_id', $room->id)->whereNull('released_at')
             ->where('ends_at', '>', $now->format('Y-m-d H:i:s.u'))->orderBy('id')->lockForUpdate()->get();
@@ -112,6 +118,8 @@ final class SaveRoom
                 'references' => implode(', ', array_slice(array_unique($conflicts), 0, 10)), 'count' => count($conflicts),
             ])]);
         }
+
+        return $currentIds;
     }
 
     private function fail(string $field, string $key): never

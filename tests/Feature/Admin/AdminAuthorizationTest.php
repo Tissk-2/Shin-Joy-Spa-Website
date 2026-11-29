@@ -232,6 +232,24 @@ class AdminAuthorizationTest extends TestCase
             ->assertRedirect(route('admin.bookings.index', absolute: false));
     }
 
+    public function test_customer_visiting_admin_login_or_logging_in_with_admin_intended_is_never_sent_to_403(): void
+    {
+        $customer = User::factory()->create();
+
+        $this->actingAs($customer)
+            ->get('/admin/login')
+            ->assertRedirect(route('profile', absolute: false));
+
+        $this->post('/logout');
+
+        $this->withSession(['url.intended' => '/admin/bookings'])
+            ->post('/login', [
+                'email' => $customer->email,
+                'password' => 'password',
+            ])
+            ->assertRedirect('/profile');
+    }
+
     /**
      * @return list<string>
      */
