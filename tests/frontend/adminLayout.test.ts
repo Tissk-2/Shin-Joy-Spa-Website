@@ -315,13 +315,25 @@ describe("administrator layout", () => {
       "/admin/rooms",
       "/admin/catalog",
       "/admin/guide",
-      "/admin/reports",
       "/admin/staff",
       "/admin/settings/booking",
     ]);
     expect(
       wrapper.findAll(".admin-nav-group__label").map((label) => label.text()),
     ).toEqual(["Daily", "Manage", "Owner"]);
+
+    for (const url of [
+      "/admin",
+      "/admin?view=today",
+      "/admin/reports",
+      "/admin/reports?period=7d",
+    ]) {
+      inertia.page.url = url;
+      await wrapper.vm.$nextTick();
+      expect(
+        wrapper.get('aside nav a[href="/admin"]').attributes("aria-current"),
+      ).toBe("page");
+    }
   });
 
   it("shows the signed-in staff member once, with the account actions beside them", () => {

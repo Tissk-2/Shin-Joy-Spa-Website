@@ -4,6 +4,7 @@ import { ArrowUpRight } from "lucide-vue-next";
 import { computed, ref } from "vue";
 
 import { useLanguage } from "@/composables/useLanguage";
+import AdminOverviewTabs from "@/components/admin/AdminOverviewTabs.vue";
 import AdminLayout from "@/layouts/admin/AdminLayout.vue";
 import { formatDay, formatPrice } from "@/lib/adminBooking";
 import type {
@@ -370,6 +371,7 @@ const channelTotal = computed(() =>
       </template>
 
       <div class="admin-content">
+        <AdminOverviewTabs active="reports" />
         <div class="admin-report-toolbar">
           <div
             class="admin-segmented"

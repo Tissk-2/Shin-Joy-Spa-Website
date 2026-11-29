@@ -5,7 +5,6 @@ import "../../../css/admin-catalog.css";
 import { Head, Link, router, usePage } from "@inertiajs/vue3";
 import { useMediaQuery } from "@vueuse/core";
 import {
-  BarChart3,
   BookOpen,
   CalendarClock,
   CalendarDays,
@@ -87,11 +86,6 @@ const navGroups = computed(() => {
       id: "owner",
       label: tr("ad.nav.groupOwner"),
       items: [
-        {
-          href: "/admin/reports",
-          label: tr("ad.nav.reports"),
-          icon: BarChart3,
-        },
         { href: "/admin/staff", label: tr("ad.staff.title"), icon: Users },
         {
           href: "/admin/settings/booking",
@@ -108,9 +102,15 @@ const quickItems = computed(() => navGroups.value[0].items);
 
 function isCurrent(href: string): boolean {
   // The dashboard lives at the parent path, so it only counts when it is the
-  // current path itself, never as a prefix of every other admin page.
+  // current path itself (or its owner-only Reports tab), never as a prefix of
+  // every other admin page.
   if (href === "/admin") {
-    return page.url === "/admin" || page.url.startsWith("/admin?");
+    return (
+      page.url === "/admin" ||
+      page.url.startsWith("/admin?") ||
+      page.url === "/admin/reports" ||
+      page.url.startsWith("/admin/reports?")
+    );
   }
   return (
     page.url === href ||

@@ -154,6 +154,17 @@ describe("admin Reports page", () => {
   it("renders honest KPI metrics, trend bars, top treatments, peak hours, outcomes, and channels", async () => {
     const wrapper = mountPage();
     expect(wrapper.get("h1").text()).toBe("Reports");
+    const tabs = wrapper.get("[data-overview-tabs]");
+    expect(tabs.findAll("a").map((a) => a.attributes("href"))).toEqual([
+      "/admin",
+      "/admin/reports",
+    ]);
+    expect(
+      tabs.get('a[href="/admin"]').attributes("aria-current"),
+    ).toBeUndefined();
+    expect(
+      tabs.get('a[href="/admin/reports"]').attributes("aria-current"),
+    ).toBe("page");
     expect(wrapper.get("[data-kpi='total']").text()).toContain("12");
     expect(wrapper.get("[data-kpi-delta='total']").text()).toBe("+20%");
     expect(wrapper.get("[data-kpi-delta='lost']").classes()).toContain(

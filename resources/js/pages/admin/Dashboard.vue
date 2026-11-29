@@ -3,6 +3,7 @@ import { Link, usePage } from "@inertiajs/vue3";
 import { Plus } from "lucide-vue-next";
 import { computed, nextTick, ref } from "vue";
 
+import AdminOverviewTabs from "@/components/admin/AdminOverviewTabs.vue";
 import BookingStatusDialog from "@/components/admin/BookingStatusDialog.vue";
 import { useLanguage } from "@/composables/useLanguage";
 import AdminLayout from "@/layouts/admin/AdminLayout.vue";
@@ -221,6 +222,7 @@ function onQueueKeydown(event: KeyboardEvent): void {
         </Link>
       </template>
       <div class="admin-content">
+        <AdminOverviewTabs active="today" />
         <p
           v-if="page.props.flash.status"
           class="admin-flash"

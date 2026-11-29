@@ -118,6 +118,7 @@ function dialog() {
 }
 
 beforeEach(() => {
+  inertia.page.props.auth.isOwner = true;
   inertia.page.props.locale = "en";
   inertia.page.props.flash = {};
   inertia.patches = [];
@@ -162,6 +163,25 @@ describe("admin Today page", () => {
     expect(wrapper.find(".admin-dash-stats, .admin-count-grid").exists()).toBe(
       false,
     );
+  });
+
+  it("shows Today and Reports overview tabs only for owners", async () => {
+    const wrapper = mountPage();
+    const tabs = wrapper.get("[data-overview-tabs]");
+    expect(tabs.findAll("a").map((a) => a.attributes("href"))).toEqual([
+      "/admin",
+      "/admin/reports",
+    ]);
+    expect(tabs.get('a[href="/admin"]').attributes("aria-current")).toBe(
+      "page",
+    );
+    expect(
+      tabs.get('a[href="/admin/reports"]').attributes("aria-current"),
+    ).toBeUndefined();
+
+    inertia.page.props.auth.isOwner = false;
+    await nextTick();
+    expect(wrapper.find("[data-overview-tabs]").exists()).toBe(false);
   });
 
   // Catches a truncated queue hiding how many requests wait.
