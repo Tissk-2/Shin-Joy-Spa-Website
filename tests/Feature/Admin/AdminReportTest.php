@@ -187,4 +187,51 @@ class AdminReportTest extends TestCase
                 ->where('report.previousRange', ['from' => '2026-10-04', 'to' => '2026-10-31'])
                 ->has('report.dailyTrend', 28));
     }
+
+    public function test_reports_exclude_awaiting_payment_holds_from_demand_and_group_payment_expiries_under_expired(): void
+    {
+        $owner = User::factory()->owner()->create();
+
+        Booking::factory()->create([
+            'status' => BookingStatus::AwaitingPayment,
+            'payment_preference' => 'online',
+            'appointment_date' => '2026-11-28',
+            'appointment_time' => '11:00',
+            'package_slug' => 'nezuko',
+            'package_name_id' => 'Nezuko',
+            'package_name_en' => 'Nezuko',
+            'base_duration_minutes' => 90,
+            'total_price_idr' => 265000,
+            'source_channel' => 'website',
+        ]);
+        Booking::factory()->create([
+            'status' => BookingStatus::Cancelled,
+            'payment_preference' => 'online',
+            'refund_reason' => 'payment_expired',
+            'appointment_date' => '2026-11-28',
+            'appointment_time' => '12:00',
+            'total_price_idr' => 265000,
+            'source_channel' => 'website',
+        ]);
+        Booking::factory()->create([
+            'status' => BookingStatus::Cancelled,
+            'payment_preference' => 'online',
+            'refund_reason' => 'late_payment_after_expiry',
+            'appointment_date' => '2026-11-27',
+            'appointment_time' => '13:00',
+            'total_price_idr' => 265000,
+            'source_channel' => 'website',
+        ]);
+
+        $this->actingAs($owner)->get('/admin?period=7d')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('report.summary.awaitingPaymentCount', 1)
+                ->where('report.summary.expiredCount', 2)
+                ->where('report.summary.manualCancelledCount', 0)
+                ->where('report.summary.confirmedPipelineIdr', 0)
+                ->where('report.summary.estimatedCompletedRevenueIdr', 0)
+                ->where('report.topPackages', [])
+                ->where('report.peakHours.2', ['hour' => '11:00', 'count' => 0]));
+    }
 }

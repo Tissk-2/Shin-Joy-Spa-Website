@@ -145,7 +145,7 @@ final class AdminReportQuery
             } elseif ($status === BookingStatus::NoShow) {
                 $noShowCount++;
             } elseif ($status === BookingStatus::Cancelled) {
-                if ($booking->refund_reason === 'expired') {
+                if (in_array($booking->refund_reason, ['expired', 'payment_expired', 'late_payment_after_expiry'], true)) {
                     $expiredCount++;
                 } elseif ($booking->refund_reason === 'slot_full') {
                     $slotFullCount++;
@@ -154,7 +154,8 @@ final class AdminReportQuery
                 }
             }
 
-            if (! $isLost) {
+            // Unpaid checkout holds have not secured a visit yet, so exclude them from peak hours and package demand.
+            if (! $isLost && $status !== BookingStatus::AwaitingPayment) {
                 $hourKey = substr((string) $booking->appointment_time, 0, 2).':00';
                 if (isset($hours[$hourKey])) {
                     $hours[$hourKey]['count']++;

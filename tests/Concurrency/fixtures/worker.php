@@ -2,14 +2,19 @@
 
 require dirname(__DIR__, 3).'/vendor/autoload.php';
 
+use App\Actions\CreateBooking;
+use App\Actions\Payments\ProcessMidtransNotification;
 use App\Actions\SaveRoomBlock;
 use App\Actions\Staff\SetBookingPermission;
 use App\Actions\Telegram\RevokeStaffLink;
 use App\Actions\TransitionBookingStatus;
 use App\Enums\BookingStatus;
 use App\Exceptions\Outbox\OutboxRetryableException;
+use App\Jobs\ExpirePendingBookings;
 use App\Models\Booking;
 use App\Models\OutboxMessage;
+use App\Models\Payment;
+use App\Models\PaymentWebhookEvent;
 use App\Models\Room;
 use App\Models\TelegramUpdate;
 use App\Models\User;
@@ -44,7 +49,9 @@ $scenario = $argv[1] ?? '';
 $role = $argv[2] ?? '';
 $bookingId = $argv[3] ?? '';
 
-if (! in_array($scenario, ['approve', 'block', 'complete', 'dispatch', 'no_show', 'send', 'send_fails', 'telegram', 'unlink', 'unpermit'], true) || ! in_array($role, ['first', 'second'], true) || ! ctype_digit($bookingId)) {
+$scenarios = ['approve', 'block', 'complete', 'dispatch', 'expire_checkout', 'no_show', 'online_checkout', 'send', 'send_fails', 'settle_webhook', 'telegram', 'unlink', 'unpermit'];
+
+if (! in_array($scenario, $scenarios, true) || ! in_array($role, ['first', 'second'], true) || ! ctype_digit($bookingId)) {
     throw new RuntimeException('Invalid worker arguments.');
 }
 
@@ -54,10 +61,18 @@ $sends = in_array($scenario, ['send', 'send_fails'], true);
 $dispatch = $scenario === 'dispatch';
 // Telegram, unlink and unpermit act on a staff member's authority, not on a booking row they are given.
 $staffSide = in_array($scenario, ['telegram', 'unlink', 'unpermit'], true);
-$booking = $staffSide || $dispatch ? null : Booking::findOrFail((int) $bookingId);
+$usesScheduleGuard = in_array($scenario, ['online_checkout', 'expire_checkout', 'settle_webhook'], true);
+$booking = $staffSide || $dispatch || $scenario === 'online_checkout' ? null : Booking::findOrFail((int) $bookingId);
+$webhookEvent = $scenario === 'settle_webhook'
+    ? PaymentWebhookEvent::query()
+        ->where('provider_order_id', Payment::query()->where('booking_id', (int) $bookingId)->orderByDesc('id')->value('provider_order_id'))
+        ->orderByDesc('id')
+        ->firstOrFail()
+    : null;
 $actor = match (true) {
-    $scenario === 'telegram' => null,   // a press acts as the linked staff member, whom the callback finds itself
+    $scenario === 'telegram', $scenario === 'expire_checkout', $scenario === 'settle_webhook' => null,   // a press, expiry, or webhook acts as no staff member
     $sends, $dispatch => null,          // the outbox sends and dispatches as no one
+    $scenario === 'online_checkout' => User::query()->findOrFail((int) $bookingId),
     in_array($scenario, ['block', 'unlink', 'unpermit'], true) => User::where('role', 'owner')->orderBy('id')->firstOrFail(),
     default => User::where('role', 'admin')->orderBy('id')->get()[$role === 'first' ? 0 : 1],
 };
@@ -67,7 +82,11 @@ if ($scenario === 'block' && $roomId === null) {
     throw new RuntimeException('The fixture room is missing.');
 }
 
-CarbonImmutable::setTestNow(in_array($scenario, ['complete', 'no_show'], true) ? '2026-10-25 06:00:00 UTC' : '2026-10-24 00:00:00 UTC');
+CarbonImmutable::setTestNow(match (true) {
+    in_array($scenario, ['complete', 'no_show'], true) => '2026-10-25 06:00:00 UTC',
+    in_array($scenario, ['expire_checkout', 'settle_webhook'], true) => '2026-10-24 00:20:00 UTC',
+    default => '2026-10-24 00:00:00 UTC',
+});
 config(['services.telegram.actions_enabled' => true, 'services.telegram.staff_chat_id' => '-1001234567890']);
 
 if ($sends) {
@@ -107,6 +126,7 @@ ConcurrencyDatabase::wait($dir.'/'.$role.'-go');
 
 $acquired = false;
 $guarded = false;
+$scheduleGuarded = false;
 $rowRead = false;
 
 if ($dispatch) {
@@ -153,8 +173,12 @@ $table = $scenario === 'block' ? 'rooms' : 'bookings';
 // the database-wide write lock; on MySQL that row isn't contended, so the worker waits at the staff guard, or at the
 // message row when a press fills in a lost send's message ID. A send is marked attempting at its insert of the message
 // row: on SQLite it waits there; on MySQL the duplicate insert returns at once and it waits at its locking read just after.
-$contended = DB::connection()->getDriverName() === 'sqlite' ? 'staff_access_guards|telegram_updates' : 'staff_access_guards|telegram_booking_messages';
-DB::connection()->beforeExecuting(function (string $query) use ($dir, $role, $table, $sends, $staffSide, $contended, &$acquired, &$guarded, &$rowRead): void {
+$contended = match (true) {
+    $usesScheduleGuard => 'schedule_guards',
+    DB::connection()->getDriverName() === 'sqlite' => 'staff_access_guards|telegram_updates',
+    default => 'staff_access_guards|telegram_booking_messages',
+};
+DB::connection()->beforeExecuting(function (string $query) use ($dir, $role, $table, $sends, $staffSide, $usesScheduleGuard, $contended, &$acquired, &$guarded, &$scheduleGuarded, &$rowRead): void {
     if (preg_match('/\Aupdate [`"]?('.$contended.')[`"]?/i', $query)   // mutation H1
         || ($sends && preg_match('/\Ainsert .*into [`"]?telegram_booking_messages[`"]?/i', $query))) {
         file_put_contents("{$dir}/{$role}-attempting", 'attempting');
@@ -164,14 +188,21 @@ DB::connection()->beforeExecuting(function (string $query) use ($dir, $role, $ta
 
         return;
     }
+    if ($usesScheduleGuard && preg_match('/\Aupdate [`"]?schedule_guards[`"]?/i', $query)) {
+        $scheduleGuarded = true;
+
+        return;
+    }
 
     // Not every staff-side path reads bookings, so those pause at their first read under the staff guard.
-    $hit = $staffSide   // mutation H2
-        ? $guarded && preg_match('/\Aselect /i', $query) === 1
-        : preg_match('/\Aselect .*[`"]'.$table.'[`"]/is', $query) === 1 && DB::transactionLevel() > 0;
+    $hit = match (true) {
+        $sends => $rowRead,
+        $staffSide => $guarded && preg_match('/\Aselect /i', $query) === 1,
+        $usesScheduleGuard => $scheduleGuarded && preg_match('/\Aselect .*[`"]'.$table.'[`"]/is', $query) === 1 && DB::transactionLevel() > 0,
+        default => preg_match('/\Aselect .*[`"]'.$table.'[`"]/is', $query) === 1 && DB::transactionLevel() > 0,
+    };
     if ($sends) {
         // A send pauses at its next statement after it read the message row in its transaction (with a lock, on MySQL).
-        $hit = $rowRead;
         $rowRead = $rowRead || (DB::transactionLevel() > 0 && preg_match('/\Aselect .*[`"]telegram_booking_messages[`"]/is', $query) === 1);
     }
 
@@ -186,9 +217,37 @@ DB::connection()->beforeExecuting(function (string $query) use ($dir, $role, $ta
 });
 
 config(['booking.scheduling_enabled' => true]);
+if ($usesScheduleGuard) {
+    config([
+        'booking.online_payments_enabled' => true,
+        'booking.minimum_provider_checkout_minutes' => 15,
+    ]);
+}
 
 try {
-    if ($scenario === 'approve') {
+    if ($scenario === 'online_checkout') {
+        $created = app(CreateBooking::class)($actor, [
+            'name' => 'Ayu Lestari',
+            'phone' => '+62 812-3456-7890',
+            'service' => 'local',
+            'mode' => 'regular',
+            'duration' => 60,
+            'extension' => null,
+            'appointment_date' => '2026-10-26',
+            'appointment_time' => $role === 'first' ? '09:00' : '11:00',
+            'guests' => 1,
+            'notes' => null,
+            'payment_preference' => 'online',
+            'submission_key' => $role === 'first' ? '11111111-1111-4111-8111-111111111111' : '22222222-2222-4222-8222-222222222222',
+            'expected_total_price_idr' => 1,
+        ]);
+        echo $created->status->value;
+    } elseif ($scenario === 'expire_checkout') {
+        echo app(ExpirePendingBookings::class)->expireIfDue($booking->id, CarbonImmutable::now('UTC')) ? 'expired' : 'not_expired';
+    } elseif ($scenario === 'settle_webhook') {
+        app(ProcessMidtransNotification::class)($webhookEvent);
+        echo (string) ($webhookEvent->fresh()?->outcome ?? 'unknown');
+    } elseif ($scenario === 'approve') {
         (new TransitionBookingStatus)($actor, $booking, BookingStatus::Pending, BookingStatus::Confirmed, null, null, null, true);
         echo 'confirmed';
     } elseif ($scenario === 'block') {
@@ -233,6 +292,8 @@ try {
         echo $scenario === 'block' ? 'conflict' : 'unavailable';
     } elseif (isset($errors['currentStatus'])) {
         echo 'stale';
+    } elseif (isset($errors['payment_preference'])) {
+        echo 'online_limit';
     } else {
         throw $exception;
     }
