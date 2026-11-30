@@ -206,7 +206,7 @@ export async function installMidtransBrowserStub(
       if (
         options.primeSnapOnBookingShow &&
         request.method() === "GET" &&
-        /^\/bookings\/SJ-[0-9A-HJKMNP-TV-Z]{26}$/.test(url.pathname)
+        /^\/bookings\/SJ-[2-9A-HJKMNP-Z]{8}$/.test(url.pathname)
       ) {
         const reference = url.pathname.split("/").at(-1) ?? "";
         if (reference !== "" && !primedReferences.has(reference)) {

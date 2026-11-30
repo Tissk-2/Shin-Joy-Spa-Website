@@ -6,8 +6,8 @@ use App\Enums\BookingStatus;
 use App\Enums\TreatmentMode;
 use App\Models\Booking;
 use App\Models\User;
+use App\Support\Bookings\BookingReference;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Support\Str;
 
 /**
  * @extends Factory<Booking>
@@ -28,7 +28,7 @@ class BookingFactory extends Factory
             'service_id' => null,
             'service_variant_id' => null,
             'service_extension_id' => null,
-            'reference' => 'SJ-'.Str::ulid()->toBase32(),
+            'reference' => BookingReference::generate(),
             'submission_key' => fake()->uuid(),
             'request_fingerprint' => hash('sha256', fake()->uuid()),
             'status' => BookingStatus::Pending,

@@ -29,7 +29,7 @@ const screenshotsDirectory = path.join(
   projectRoot,
   ".superpowers/sdd/2026-09-07-admin-booking-console/task-11-screenshots",
 );
-const bookingReferencePattern = /^SJ-[0-9A-HJKMNP-TV-Z]{26}$/;
+const bookingReferencePattern = /^SJ-[2-9A-HJKMNP-Z]{8}$/;
 
 async function createNezukoBooking(
   page: Page,

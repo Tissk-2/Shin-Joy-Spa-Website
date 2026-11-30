@@ -729,4 +729,9 @@ describe("admin booking console", () => {
       returnTo: "bookings",
     });
   });
+
+  it("keeps compact 11-character booking references intact while truncating legacy ULIDs", () => {
+    expect(shortReference("SJ-K7M4P9Q2")).toBe("SJ-K7M4P9Q2");
+    expect(shortReference("SJ-01M8MVWSH06ACDP0AMHC11H9DK")).toBe("…11H9DK");
+  });
 });

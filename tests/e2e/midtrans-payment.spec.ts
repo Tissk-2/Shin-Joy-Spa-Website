@@ -25,8 +25,8 @@ test.use({
   viewport: { width: 1440, height: 1000 },
 });
 
-const bookingReferencePattern = /^SJ-[0-9A-HJKMNP-TV-Z]{26}$/;
-const bookingUrlPattern = /\/bookings\/SJ-[0-9A-HJKMNP-TV-Z]{26}$/;
+const bookingReferencePattern = /^SJ-[2-9A-HJKMNP-Z]{8}$/;
+const bookingUrlPattern = /\/bookings\/SJ-[2-9A-HJKMNP-Z]{8}$/;
 
 let mockServer: MidtransMockServer;
 let laravelServer: MidtransLaravelServer;

@@ -9,7 +9,7 @@ import { projectRoot, resetTestingDatabase } from "./testing-environment";
 test.beforeAll(resetTestingDatabase);
 
 const bookingPageUrl = /\/booking\?(?=.*service=nezuko)/;
-const bookingReferencePattern = /^SJ-[0-9A-HJKMNP-TV-Z]{26}$/;
+const bookingReferencePattern = /^SJ-[2-9A-HJKMNP-Z]{8}$/;
 const longBookingNotes = "Focus on shoulders and upper back, please. ".repeat(7).trim();
 
 async function chooseNezukoCard(page: Page): Promise<void> {

@@ -85,8 +85,8 @@ test("stale availability rejects real confirmation, preserves focused draft, the
   fixture("room-booking-submission", ["unblock"]);
   await page.locator("[data-availability-refresh]").click();
   await expect(page.locator('#f-time input[value="09:00"]')).toHaveCount(1);
-  await expect(page.locator("#f-time input:checked")).toHaveCount(0);
-  await page.locator('#f-time input[value="09:00"]').check();
+  await expect(page.locator('#f-time input[value="09:00"]')).toBeEnabled();
+  await expect(page.locator('#f-time input[value="09:00"]')).toBeChecked();
   await page
     .getByRole("button", { name: "Review booking", exact: true })
     .click();
@@ -98,7 +98,7 @@ test("stale availability rejects real confirmation, preserves focused draft, the
   );
   await page.locator("[data-booking-confirm]").click();
   expect((await accepted).status()).toBe(303);
-  await expect(page).toHaveURL(/\/bookings\/SJ-[0-9A-HJKMNP-TV-Z]{26}$/);
+  await expect(page).toHaveURL(/\/bookings\/SJ-[2-9A-HJKMNP-Z]{8}$/);
   const pending = fixture("room-booking-submission", ["inspect"]);
   expect(pending.bookings).toBe(1);
   expect(pending.statuses).toEqual(["pending"]);

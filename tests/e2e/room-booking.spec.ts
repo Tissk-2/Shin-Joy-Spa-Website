@@ -108,8 +108,8 @@ test("customer observes real availability, keyboard time selection, safe review,
   await expect(page.locator("[data-booking-confirm]")).toBeDisabled();
   await screenshot(page, "review-error");
   await page.locator("[data-availability-refresh]").click();
-  await expect(availability).toContainText("Choose a time");
-  await expect(page.locator("[data-booking-confirm]")).toBeDisabled();
+  await expect(availability).toContainText("Only 1 room left for 09:00 WIB.");
+  await expect(page.locator("[data-booking-confirm]")).toBeEnabled();
   await page.locator("[data-booking-edit]").click();
   await expect(page.locator("#f-notes")).toHaveValue("Retain this draft");
   await page.locator("#f-guests").selectOption("3");

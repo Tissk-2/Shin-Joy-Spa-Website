@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Actions\CreateBooking;
 use App\Enums\BookingStatus;
 use App\Enums\TreatmentMode;
 use App\Models\Booking;
@@ -9,6 +10,9 @@ use App\Models\Service;
 use App\Models\ServiceExtension;
 use App\Models\ServiceVariant;
 use App\Models\User;
+use App\Support\BookingQuoteResolver;
+use App\Support\Outbox\BookingCreatedOutbox;
+use App\Support\Scheduling\BookingSubmissionAvailability;
 use Carbon\CarbonImmutable;
 use Database\Seeders\ServiceCatalogSeeder;
 use Illuminate\Database\QueryException;
@@ -99,7 +103,8 @@ class BookingSubmissionTest extends TestCase
             ->assertStatus(303)
             ->assertRedirect('/bookings/'.$booking->reference);
 
-        $this->assertMatchesRegularExpression('/\ASJ-[0-9A-HJKMNP-TV-Z]{26}\z/', $booking->reference);
+        $this->assertSame(11, strlen($booking->reference));
+        $this->assertMatchesRegularExpression('/\ASJ-[2-9A-HJKMNP-Z]{8}\z/', $booking->reference);
         $this->assertSame([
             'user_id' => $user->id,
             'status' => BookingStatus::Pending->value,
@@ -521,6 +526,33 @@ class BookingSubmissionTest extends TestCase
             'payment_preference' => __('validation.booking.online_unavailable'),
         ]);
         $this->assertDatabaseCount('bookings', 1);
+    }
+
+    public function test_booking_submission_retries_when_a_generated_reference_collides(): void
+    {
+        $existing = Booking::factory()->create(['reference' => 'SJ-COLLIDE2']);
+        $user = User::factory()->create();
+
+        $action = new class(app(BookingQuoteResolver::class), app(BookingSubmissionAvailability::class), app(BookingCreatedOutbox::class)) extends CreateBooking
+        {
+            private int $calls = 0;
+
+            protected function nextReference(): string
+            {
+                return ++$this->calls === 1 ? 'SJ-COLLIDE2' : 'SJ-RETRY456';
+            }
+        };
+        $this->app->instance(CreateBooking::class, $action);
+
+        $this->actingAs($user)
+            ->post('/bookings', $this->validPayload([
+                'submission_key' => '018f2f7c-9d0a-7b1b-9a45-3c1f9d0b5c99',
+            ]))
+            ->assertStatus(303)
+            ->assertRedirect('/bookings/SJ-RETRY456');
+
+        $this->assertDatabaseHas('bookings', ['id' => $existing->id, 'reference' => 'SJ-COLLIDE2']);
+        $this->assertDatabaseHas('bookings', ['user_id' => $user->id, 'reference' => 'SJ-RETRY456']);
     }
 
     /**

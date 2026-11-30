@@ -85,11 +85,11 @@ export function packageName(
 }
 
 /**
- * The last six characters tell bookings apart in a list; the full reference
- * stays one click away on the detail page, and search matches any part of it.
+ * Compact 11-character references (SJ-XXXXXXXX) fit in full; longer legacy
+ * ULID references collapse to their last six characters while search matches any part.
  */
 export function shortReference(reference: string): string {
-  return reference.length > 8 ? `…${reference.slice(-6)}` : reference;
+  return reference.length > 12 ? `…${reference.slice(-6)}` : reference;
 }
 
 /** "3 hours ago" / "3 jam yang lalu", rounded to the largest whole unit. */

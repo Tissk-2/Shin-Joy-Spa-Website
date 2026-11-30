@@ -8,6 +8,7 @@ use App\Models\Booking;
 use App\Models\Payment;
 use App\Models\User;
 use App\Support\BookingQuoteResolver;
+use App\Support\Bookings\BookingReference;
 use App\Support\Bookings\BookingSchedule;
 use App\Support\Outbox\BookingCreatedOutbox;
 use App\Support\Outbox\OutboxWriter;
@@ -15,9 +16,7 @@ use App\Support\Scheduling\BookingSubmissionAvailability;
 use App\Support\Scheduling\RoomAllocator;
 use App\Support\Scheduling\ScheduleLock;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use JsonException;
 
@@ -40,22 +39,17 @@ class CreateBooking
         $online = ($data['payment_preference'] ?? 'at_spa') === 'online';
         $create = fn (): Booking => $this->create($user, $data, $fingerprint, $online);
 
-        try {
+        return BookingReference::retryOnCollision(
             // Online checkout holds a room at once, so it must own the schedule guard before touching rooms.
-            return $online ? (new ScheduleLock)->run($create) : DB::transaction($create);
-        } catch (QueryException $exception) {
-            if (! $this->isUniqueConstraint($exception)) {
-                throw $exception;
-            }
+            fn (): Booking => $online ? (new ScheduleLock)->run($create) : DB::transaction($create),
+            function () use ($user, $data, $fingerprint): ?Booking {
+                $existing = $this->existingBooking($user, (string) $data['submission_key']);
 
-            $existing = $this->existingBooking($user, (string) $data['submission_key']);
-
-            if (! $existing instanceof Booking) {
-                throw $exception;
-            }
-
-            return $this->matchingBooking($existing, $fingerprint);
-        }
+                return $existing instanceof Booking
+                    ? $this->matchingBooking($existing, $fingerprint)
+                    : null;
+            },
+        );
     }
 
     /**
@@ -87,7 +81,7 @@ class CreateBooking
 
         $booking = (new Booking)->forceFill([
             'user_id' => $user->id,
-            'reference' => $this->reference(),
+            'reference' => $this->nextReference(),
             'submission_key' => (string) $data['submission_key'],
             'request_fingerprint' => $fingerprint,
             'status' => $online ? BookingStatus::AwaitingPayment : BookingStatus::Pending,
@@ -226,14 +220,11 @@ class CreateBooking
 
     public static function reference(): string
     {
-        return 'SJ-'.Str::ulid()->toBase32();
+        return BookingReference::generate();
     }
 
-    private function isUniqueConstraint(QueryException $exception): bool
+    protected function nextReference(): string
     {
-        $sqlState = (string) ($exception->errorInfo[0] ?? '');
-
-        return in_array($sqlState, ['23000', '23505'], true)
-            || str_contains($exception->getMessage(), 'UNIQUE constraint failed');
+        return self::reference();
     }
 }
