@@ -563,7 +563,6 @@ describe("admin booking console", () => {
       "Status",
       "Dari tanggal",
       "Sampai tanggal",
-      "Perlu refund",
     ]);
     expect(wrapper.findAll("form button").map((node) => node.text())).toEqual([
       "Hapus filter",
@@ -733,5 +732,34 @@ describe("admin booking console", () => {
   it("keeps compact 11-character booking references intact while truncating legacy ULIDs", () => {
     expect(shortReference("SJ-K7M4P9Q2")).toBe("SJ-K7M4P9Q2");
     expect(shortReference("SJ-01M8MVWSH06ACDP0AMHC11H9DK")).toBe("…11H9DK");
+  });
+
+  it("clears an incompatible status filter when switching to the Pending tab", async () => {
+    const wrapper = mountPage(filtered);
+    await wrapper.get("[data-scope='pending']").trigger("click");
+    expect(inertia.gets.at(-1)).toEqual({
+      url: "/admin/bookings",
+      data: {
+        scope: "pending",
+        q: "Ayu",
+        dateFrom: "2026-09-07",
+        dateTo: "2026-09-30",
+      },
+    });
+  });
+
+  it("hides the refund-due filter when online payments are disabled", async () => {
+    const off = mountPage(emptyFilters, bookings, {
+      onlinePaymentsEnabled: false,
+    });
+    expect(off.find("[data-refund-due-filter]").exists()).toBe(false);
+
+    const on = mountPage(emptyFilters, bookings, {
+      onlinePaymentsEnabled: true,
+    });
+    expect(on.find("[data-refund-due-filter]").exists()).toBe(true);
+    inertia.page.props.locale = "id";
+    await nextTick();
+    expect(on.text()).toContain("Perlu refund");
   });
 });

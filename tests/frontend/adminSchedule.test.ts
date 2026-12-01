@@ -291,4 +291,30 @@ describe("room schedule", () => {
       state.page.props.locale = "en";
     }
   });
+
+  it("clamps off-hours evening room blocks without negative CSS width", () => {
+    const w = mountPage({
+      rooms: [
+        {
+          ...schedule.rooms[0],
+          items: [
+            {
+              kind: "block",
+              id: 22,
+              reason: "Late maintenance",
+              startsAt: "2026-12-01T14:30:00Z", // 21:30 WIB
+              endsAt: "2026-12-01T16:30:00Z", // 23:30 WIB
+            },
+          ],
+        },
+      ],
+    });
+    const style =
+      w
+        .get('[data-schedule-room="A"] [data-schedule-item="block"]')
+        .attributes("style") ?? "";
+    expect(style).toContain("left: 100%");
+    expect(style).toContain("width: 0%");
+    expect(style).not.toContain("-");
+  });
 });

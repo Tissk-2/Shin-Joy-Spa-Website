@@ -41,6 +41,7 @@ const copy = computed(() =>
         "rate-limit":
           "Terlalu banyak permintaan. Tunggu sebentar, lalu muat ulang.",
         auth: "Sesi Anda berakhir atau akses tidak tersedia. Masuk kembali, lalu muat ulang.",
+        signIn: "Masuk kembali",
         unavailable:
           "Ketersediaan belum dapat dimuat. Muat ulang untuk mencoba lagi.",
         empty: "Tidak ada waktu mulai untuk tanggal dan perawatan ini.",
@@ -48,6 +49,8 @@ const copy = computed(() =>
           "Tidak ada ruangan yang sesuai dengan perawatan dan jumlah tamu ini.",
         occupied:
           "Semua ruangan yang sesuai sudah terisi untuk waktu yang ditampilkan. Pilih tanggal atau perawatan lain, atau muat ulang.",
+        slotUnavailable:
+          "Jam {time} WIB sudah tidak tersedia. Pilih waktu lain atau muat ulang.",
         chooseRooms: "Pilih waktu untuk melihat ruangan yang sesuai.",
         chooseSummary: "Pilih waktu untuk memeriksa ketersediaan.",
         summaryAvailable: "Jam {time} WIB tersedia.",
@@ -82,11 +85,14 @@ const copy = computed(() =>
           "Invalid selection. Check treatment, date and guests, then refresh.",
         "rate-limit": "Too many requests. Wait a moment, then refresh.",
         auth: "Your session expired or access is unavailable. Sign in again, then refresh.",
+        signIn: "Sign in",
         unavailable: "Availability could not be loaded. Refresh to try again.",
         empty: "No start times are available for this date and treatment.",
         incompatible: "No compatible rooms for this treatment and guest count.",
         occupied:
           "Suitable rooms are fully occupied for the displayed times. Choose another date or treatment, or refresh.",
+        slotUnavailable:
+          "{time} WIB is no longer available. Choose another time or refresh.",
         chooseRooms: "Choose a time to see suitable rooms.",
         chooseSummary: "Choose a time to check availability.",
         summaryAvailable: "{time} WIB is available.",
@@ -130,6 +136,9 @@ const message = computed(() => {
     return copy.value.incompatible;
   if (!props.slots.some((slot) => slot.rooms.some((room) => room.available)))
     return copy.value.occupied;
+  if (selected.value && !selectedAvailable.value) {
+    return copy.value.slotUnavailable.replace("{time}", props.selectedTime);
+  }
   return selected.value
     ? ""
     : props.showRooms
@@ -202,6 +211,14 @@ const checkedAt = computed(() =>
     >
       {{ message }}
     </p>
+    <a
+      v-if="status === 'auth'"
+      href="/login"
+      class="room-availability__refresh room-availability__login"
+      data-availability-login
+    >
+      {{ copy.signIn }}
+    </a>
     <p
       v-else-if="guestSummary"
       id="room-availability-status"
@@ -236,7 +253,10 @@ const checkedAt = computed(() =>
         >
       </li>
     </ul>
-    <p v-if="reviewing && !selectedAvailable" class="room-availability__note">
+    <p
+      v-if="reviewing && status !== 'loading' && !selectedAvailable"
+      class="room-availability__note"
+    >
       {{ copy.blocked }}
     </p>
     <p
@@ -289,6 +309,11 @@ const checkedAt = computed(() =>
 .room-availability__refresh:disabled {
   cursor: default;
   opacity: 0.55;
+}
+.room-availability__login {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
 }
 .room-availability__summary {
   font-size: 0.9375rem;

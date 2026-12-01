@@ -1085,9 +1085,11 @@ export default {
     "ad.manual.phone": "Nomor telepon / WhatsApp",
     "ad.manual.email": "Email",
     "ad.manual.contactHelp":
-      "Isi nomor telepon atau email agar tamu dapat dihubungi.",
+      "Isi nomor telepon atau email agar tamu dapat dihubungi. Tanpa email, tamu tidak menerima email status otomatis.",
     "ad.manual.package": "Paket",
     "ad.manual.guests": "Jumlah tamu",
+    "ad.manual.guestsUnverified":
+      "Harga rombongan paket ini belum diverifikasi pemilik, sehingga sementara dibatasi untuk 1 tamu.",
     "ad.manual.date": "Tanggal",
     "ad.manual.time": "Waktu mulai",
     "ad.manual.notes": "Catatan",
@@ -1150,7 +1152,7 @@ export default {
     "ad.action.notYet.completed":
       "Bisa ditandai selesai setelah jadwal perawatan dimulai.",
     "ad.action.notYet.no_show":
-      "Tidak hadir bisa dicatat setelah jadwal perawatan berakhir.",
+      "Tidak hadir baru bisa dicatat 15 menit setelah jam janji temu dimulai.",
     "ad.confirm.reasonGuest": "Alasan untuk tamu (opsional)",
     "ad.confirm.reasonGuestHint": "Tamu dapat membaca alasan ini.",
     "ad.action.pending.confirmed": "Setujui",
@@ -2253,9 +2255,11 @@ export default {
     "ad.manual.phone": "Phone / WhatsApp number",
     "ad.manual.email": "Email",
     "ad.manual.contactHelp":
-      "Enter a phone number or an email so the guest can be reached.",
+      "Enter a phone number or an email so the guest can be reached. Without an email, no automatic status emails are sent.",
     "ad.manual.package": "Package",
     "ad.manual.guests": "Guests",
+    "ad.manual.guestsUnverified":
+      "Group pricing for this package isn't verified by the owner yet, so it's limited to 1 guest for now.",
     "ad.manual.date": "Date",
     "ad.manual.time": "Start time",
     "ad.manual.notes": "Notes",
@@ -2315,7 +2319,7 @@ export default {
     "ad.action.notYet.completed":
       "Can be marked done once the appointment has started.",
     "ad.action.notYet.no_show":
-      "A no-show can be recorded after the treatment's scheduled end.",
+      "A no-show can only be recorded 15 minutes after the appointment start time.",
     "ad.confirm.reasonGuest": "Reason for the guest (optional)",
     "ad.confirm.reasonGuestHint": "The guest can read this reason.",
     "ad.action.pending.confirmed": "Approve",

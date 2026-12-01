@@ -127,7 +127,7 @@ function mountPage(availabilityEnabled?: boolean) {
 async function fillDetails(wrapper: ReturnType<typeof mountPage>) {
   await wrapper.get("#staff-name").setValue("Siti");
   await wrapper.get("#staff-phone").setValue("+62 812-1111-2222");
-  await wrapper.get("#staff-date").setValue("2026-12-01");
+  await wrapper.get("#staff-date").setValue("2099-12-01");
   // Times are radio buttons in the date and time picker; take the first one.
   const first = wrapper.get<HTMLInputElement>(
     '#staff-time input[type="radio"]',
@@ -181,7 +181,7 @@ describe("admin manual booking entry", () => {
       phone: "+62 812-1111-2222",
       email: null,
       service: "nezuko",
-      date: "2026-12-01",
+      date: "2099-12-01",
       time: approvedTime,
       approve: false,
       submission_key: submissionKey,
@@ -460,6 +460,60 @@ describe("admin manual booking entry", () => {
               String(url).startsWith("/admin/bookings/availability/month?"),
             ),
         ).toBe(true);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("resets therapist confirmation when schedule details change and disables Save on stale key", async () => {
+      vi.mocked(fetch).mockResolvedValue(respond(true));
+      const wrapper = mountPage(true);
+      await open(wrapper);
+      await wrapper.get('#staff-time input[value="15:30"]').setValue(true);
+      await wrapper.get("#staff-approve").setValue(true);
+      const operational = wrapper.get<HTMLInputElement>("#staff-operational");
+      await operational.setValue(true);
+      expect(operational.element.checked).toBe(true);
+
+      await wrapper.get("#staff-date").setValue("2099-09-07");
+      await flushPromises();
+      expect(operational.element.checked).toBe(false);
+
+      // Submitting before picking mode/duration flags selection error, not time error.
+      const fresh = mountPage(true);
+      await fresh.get("#staff-name").setValue("Siti");
+      await fresh.get("form").trigger("submit");
+      expect(fresh.find("#staff-selection-error").exists()).toBe(true);
+      expect(fresh.find("#staff-time-error").exists()).toBe(false);
+
+      // Unverified pricing hint is shown and Save disables on restartRequired.
+      expect(fresh.find("[data-guests-unverified-hint]").exists()).toBe(true);
+      const off = mountPage(false);
+      await fillDetails(off);
+      await off.get("form").trigger("submit");
+      inertia.posts.at(-1)!.options.onError?.({
+        submission_key: "Already used.",
+      });
+      inertia.posts.at(-1)!.options.onFinish?.();
+      await flushPromises();
+      expect(
+        off.get('button[type="submit"]').attributes("disabled"),
+      ).toBeDefined();
+    });
+
+    it("omits past times on today when room scheduling is off", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2099-09-01T09:15:00Z")); // 16:15 WIB
+      try {
+        const wrapper = mountPage(false);
+        await wrapper.get("#staff-date").setValue("2099-09-01");
+        await flushPromises();
+        const values = wrapper
+          .findAll('#staff-time input[type="radio"]')
+          .map((node) => (node.element as HTMLInputElement).value);
+        expect(values).not.toContain("09:00");
+        expect(values).not.toContain("16:00");
+        expect(values).toContain("16:30");
       } finally {
         vi.useRealTimers();
       }

@@ -608,5 +608,105 @@ describe("booking page availability integration", () => {
       ).toBeDefined();
       wrapper.unmount();
     });
+
+    it("refreshes availability when server rejects a newly taken slot on confirm", async () => {
+      vi.mocked(fetch).mockResolvedValue(ok(data));
+      const wrapper = mountPage(true);
+      await details(wrapper);
+      await wrapper.get("form").trigger("submit");
+      const callsBefore = vi.mocked(fetch).mock.calls.length;
+      inertia.nextPostError = {
+        time: "The selected time is no longer available.",
+      };
+      await wrapper.get("[data-booking-confirm]").trigger("click");
+      await flushPromises();
+      expect(vi.mocked(fetch).mock.calls.length).toBeGreaterThan(callsBefore);
+      wrapper.unmount();
+    });
+
+    it("omits past times on today when room scheduling is off", async () => {
+      vi.setSystemTime(new Date("2099-09-01T09:15:00Z")); // 16:15 WIB
+      const wrapper = mountPage(false);
+      await wrapper.get("#f-date").setValue("2099-09-01");
+      await wrapper.vm.$nextTick();
+      const values = wrapper
+        .findAll('#f-time input[type="radio"]')
+        .map((node) => (node.element as HTMLInputElement).value);
+      expect(values).not.toContain("09:00");
+      expect(values).not.toContain("16:00");
+      expect(values).toContain("16:30");
+      wrapper.unmount();
+    });
+
+    it("keeps the reviewed time visible and avoids a loading flash when a slot fills up on review refresh", async () => {
+      vi.mocked(fetch).mockResolvedValue(ok(labelled(true)));
+      const wrapper = mountPage(true);
+      await wrapper.get("#f-date").setValue("2099-09-06");
+      await flushPromises();
+      await wrapper.get('#f-time input[value="15:30"]').setValue(true);
+      await wrapper.get("#f-name").setValue("Ayu");
+      await wrapper.get("form").trigger("submit");
+
+      let release!: (value: Response) => void;
+      vi.mocked(fetch).mockImplementation((input) => {
+        if (String(input).includes("/booking/availability/month?")) {
+          return Promise.resolve(ok({ month: "2099-09", full_dates: [] }));
+        }
+        return new Promise((r) => {
+          release = r;
+        });
+      });
+      await wrapper.get("[data-availability-refresh]").trigger("click");
+      // No premature blocked note while the refresh is still loading.
+      expect(wrapper.text()).not.toContain(
+        "select an available time again before continuing",
+      );
+
+      // 15:30 fills up while 16:00 stays available.
+      release(
+        ok({
+          ...data,
+          slots: [
+            {
+              start_at: "2099-09-06T08:30:00Z",
+              rooms: [room("A", false), room("B", false)],
+            },
+            {
+              start_at: "2099-09-06T09:00:00Z",
+              rooms: [room("A", true), room("B", true)],
+            },
+          ],
+        }),
+      );
+      await flushPromises();
+      expect(wrapper.text()).toContain("15:30 WIB is no longer available.");
+      expect(wrapper.text()).not.toContain("Not selected yet");
+      expect(
+        wrapper.get("[data-booking-confirm]").attributes("disabled"),
+      ).toBeDefined();
+
+      await wrapper.get("[data-booking-edit]").trigger("click");
+      await flushPromises();
+      expect(inertia.forms[0].time).toBe("");
+      wrapper.unmount();
+    });
+
+    it("shows a clickable sign-in link on 401 session expiry without a misleading time error", async () => {
+      vi.mocked(fetch).mockResolvedValue({
+        ok: false,
+        status: 401,
+      } as Response);
+      const wrapper = mountPage(true);
+      await wrapper.get("#f-name").setValue("Ayu");
+      await wrapper.get("#f-date").setValue("2099-09-06");
+      await flushPromises();
+      expect(wrapper.get("[data-availability-login]").attributes("href")).toBe(
+        "/login",
+      );
+      await wrapper.get("form").trigger("submit");
+      expect(wrapper.find("[data-booking-confirm]").exists()).toBe(false);
+      expect(wrapper.get("#f-time-error").text()).toBe("");
+      wrapper.unmount();
+    });
   });
 });

@@ -95,7 +95,10 @@ function percent(minute: number): number {
 }
 
 function place(startsAt: string, endsAt: string): Record<string, string> {
-  const start = Math.max(span.value.start, minuteOfDay(startsAt));
+  const start = Math.min(
+    span.value.end,
+    Math.max(span.value.start, minuteOfDay(startsAt)),
+  );
   const end = Math.min(span.value.end, Math.max(start, minuteOfDay(endsAt)));
   return {
     left: `${percent(start)}%`,

@@ -159,7 +159,13 @@ watch(
 );
 
 function selectScope(scope: AdminBookingScope): void {
-  filterForm.value = { ...filterForm.value, scope };
+  filterForm.value = {
+    ...filterForm.value,
+    scope,
+    ...(scope === "pending" && filterForm.value.status !== "pending"
+      ? { status: "" }
+      : {}),
+  };
   applyIfChanged();
 }
 
@@ -367,7 +373,10 @@ function paginationLabel(label: string, index: number): string {
               {{ errors.dateTo }}
             </p>
           </div>
-          <div class="admin-filter-check">
+          <div
+            v-if="props.onlinePaymentsEnabled || filterForm.refund_due"
+            class="admin-filter-check"
+          >
             <label>
               <input
                 v-model="filterForm.refund_due"

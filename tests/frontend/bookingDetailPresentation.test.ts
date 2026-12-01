@@ -292,4 +292,50 @@ describe("customer booking presentation", () => {
       "staf akan mengonfirmasi total untuk semua tamu",
     );
   });
+
+  it("hides the online payment panel on pay-at-spa bookings with unrecorded payment state", () => {
+    const payAtSpa = mount(Show, {
+      props: {
+        booking: {
+          ...detail,
+          status: "pending",
+          paymentPreference: "at_spa",
+          payment: {
+            state: "at_spa_unrecorded",
+            deadline: null,
+            snapToken: null,
+            checkout_url: null,
+            providerOrderId: null,
+            paymentChannel: null,
+            paidAt: null,
+            lastErrorMessage: null,
+            refunds: [],
+          },
+        },
+      },
+    });
+    expect(payAtSpa.find("[data-booking-payment]").exists()).toBe(false);
+
+    const online = mount(Show, {
+      props: {
+        booking: {
+          ...detail,
+          status: "awaiting_payment",
+          paymentPreference: "online",
+          payment: {
+            state: "awaiting_customer",
+            deadline: "2026-11-20T01:00:00Z",
+            snapToken: "tok",
+            checkout_url: null,
+            providerOrderId: "SJ-DETAIL-1",
+            paymentChannel: null,
+            paidAt: null,
+            lastErrorMessage: null,
+            refunds: [],
+          },
+        },
+      },
+    });
+    expect(online.find("[data-booking-payment]").exists()).toBe(true);
+  });
 });

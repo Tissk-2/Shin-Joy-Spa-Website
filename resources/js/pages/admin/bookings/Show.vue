@@ -119,8 +119,8 @@ function actionClass(next: BookingStatus): string {
   return "admin-button";
 }
 
-// Done and no-show are allowed only from the visit's start and end; until then the button
-// waits with the reason. The clock ticks so a page left open unlocks on its own.
+// Done is allowed from the visit's start, no-show from 15 minutes after start; until then
+// the button waits with the reason. The clock ticks so a page left open unlocks on its own.
 const now = ref(Date.now());
 let clock: ReturnType<typeof setInterval> | undefined;
 onMounted(() => (clock = setInterval(() => (now.value = Date.now()), 30_000)));
@@ -163,6 +163,14 @@ async function copyReference(): Promise<void> {
 }
 
 const payment = computed(() => props.booking.payment ?? null);
+const showPaymentPanel = computed(() => {
+  if (!payment.value) return false;
+  return (
+    payment.value.refunds.length > 0 ||
+    (payment.value.state !== "at_spa_unrecorded" &&
+      payment.value.state !== "unknown")
+  );
+});
 const paymentStateLabel = computed(() =>
   payment.value ? tr(`ad.payment.state.${payment.value.state}`) : "",
 );
@@ -472,7 +480,7 @@ function submitRefund(): void {
           </p>
         </section>
         <section
-          v-if="payment"
+          v-if="showPaymentPanel && payment"
           class="admin-detail-card admin-panel"
           data-admin-payment
           aria-labelledby="admin-payment-title"

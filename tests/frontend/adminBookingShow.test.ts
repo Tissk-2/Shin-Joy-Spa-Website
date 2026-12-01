@@ -317,7 +317,7 @@ describe("admin booking detail", () => {
   });
 
   // Flow review F8: done and no-show were offered before they were allowed, then refused.
-  it("makes done and no-show wait with their reason until the visit starts and ends", async () => {
+  it("makes done and no-show wait with their reason until the visit starts and 15 minutes after", async () => {
     const inHours = (hours: number) =>
       new Date(Date.now() + hours * 3_600_000).toISOString();
     const confirmed = {
@@ -342,7 +342,7 @@ describe("admin booking detail", () => {
       "Can be marked done once the appointment has started.",
     );
     expect(ahead.get("[data-action-wait='no_show']").text()).toBe(
-      "A no-show can be recorded after the treatment's scheduled end.",
+      "A no-show can only be recorded 15 minutes after the appointment start time.",
     );
     expect(
       ahead.get("[data-next-status='cancelled']").attributes("disabled"),
@@ -974,5 +974,39 @@ describe("notifications", () => {
     await wrapper.get("[data-admin-locale='id']").trigger("click");
     await settle();
     expect(wrapper.text()).toContain("Ditolak staf lewat Telegram.");
+  });
+
+  it("hides the online payment panel for pay-at-spa bookings without payment records", () => {
+    const payAtSpa = mountPage({
+      ...booking,
+      payment: {
+        state: "at_spa_unrecorded",
+        deadline: null,
+        snapToken: null,
+        checkout_url: null,
+        providerOrderId: null,
+        paymentChannel: null,
+        paidAt: null,
+        lastErrorMessage: null,
+        refunds: [],
+      },
+    });
+    expect(payAtSpa.find("[data-admin-payment]").exists()).toBe(false);
+
+    const paidOnline = mountPage({
+      ...booking,
+      payment: {
+        state: "paid",
+        deadline: null,
+        snapToken: null,
+        checkout_url: null,
+        providerOrderId: "SJ-123-1",
+        paymentChannel: "qris",
+        paidAt: "2026-10-07T06:00:00Z",
+        lastErrorMessage: null,
+        refunds: [],
+      },
+    });
+    expect(paidOnline.find("[data-admin-payment]").exists()).toBe(true);
   });
 });

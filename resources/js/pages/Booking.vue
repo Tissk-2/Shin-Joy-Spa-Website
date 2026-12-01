@@ -21,6 +21,7 @@ import {
 } from "@/lib/roomAvailability";
 import {
   buildBookingSubmissionPayload,
+  jakartaTimeIso,
   todayIso,
   treatmentFitsBusinessHours,
   timeSlots,
@@ -357,26 +358,30 @@ const slotStates = computed(() =>
     ? slotTimeStates(roomSlots.value)
     : null,
 );
-const availableTimeSlots = computed(() =>
-  availabilityEnabled.value
-    ? (slotStates.value?.times ?? [])
-    : timeSlots.filter((slot) =>
-        total.value.duration > 0
-          ? treatmentFitsBusinessHours(slot, total.value.duration)
-          : (servicePackage.value?.variants.some((variant) =>
-              treatmentFitsBusinessHours(slot, variant.duration),
-            ) ?? false),
-      ),
-);
+const availableTimeSlots = computed(() => {
+  if (availabilityEnabled.value) return slotStates.value?.times ?? [];
+  const isToday = bookingForm.date === todayIso();
+  const nowTime = isToday ? jakartaTimeIso() : "";
+  return timeSlots.filter(
+    (slot) =>
+      (!isToday || slot > nowTime) &&
+      (total.value.duration > 0
+        ? treatmentFitsBusinessHours(slot, total.value.duration)
+        : (servicePackage.value?.variants.some((variant) =>
+            treatmentFitsBusinessHours(slot, variant.duration),
+          ) ?? false)),
+  );
+});
 const selectableTimeSlots = computed(() =>
   availableTimeSlots.value.filter(
     (slot) => slotStates.value?.states[slot] !== "full",
   ),
 );
 watch(
-  [selectableTimeSlots, availabilityStatus],
-  ([slots, status]) => {
+  [selectableTimeSlots, availabilityStatus, reviewing],
+  ([slots, status, isReviewing]) => {
     if (
+      !isReviewing &&
       bookingForm.time &&
       (!availabilityEnabled.value || status === "success") &&
       !slots.includes(bookingForm.time)
@@ -591,11 +596,19 @@ function submit(): void {
     undefined,
     props.bookingHorizonDays ?? undefined,
   );
-  if (!availabilityAllowsTime.value && !nextErrors.time) {
+  if (availabilityStatus.value === "auth") {
+    delete nextErrors.time;
+  } else if (!availabilityAllowsTime.value && !nextErrors.time) {
     nextErrors.time = tr("b.err.time");
   }
   localErrors.value = nextErrors;
   if (!Object.keys(localErrors.value).length) {
+    if (availabilityStatus.value === "auth") {
+      void focusAfterRender(() =>
+        document.querySelector<HTMLElement>("[data-availability-login]"),
+      );
+      return;
+    }
     bookingForm.expected_total_price_idr = total.value.price;
     reviewing.value = true;
     void focusAfterRender(() => reviewHeading.value);
@@ -614,8 +627,11 @@ function submit(): void {
 }
 function edit(): void {
   if (bookingForm.processing) return;
+  const lostTime = availabilityEnabled.value && !availabilityAllowsTime.value;
   reviewing.value = false;
-  void focusAfterRender(() => nameInput.value);
+  void focusAfterRender(() =>
+    lostTime ? document.querySelector<HTMLElement>("#f-time") : nameInput.value,
+  );
 }
 function confirm(): void {
   if (
@@ -647,6 +663,9 @@ function confirm(): void {
       preserveScroll: true,
       onError: (errors) => {
         reviewing.value = false;
+        if (availabilityEnabled.value && (errors.time || errors.date)) {
+          refreshAvailability();
+        }
         void focusSubmissionError(errors);
       },
     });

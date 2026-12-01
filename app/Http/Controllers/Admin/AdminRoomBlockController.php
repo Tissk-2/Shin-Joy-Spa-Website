@@ -17,7 +17,11 @@ final class AdminRoomBlockController extends Controller
 {
     public function index(Request $request, RoomBlockManagementQuery $query): Response
     {
-        $schedule = $query->index($request->user(), $request->only(['roomId', 'page', 'view']));
+        $filters = array_filter(
+            $request->only(['roomId', 'page', 'view']),
+            fn (mixed $value): bool => $value !== null && $value !== '',
+        );
+        $schedule = $query->index($request->user(), $filters);
 
         return inertia('admin/rooms/Blocks', ['schedule' => $schedule, ...isset($schedule['catalog']) ? ['catalog' => $schedule['catalog']] : []]);
     }

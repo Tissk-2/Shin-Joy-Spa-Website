@@ -14,7 +14,12 @@ import {
   jakartaAppointment,
   slotTimeStates,
 } from "@/lib/roomAvailability";
-import { todayIso, treatmentFitsBusinessHours, timeSlots } from "@/lib/booking";
+import {
+  jakartaTimeIso,
+  todayIso,
+  treatmentFitsBusinessHours,
+  timeSlots,
+} from "@/lib/booking";
 import {
   emptySelection,
   guestCoverage,
@@ -130,6 +135,21 @@ watch(
     values.value.time = "";
   },
 );
+watch(
+  [
+    () => values.value.service,
+    () => values.value.mode,
+    () => values.value.duration,
+    () => values.value.extension,
+    () => values.value.date,
+    () => values.value.time,
+    () => values.value.guests,
+    () => values.value.approve,
+  ],
+  () => {
+    values.value.operationalConfirmed = false;
+  },
+);
 const total = computed(() =>
   servicePackage.value
     ? selectionTotal(servicePackage.value, selected.value, values.value.guests)
@@ -215,17 +235,20 @@ const slotStates = computed(() =>
     ? slotTimeStates(roomSlots.value)
     : null,
 );
-const availableTimeSlots = computed(() =>
-  availabilityEnabled.value
-    ? (slotStates.value?.times ?? [])
-    : timeSlots.filter((slot) =>
-        total.value.duration > 0
-          ? treatmentFitsBusinessHours(slot, total.value.duration)
-          : (servicePackage.value?.variants.some((variant) =>
-              treatmentFitsBusinessHours(slot, variant.duration),
-            ) ?? false),
-      ),
-);
+const availableTimeSlots = computed(() => {
+  if (availabilityEnabled.value) return slotStates.value?.times ?? [];
+  const isToday = values.value.date === todayIso();
+  const nowTime = isToday ? jakartaTimeIso() : "";
+  return timeSlots.filter(
+    (slot) =>
+      (!isToday || slot > nowTime) &&
+      (total.value.duration > 0
+        ? treatmentFitsBusinessHours(slot, total.value.duration)
+        : (servicePackage.value?.variants.some((variant) =>
+            treatmentFitsBusinessHours(slot, variant.duration),
+          ) ?? false)),
+  );
+});
 const selectableTimeSlots = computed(() =>
   availableTimeSlots.value.filter(
     (slot) => slotStates.value?.states[slot] !== "full",
@@ -282,6 +305,7 @@ async function focusFirstError(): Promise<void> {
   await nextTick();
   (
     document.querySelector<HTMLElement>('form [aria-invalid="true"]') ??
+    document.querySelector<HTMLElement>("#staff-selection-error") ??
     document.querySelector<HTMLElement>("[data-staff-errors]")
   )?.focus();
 }
@@ -303,7 +327,13 @@ function formatPrice(amount: number): string {
 function submit(): void {
   if (processing.value || restartRequired.value) return;
   if (!availabilityAllowsTime.value) {
-    errors.value = { time: tr("ad.manual.chooseTime") };
+    if (!values.value.mode) {
+      errors.value = { mode: tr("b.err.mode") };
+    } else if (!Number.isInteger(values.value.duration)) {
+      errors.value = { duration: tr("b.err.duration") };
+    } else {
+      errors.value = { time: tr("ad.manual.chooseTime") };
+    }
     void focusFirstError();
     return;
   }
@@ -336,6 +366,12 @@ function submit(): void {
       preserveScroll: true,
       onError: (responseErrors: Record<string, string>) => {
         errors.value = responseErrors;
+        if (
+          availabilityEnabled.value &&
+          (responseErrors.time || responseErrors.date)
+        ) {
+          refreshAvailability();
+        }
         void focusFirstError();
       },
       onFinish: () => {
@@ -541,6 +577,7 @@ function submit(): void {
                 <p
                   v-if="selectionErrors.length"
                   id="staff-selection-error"
+                  tabindex="-1"
                   class="room-field-error"
                 >
                   {{ selectionErrors.join(" ") }}
@@ -558,7 +595,14 @@ function submit(): void {
                   class="admin-control"
                   :aria-invalid="!!errors.guests"
                   :aria-describedby="
-                    errors.guests ? 'staff-guests-error' : undefined
+                    [
+                      servicePackage && !servicePackage.pricingVerified
+                        ? 'staff-guests-help'
+                        : '',
+                      errors.guests ? 'staff-guests-error' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ') || undefined
                   "
                 >
                   <option
@@ -569,6 +613,14 @@ function submit(): void {
                     {{ guest }}
                   </option>
                 </select>
+                <p
+                  v-if="servicePackage && !servicePackage.pricingVerified"
+                  id="staff-guests-help"
+                  data-guests-unverified-hint
+                  class="mt-1 text-xs text-[var(--admin-muted)]"
+                >
+                  {{ tr("ad.manual.guestsUnverified") }}
+                </p>
                 <p
                   v-if="errors.guests"
                   id="staff-guests-error"
@@ -718,7 +770,7 @@ function submit(): void {
               >
               <button
                 type="submit"
-                :disabled="processing"
+                :disabled="processing || restartRequired"
                 :aria-busy="processing"
                 class="admin-button admin-button--primary admin-entry__save"
               >

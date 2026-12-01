@@ -116,6 +116,15 @@ const bookAgainUrl = computed(() =>
 );
 
 const payment = computed(() => props.booking.payment ?? null);
+const showPaymentPanel = computed(() => {
+  if (!payment.value) return false;
+  return (
+    props.booking.paymentPreference === "online" ||
+    payment.value.refunds.length > 0 ||
+    (payment.value.state !== "at_spa_unrecorded" &&
+      payment.value.state !== "unknown")
+  );
+});
 const paymentState = computed(() => payment.value?.state ?? null);
 const paymentStateLabel = computed(() =>
   paymentState.value ? tr(`bookings.payment.state.${paymentState.value}`) : "",
@@ -553,7 +562,7 @@ async function downloadCard(): Promise<void> {
           </aside>
 
           <article
-            v-if="payment"
+            v-if="showPaymentPanel && payment"
             class="booking-panel booking-payment-panel"
             data-booking-payment
           >

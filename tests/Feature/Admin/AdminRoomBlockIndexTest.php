@@ -27,6 +27,7 @@ class AdminRoomBlockIndexTest extends TestCase
         $staff = User::factory()->admin()->create(['can_manage_bookings' => false]);
         $this->actingAs($staff)->get('/admin/room-blocks?roomId='.$room->id)->assertOk()->assertInertia(fn ($p) => $p->component('admin/rooms/Blocks')->has('schedule.blocks', 20)->where('schedule.blocks.10.reason', 'Private repair 11')->where('schedule.pagination.total', 25)->where('schedule.blockManagement.canManageBlocks', false)->missing('schedule.blocks.0.createdBy')->missing('schedule.blocks.0.customer'));
         $this->get('/admin/room-blocks?roomId='.$room->id.'&page=2')->assertOk()->assertInertia(fn ($p) => $p->has('schedule.blocks', 5)->where('schedule.blocks.4.reason', 'Private repair 25')->where('schedule.pagination.previous', '/admin/room-blocks?roomId='.$room->id.'&view=active&page=1'));
+        $this->get('/admin/room-blocks?view=active&roomId=')->assertOk()->assertInertia(fn ($p) => $p->where('schedule.roomId', null)->where('schedule.pagination.total', 26));
         foreach (['roomId[]=1', 'roomId=01', 'page=-1', 'page[]=2'] as $bad) {
             $this->get('/admin/room-blocks?'.$bad)->assertRedirect()->assertSessionHasErrors();
         }
