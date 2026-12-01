@@ -83,12 +83,19 @@ const nextVisits = computed(
       props.today
         .filter(
           (booking) =>
+            booking.status !== "completed" &&
+            booking.status !== "no_show" &&
             minutesOf(booking.appointment.time) + booking.totalDurationMinutes >
-            nowMinutes,
+              nowMinutes,
         )
         .slice(0, 3)
         .map((booking) => booking.reference),
     ),
+);
+const canTriageQueue = computed(() =>
+  props.queue.some((booking) =>
+    booking.allowedTransitions.includes("confirmed"),
+  ),
 );
 
 const isTodayQuiet = computed(
@@ -417,8 +424,11 @@ function onQueueKeydown(event: KeyboardEvent): void {
                 data-queue-shortcuts
               >
                 <kbd>↑</kbd><kbd>↓</kbd> {{ tr("ad.today.keyMove") }} ·
-                <kbd>A</kbd> {{ tr("ad.today.keyApprove") }} · <kbd>D</kbd>
-                {{ tr("ad.today.keyDecline") }} · <kbd>Enter</kbd>
+                <template v-if="canTriageQueue">
+                  <kbd>A</kbd> {{ tr("ad.today.keyApprove") }} · <kbd>D</kbd>
+                  {{ tr("ad.today.keyDecline") }} ·
+                </template>
+                <kbd>Enter</kbd>
                 {{ tr("ad.today.keyOpen") }}
               </p>
               <Link

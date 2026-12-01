@@ -65,6 +65,22 @@ class AdminCatalogAuthorizationTest extends TestCase
                 ->has('packages'));
     }
 
+    public function test_read_only_admin_is_forbidden_from_catalog_package_edit_while_booking_staff_is_allowed(): void
+    {
+        $category = ServiceCategory::query()->create($this->categoryAttributes('body-care'));
+        $service = Service::query()->create($this->serviceAttributes($category, 'body-treatment'));
+        $readOnlyAdmin = User::factory()->admin()->create();
+        $bookingStaff = User::factory()->bookingStaff()->create();
+
+        $this->actingAs($readOnlyAdmin)
+            ->get("/admin/catalog/packages/{$service->slug}/edit")
+            ->assertForbidden();
+
+        $this->actingAs($bookingStaff)
+            ->get("/admin/catalog/packages/{$service->slug}/edit")
+            ->assertOk();
+    }
+
     public function test_catalog_route_keeps_authorization_before_bindings_and_has_no_write_throttle(): void
     {
         $route = app('router')->getRoutes()->getByName('admin.catalog.index');

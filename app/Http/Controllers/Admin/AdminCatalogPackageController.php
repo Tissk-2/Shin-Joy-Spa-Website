@@ -25,7 +25,7 @@ final class AdminCatalogPackageController extends Controller
 {
     public function edit(Service $service, AdminCatalogPresenter $presenter): Response
     {
-        Gate::authorize('view', $service);
+        Gate::authorize('update', $service);
         $service->load(['variants', 'extensions', 'pricingVerifiedBy']);
 
         return inertia('admin/catalog/packages/Form', $presenter->packageEdit($service, $this->categories()));

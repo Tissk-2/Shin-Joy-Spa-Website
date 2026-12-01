@@ -3,7 +3,7 @@ export default {
     "ad.staff.title": "Staf",
     "ad.staff.subtitle": "Kelola izin pemesanan untuk administrator.",
     "ad.staff.explanation":
-      "Administrator tetap dapat membaca pemesanan. Izin ini diperlukan untuk mengubah status pemesanan dan mengelola pemeliharaan ruangan.",
+      "Administrator tetap dapat membaca reservasi dan data tamu. Izin ini diperlukan untuk mengubah status reservasi, mengelola pemeliharaan ruangan, dan mengubah katalog (harga yang diubah tetap perlu diverifikasi ulang oleh pemilik). Mencabut izin ini tidak menghapus akses baca administrator.",
     "ad.staff.empty": "Belum ada akun staf.",
     "ad.staff.failed":
       "Perubahan belum dapat disimpan. Muat ulang daftar staf dan coba lagi.",
@@ -1181,7 +1181,7 @@ export default {
     "ad.staff.title": "Staff",
     "ad.staff.subtitle": "Manage booking permissions for administrators.",
     "ad.staff.explanation":
-      "Administrators can still read bookings. This permission is required to change booking statuses and manage room maintenance.",
+      "Administrators can still read bookings and guest details. This permission is required to change booking statuses, manage room maintenance, and edit the catalog (price edits still require owner re-verification). Revoking this permission does not remove read-only administrator access.",
     "ad.staff.empty": "No staff accounts to display.",
     "ad.staff.failed":
       "We could not save this change. Reload the staff list and try again.",

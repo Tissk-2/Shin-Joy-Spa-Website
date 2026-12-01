@@ -18,7 +18,7 @@ class EmailVerificationPromptController extends Controller
     public function __invoke(Request $request, BookingAuthContextResolver $context): RedirectResponse|Response
     {
         if ($request->user()->hasVerifiedEmail()) {
-            $intended = SafeIntendedPath::pull($request);
+            $intended = SafeIntendedPath::pullForUser($request, $request->user());
 
             return redirect($intended ?? route('profile', absolute: false));
         }

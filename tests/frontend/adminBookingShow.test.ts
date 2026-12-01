@@ -1009,4 +1009,32 @@ describe("notifications", () => {
     });
     expect(paidOnline.find("[data-admin-payment]").exists()).toBe(true);
   });
+
+  it("shows the mark-refunded button only when backend grants refund permission", () => {
+    const refundDuePayment = {
+      state: "refund_due" as const,
+      deadline: null,
+      snapToken: null,
+      checkout_url: null,
+      providerOrderId: "SJ-123-1",
+      paymentChannel: "qris",
+      paidAt: "2026-10-07T06:00:00Z",
+      lastErrorMessage: null,
+      refunds: [],
+    };
+    const readOnly = mountPage({
+      ...booking,
+      allowedTransitions: [],
+      payment: refundDuePayment,
+      canMarkRefunded: false,
+    });
+    expect(readOnly.find("[data-mark-refunded]").exists()).toBe(false);
+
+    const permitted = mountPage({
+      ...booking,
+      payment: refundDuePayment,
+      canMarkRefunded: true,
+    });
+    expect(permitted.find("[data-mark-refunded]").exists()).toBe(true);
+  });
 });

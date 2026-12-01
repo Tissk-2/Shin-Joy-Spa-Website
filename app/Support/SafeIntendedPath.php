@@ -21,7 +21,29 @@ class SafeIntendedPath
 
     public static function pullForUser(Request $request, ?Authenticatable $user): ?string
     {
-        $target = self::pull($request);
+        return self::forUser(self::pull($request), $user);
+    }
+
+    public static function retain(Request $request): void
+    {
+        if ($request->session()->has('url.intended') && self::peek($request) === null) {
+            $request->session()->forget('url.intended');
+        }
+    }
+
+    public static function retainForUser(Request $request, ?Authenticatable $user): void
+    {
+        if (! $request->session()->has('url.intended')) {
+            return;
+        }
+
+        if (self::forUser(self::peek($request), $user) === null) {
+            $request->session()->forget('url.intended');
+        }
+    }
+
+    private static function forUser(?string $target, ?Authenticatable $user): ?string
+    {
         if ($target === null || $user === null) {
             return $target;
         }
@@ -43,13 +65,6 @@ class SafeIntendedPath
         }
 
         return $target;
-    }
-
-    public static function retain(Request $request): void
-    {
-        if ($request->session()->has('url.intended') && self::peek($request) === null) {
-            $request->session()->forget('url.intended');
-        }
     }
 
     private static function validate(mixed $intended): ?string

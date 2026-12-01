@@ -163,7 +163,7 @@ class AdminCatalogPricingTest extends TestCase
     public function test_edit_exposes_pricing_state_and_owner_only_attestation_ability(): void
     {
         $owner = User::factory()->owner()->create();
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->bookingStaff()->create();
         $category = $this->category();
         $service = $this->service($category);
         $this->variant($service, 'priced-regular-60', 60);

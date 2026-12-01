@@ -51,6 +51,16 @@ final class StaffAuthority
         self::assertFinalAdmin($user, self::currentStaff());
     }
 
+    public static function protectFinalOwner(User $user): void
+    {
+        (new StaffAccessLock)->assertHeld();
+        $staff = self::currentStaff();
+        if ($user->isOwner() && ($staff->filter(fn (User $member) => $member->isOwner())->count() <= 1
+            || ($user->hasVerifiedEmail() && self::verifiedOwners($staff) <= 1))) {
+            throw new StaffTargetException('The final verified owner cannot be revoked.');
+        }
+    }
+
     private static function assertFinalAdmin(User $user, Collection $staff): void
     {
         if ($user->role === UserRole::Admin && self::verifiedOwners($staff) === 0

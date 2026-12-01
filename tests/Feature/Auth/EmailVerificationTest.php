@@ -223,6 +223,21 @@ class EmailVerificationTest extends TestCase
         $this->assertSame('someone@example.com', $other->fresh()->customer_email);
     }
 
+    public function test_verified_customer_at_verification_prompt_or_resend_is_not_redirected_to_admin(): void
+    {
+        $customer = User::factory()->create();
+
+        $this->actingAs($customer)
+            ->withSession(['url.intended' => '/admin/bookings'])
+            ->get(route('verification.notice'))
+            ->assertRedirect(route('profile', absolute: false));
+
+        $this->actingAs($customer)
+            ->withSession(['url.intended' => '/admin/bookings'])
+            ->post(route('verification.send'))
+            ->assertRedirect(route('profile', absolute: false));
+    }
+
     private function verificationUrlFor(User $user): string
     {
         return URL::temporarySignedRoute(

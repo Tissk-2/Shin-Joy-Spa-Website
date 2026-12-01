@@ -481,4 +481,38 @@ describe("admin Today page", () => {
     );
     expect(wrapper.find(".admin-agenda__done").exists()).toBe(false);
   });
+
+  it("hides approve and decline keyboard hints for view-only admins and skips completed visits in mobile next visits", () => {
+    inertia.page.props.auth.isOwner = false;
+    const readOnlyQueue = [
+      {
+        ...summary("SJ-VIEW", "View Guest", "pending", "10:00"),
+        allowedTransitions: [],
+      },
+    ];
+    const wrapper = mountPage({
+      queue: readOnlyQueue,
+      queueTotal: 1,
+      canCreate: false,
+      today: [
+        summary("SJ-DONE-NOW", "Done Guest", "completed", "23:00"),
+        summary("SJ-NOSHOW-NOW", "No-Show Guest", "no_show", "23:15"),
+        summary("SJ-NEXT-UP", "Active Guest", "confirmed", "23:30"),
+      ],
+    });
+
+    const shortcuts = wrapper.get("[data-queue-shortcuts]").text();
+    expect(shortcuts).not.toMatch(/approve|decline/i);
+    expect(shortcuts).toContain("open detail");
+
+    expect(
+      wrapper.get("[data-agenda] [data-booking-row='SJ-DONE-NOW']").classes(),
+    ).toContain("admin-agenda__later");
+    expect(
+      wrapper.get("[data-agenda] [data-booking-row='SJ-NOSHOW-NOW']").classes(),
+    ).toContain("admin-agenda__later");
+    expect(
+      wrapper.get("[data-agenda] [data-booking-row='SJ-NEXT-UP']").classes(),
+    ).not.toContain("admin-agenda__later");
+  });
 });

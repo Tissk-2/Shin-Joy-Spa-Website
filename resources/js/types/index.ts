@@ -327,6 +327,7 @@ export interface AdminBookingDetailData extends AdminBookingSummaryData {
   readonly extension: Readonly<BookingChoiceData> | null;
   readonly notes: string | null;
   readonly payment?: BookingPaymentData | null;
+  readonly canMarkRefunded?: boolean;
   readonly origin?: AdminBookingOrigin;
   readonly history: readonly AdminBookingStatusHistoryData[];
   readonly telegramMessage?: Readonly<{

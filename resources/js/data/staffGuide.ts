@@ -18,6 +18,7 @@ export interface GuideSection {
 
 export interface GuideCopy {
   jumpLabel: string;
+  readOnlyNotice: string;
   statusHeading: string;
   statusOn: string;
   statusOff: string;
@@ -30,6 +31,8 @@ export interface GuideCopy {
 export const staffGuide: Record<Locale, GuideCopy> = {
   id: {
     jumpLabel: "Bagian panduan",
+    readOnlyNotice:
+      "Akun Anda saat ini memiliki akses baca saja. Anda dapat memantau reservasi, jadwal, ruangan, dan katalog; untuk menyetujui atau mengubah reservasi, mencatat pemeliharaan ruangan, atau mengubah katalog, minta pemilik memberikan izin pemesanan.",
     statusHeading: "Pengaturan aktif saat ini",
     statusOn: "Aktif",
     statusOff: "Nonaktif",
@@ -103,6 +106,37 @@ export const staffGuide: Record<Locale, GuideCopy> = {
         links: [{ href: "/admin/schedule", label: "Lihat jadwal hari ini" }],
       },
       {
+        id: "maintenance",
+        title: "Pemeliharaan ruangan sementara",
+        summary:
+          "Staf dengan izin pemesanan dapat menutup ruangan sementara agar sistem tidak menawarkan ruangan yang sedang dibersihkan atau diperbaiki.",
+        steps: [
+          "Buka halaman Pemeliharaan ruangan, pilih satu ruangan atau seluruh ruangan, lalu tentukan waktu mulai, waktu selesai, dan alasannya.",
+          "Periode pemeliharaan tidak dapat dibuat jika beririsan dengan reservasi yang sudah dikonfirmasi. Pindahkan atau batalkan reservasi tersebut terlebih dahulu bila perlu.",
+          "Jika ruangan selesai diperbaiki lebih cepat, buka detail periode pemeliharaan lalu akhiri atau batalkan agar ruangan langsung tersedia kembali.",
+        ],
+        links: [
+          { href: "/admin/room-blocks", label: "Lihat periode pemeliharaan" },
+          {
+            href: "/admin/room-blocks/create",
+            label: "Tambah periode pemeliharaan",
+            requiresCreate: true,
+          },
+        ],
+      },
+      {
+        id: "catalog",
+        title: "Mengubah katalog perawatan",
+        summary:
+          "Staf dengan izin pemesanan dapat memperbarui teks, foto, dan pilihan perawatan di Katalog.",
+        steps: [
+          "Perubahan harga, durasi, atau pilihan perawatan otomatis menghapus status verifikasi harga pemilik, sehingga paket sementara dibatasi untuk 1 tamu sampai pemilik memverifikasinya kembali.",
+          "Jika menambahkan varian baru pada paket yang sudah terbit saat penjadwalan ruangan aktif, minta pemilik menautkan ruangan yang sesuai di halaman Ruangan agar varian tersebut dapat dipesan.",
+          "Sebelum mengarsipkan paket atau menonaktifkan varian, pastikan tidak ada permintaan menunggu yang masih memilih perawatan tersebut.",
+        ],
+        links: [{ href: "/admin/catalog", label: "Buka katalog" }],
+      },
+      {
         id: "issues",
         title: "Kendala yang sering terjadi",
         summary:
@@ -121,7 +155,7 @@ export const staffGuide: Record<Locale, GuideCopy> = {
           "Pengaturan akses staf, daftar ruangan fisik, batas pemesanan, dan verifikasi harga hanya bisa dilakukan oleh akun pemilik.",
         ownerOnly: true,
         steps: [
-          "Izin staf & Telegram: buka halaman Staf untuk memberikan atau mencabut izin pemesanan serta menautkan atau menghapus tautan Telegram. Jika staf berhenti bekerja, cabut izin pemesanan, hapus tautan Telegram, dan keluarkan dari grup Telegram.",
+          "Izin staf & Telegram: buka halaman Staf untuk memberikan atau mencabut izin pemesanan (yang juga mencakup pemeliharaan ruangan dan perubahan katalog) serta menautkan atau menghapus tautan Telegram. Jika staf berhenti bekerja, cabut izin pemesanan, hapus tautan Telegram, keluarkan dari grup Telegram, lalu minta pengelola server menghapus akses administratornya (mencabut izin pemesanan saja masih menyisakan akses baca ke reservasi dan data tamu).",
           "Ruangan & pemeliharaan: tambah atau ubah ruangan fisik di halaman Ruangan (khusus pemilik). Staf yang memiliki izin pemesanan juga dapat mencatat periode pemeliharaan sementara agar sistem tidak menawarkan ruangan yang sedang diperbaiki.",
           "Verifikasi harga paket: setiap kali harga atau dasar harga paket diubah di Katalog, status verifikasinya otomatis hilang. Buka paket tersebut lalu klik Verifikasi harga setelah memastikan nominalnya benar.",
         ],
@@ -136,6 +170,8 @@ export const staffGuide: Record<Locale, GuideCopy> = {
   },
   en: {
     jumpLabel: "Guide sections",
+    readOnlyNotice:
+      "Your account currently has view-only admin access. You can monitor bookings, schedules, rooms, and the catalog; to approve or update bookings, manage maintenance closures, or edit the catalog, ask the owner to grant booking management.",
     statusHeading: "Active site settings",
     statusOn: "On",
     statusOff: "Off",
@@ -209,6 +245,37 @@ export const staffGuide: Record<Locale, GuideCopy> = {
         links: [{ href: "/admin/schedule", label: "Open today's schedule" }],
       },
       {
+        id: "maintenance",
+        title: "Temporary room maintenance",
+        summary:
+          "Staff with booking management can block rooms temporarily so guests are not offered rooms under repair or deep cleaning.",
+        steps: [
+          "Open Maintenance periods, pick one room or all rooms, and enter the start time, end time, and reason.",
+          "A maintenance period cannot overlap an already confirmed booking. Move or cancel conflicting bookings first if needed.",
+          "If maintenance finishes early, open the period's details and end or cancel it so the room becomes available again right away.",
+        ],
+        links: [
+          { href: "/admin/room-blocks", label: "View maintenance periods" },
+          {
+            href: "/admin/room-blocks/create",
+            label: "Add maintenance period",
+            requiresCreate: true,
+          },
+        ],
+      },
+      {
+        id: "catalog",
+        title: "Editing the treatment catalog",
+        summary:
+          "Staff with booking management can update package descriptions, photos, and treatment options in the Catalog.",
+        steps: [
+          "Changing prices, durations, or treatment options clears owner pricing verification automatically, limiting the package to 1 guest until the owner verifies pricing again.",
+          "If you add a new variant to a published package while room scheduling is on, ask the owner to link compatible rooms on the Rooms page so guests can book it.",
+          "Before archiving a package or turning off a variant, check that no pending booking requests still reference that treatment.",
+        ],
+        links: [{ href: "/admin/catalog", label: "Open catalog" }],
+      },
+      {
         id: "issues",
         title: "Common issues",
         summary: "What to do when a notice is delayed or a button seems slow.",
@@ -226,7 +293,7 @@ export const staffGuide: Record<Locale, GuideCopy> = {
           "Staff permissions, physical room setup, booking limits, and package price verification are owner-only.",
         ownerOnly: true,
         steps: [
-          "Staff & Telegram access: use the Staff page to grant or revoke booking management and link or remove Telegram accounts. When a staff member leaves, revoke booking management, remove their Telegram link, and remove them from the Telegram group.",
+          "Staff & Telegram access: use the Staff page to grant or revoke booking management (which also covers room maintenance and catalog edits) and link or remove Telegram accounts. When a staff member leaves, revoke booking management, remove their Telegram link, remove them from the Telegram group, and ask the server maintainer to remove their administrator account access (revoking booking management alone still leaves read-only access to bookings and guest details).",
           "Rooms & maintenance: adding or editing physical rooms on the Rooms page is owner-only. Staff with booking permission can also record temporary maintenance periods so guests are not offered unavailable rooms.",
           "Package price verification: editing prices or pricing basis in the Catalog clears verification automatically. Reopen the package and press Verify pricing once you confirm the numbers.",
         ],

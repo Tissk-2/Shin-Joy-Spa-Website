@@ -297,4 +297,59 @@ class OwnerAuthorityTest extends TestCase
         ])->assertSessionHasErrors('email');
         $this->assertNotNull($verifiedAdmin->fresh());
     }
+
+    public function test_owner_revoke_protects_final_verified_owner_and_clears_second_owner_access(): void
+    {
+        $firstOwner = User::factory()->owner()->create(['name' => 'Primary Owner', 'email' => 'primary@example.com']);
+        $unverifiedOwner = User::factory()->owner()->unverified()->create(['email' => 'unverified-owner@example.com']);
+
+        // Cannot revoke the final verified owner even when an unverified owner exists.
+        $this->artisan('owner:revoke', ['email' => $firstOwner->email, '--yes' => true])->assertFailed();
+        $this->assertTrue($firstOwner->refresh()->isOwner());
+
+        // Revoking the unverified owner succeeds because a verified owner remains.
+        $this->artisan('owner:revoke', ['email' => $unverifiedOwner->email, '--yes' => true])->assertSuccessful();
+        $this->assertSame(UserRole::Customer, $unverifiedOwner->refresh()->role);
+
+        // With two verified owners, revoking the second demotes to customer and clears Telegram access.
+        $secondOwner = User::factory()->owner()->create(['name' => 'Departing Owner', 'email' => 'departing@example.com']);
+        DB::table('telegram_enrollments')->insert([
+            'user_id' => $secondOwner->id,
+            'issued_by_user_id' => $firstOwner->id,
+            'token_hash' => hash('sha256', 'owner-revoke-enrollment'),
+            'expires_at' => now()->addMinutes(15),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('telegram_staff_links')->insert([
+            'user_id' => $secondOwner->id,
+            'telegram_user_id' => '9988776655',
+            'activated_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->artisan('owner:revoke', ['email' => ' DEPARTING@EXAMPLE.COM ', '--yes' => true])
+            ->expectsOutputToContain('Departing Owner <departing@example.com>')
+            ->assertSuccessful();
+
+        $secondOwner->refresh();
+        $this->assertSame(UserRole::Customer, $secondOwner->role);
+        $this->assertFalse($secondOwner->can_manage_bookings);
+        $this->assertDatabaseMissing('telegram_staff_links', ['user_id' => $secondOwner->id]);
+        $this->assertDatabaseHas('telegram_staff_link_changes', [
+            'target_user_id' => $secondOwner->id,
+            'action' => 'revoked',
+            'actor_name' => 'owner:revoke',
+        ]);
+        $this->assertNotNull(DB::table('telegram_enrollments')->where('user_id', $secondOwner->id)->value('cancelled_at'));
+
+        // Replaying on a non-owner succeeds without error; missing account fails; declining makes no changes.
+        $this->artisan('owner:revoke', ['email' => $secondOwner->email, '--yes' => true])->assertSuccessful();
+        $this->artisan('owner:revoke', ['email' => 'missing-owner@example.com', '--yes' => true])->assertFailed();
+        $this->artisan('owner:revoke', ['email' => $firstOwner->email])
+            ->expectsConfirmation('Revoke owner access from this account?', 'no')
+            ->assertSuccessful();
+        $this->assertTrue($firstOwner->refresh()->isOwner());
+    }
 }

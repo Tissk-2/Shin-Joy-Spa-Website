@@ -72,6 +72,15 @@ const statusItems = computed(() => [
           </ul>
         </section>
 
+        <p
+          v-if="!canCreateBooking && !isOwner"
+          class="admin-panel admin-guide__readonly"
+          data-guide-readonly
+          role="note"
+        >
+          {{ copy.readOnlyNotice }}
+        </p>
+
         <nav class="admin-jump" :aria-label="copy.jumpLabel">
           <a
             v-for="section in visibleSections"

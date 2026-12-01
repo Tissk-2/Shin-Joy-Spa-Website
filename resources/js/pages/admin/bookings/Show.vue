@@ -180,7 +180,11 @@ function refundTriggerLabel(trigger: string): string {
   return label === key ? trigger : label;
 }
 
-const canMarkRefunded = computed(() => payment.value?.state === "refund_due");
+const canMarkRefunded = computed(
+  () =>
+    props.booking.canMarkRefunded === true &&
+    payment.value?.state === "refund_due",
+);
 const refundOpen = ref(false);
 const refundProcessing = ref(false);
 const refundError = ref(false);

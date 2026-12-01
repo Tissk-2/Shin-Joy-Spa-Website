@@ -34,6 +34,8 @@ class LoginResponse implements LoginResponseContract
                 return redirect($link);
             }
 
+            SafeIntendedPath::retainForUser($request, $user);
+
             return redirect()->route('verification.notice');
         }
 

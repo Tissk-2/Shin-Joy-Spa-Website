@@ -3,8 +3,12 @@
 namespace Tests\Feature\Admin;
 
 use App\Enums\BookingStatus;
+use App\Enums\PaymentState;
+use App\Enums\RefundState;
 use App\Models\Booking;
 use App\Models\BookingStatusChange;
+use App\Models\Payment;
+use App\Models\PaymentRefund;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -141,6 +145,7 @@ class AdminBookingDetailTest extends TestCase
                 'lastErrorMessage' => null,
                 'refunds' => [],
             ],
+            'canMarkRefunded' => false,
             'base' => [
                 'choiceCode' => 'nezuko-vip-120',
                 'durationMinutes' => 120,
@@ -285,5 +290,47 @@ class AdminBookingDetailTest extends TestCase
         $this->assertSame('2026-12-05T03:45:00.000000Z', $detail['noShowFrom']);
 
         $this->assertFalse($this->actingAs($admin)->get('/admin/bookings')->inertiaProps('onlinePaymentsEnabled'));
+    }
+
+    public function test_detail_grants_can_mark_refunded_only_to_staff_with_booking_management(): void
+    {
+        $readOnlyAdmin = User::factory()->admin()->create();
+        $bookingStaff = User::factory()->bookingStaff()->create();
+        $booking = Booking::factory()->create([
+            'status' => BookingStatus::Cancelled,
+            'payment_preference' => 'online',
+        ]);
+        $payment = (new Payment)->forceFill([
+            'booking_id' => $booking->id,
+            'provider' => 'midtrans',
+            'provider_order_id' => $booking->reference.'-1',
+            'amount_idr' => $booking->total_price_idr,
+            'currency' => 'IDR',
+            'state' => PaymentState::LatePaidRefundNeeded,
+        ]);
+        $payment->save();
+        (new PaymentRefund)->forceFill([
+            'payment_id' => $payment->id,
+            'booking_id' => $booking->id,
+            'idempotency_key' => 'refund-test-'.$payment->id,
+            'amount_idr' => $booking->total_price_idr,
+            'mode' => 'manual',
+            'trigger' => 'staff_cancel',
+            'state' => RefundState::RefundDue,
+        ])->save();
+
+        $this->actingAs($readOnlyAdmin)
+            ->get('/admin/bookings/'.$booking->reference)
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('booking.payment.state', 'refund_due')
+                ->where('booking.canMarkRefunded', false));
+
+        $this->actingAs($bookingStaff)
+            ->get('/admin/bookings/'.$booking->reference)
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('booking.payment.state', 'refund_due')
+                ->where('booking.canMarkRefunded', true));
     }
 }

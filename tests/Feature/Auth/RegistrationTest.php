@@ -426,4 +426,32 @@ class RegistrationTest extends TestCase
             'password_confirmation' => 'calmspa9',
         ]);
     }
+
+    public function test_registration_sanitizes_unauthorized_intended_paths_and_keeps_booking_choices(): void
+    {
+        Notification::fake();
+        $otherUser = User::factory()->unverified()->create();
+
+        // Cross-user verification URL is dropped and never causes a 403 redirect after registration.
+        $this->withSession(['url.intended' => "/verify-email/{$otherUser->id}/fakehash"])
+            ->post(route('register.store'), $this->validRegistrationData(['email' => 'first@example.com']))
+            ->assertRedirect(route('verification.notice', absolute: false))
+            ->assertSessionMissing('url.intended');
+
+        auth()->logout();
+
+        // Admin intended URL is dropped for newly registered customers.
+        $this->withSession(['url.intended' => '/admin/bookings'])
+            ->post(route('register.store'), $this->validRegistrationData(['email' => 'second@example.com']))
+            ->assertRedirect(route('verification.notice', absolute: false))
+            ->assertSessionMissing('url.intended');
+
+        auth()->logout();
+
+        // Safe customer booking choice is preserved across verification without an extra bounce.
+        $this->withSession(['url.intended' => '/booking?service=nezuko&mode=regular&duration=90'])
+            ->post(route('register.store'), $this->validRegistrationData(['email' => 'third@example.com']))
+            ->assertRedirect(route('verification.notice', absolute: false))
+            ->assertSessionHas('url.intended', '/booking?service=nezuko&mode=regular&duration=90');
+    }
 }

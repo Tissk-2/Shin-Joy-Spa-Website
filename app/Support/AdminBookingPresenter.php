@@ -55,10 +55,12 @@ final class AdminBookingPresenter
     /** @return array<string, mixed> */
     public function detail(Booking $booking): array
     {
+        $canManage = Gate::allows('updateStatus', $booking);
+        $payment = app(BookingPaymentSummary::class)->forBooking($booking);
         $reservation = Schema::hasTable('room_reservations') ? RoomReservation::with('room')->where('booking_id', $booking->getKey())->first() : null;
 
         return [
-            ...$this->summary($booking),
+            ...$this->summary($booking, $canManage),
             'roomSchedulingEnabled' => (bool) config('booking.scheduling_enabled'),
             // From when staff may mark a confirmed visit done (its start) or record a no-show (15 minutes after start);
             // CompleteBooking and RecordNoShow refuse earlier attempts.
@@ -71,7 +73,8 @@ final class AdminBookingPresenter
                 'endsAt' => $reservation->ends_at->toISOString(),
                 'releasedAt' => $reservation->released_at?->toISOString(),
             ],
-            'payment' => app(BookingPaymentSummary::class)->forBooking($booking),
+            'payment' => $payment,
+            'canMarkRefunded' => $canManage && $payment['state'] === 'refund_due',
             'base' => [
                 'choiceCode' => $booking->base_choice_code,
                 'durationMinutes' => $booking->base_duration_minutes,

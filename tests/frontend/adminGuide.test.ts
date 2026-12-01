@@ -95,10 +95,29 @@ describe("admin staff guide page", () => {
     const ownerView = mountGuide({ canCreateBooking: false });
 
     expect(ownerView.find('[data-guide-section="owner"]').exists()).toBe(true);
+    expect(ownerView.find("[data-guide-readonly]").exists()).toBe(false);
     expect(ownerView.find('a[href="/admin/staff"]').exists()).toBe(true);
     expect(ownerView.find('a[href="/admin/bookings/create"]').exists()).toBe(
       false,
     );
+  });
+
+  it("shows view-only callout for tier-1 admins and exposes maintenance and catalog guides to staff", () => {
+    const viewOnly = mountGuide({ canCreateBooking: false });
+    expect(viewOnly.find("[data-guide-readonly]").exists()).toBe(true);
+    expect(viewOnly.find('[data-guide-section="maintenance"]').exists()).toBe(
+      true,
+    );
+    expect(viewOnly.find('[data-guide-section="catalog"]').exists()).toBe(true);
+    expect(viewOnly.find('a[href="/admin/room-blocks/create"]').exists()).toBe(
+      false,
+    );
+
+    const bookingStaff = mountGuide({ canCreateBooking: true });
+    expect(bookingStaff.find("[data-guide-readonly]").exists()).toBe(false);
+    expect(
+      bookingStaff.find('a[href="/admin/room-blocks/create"]').exists(),
+    ).toBe(true);
   });
 
   it("keeps terminal and developer commands out of staff-facing copy", () => {
