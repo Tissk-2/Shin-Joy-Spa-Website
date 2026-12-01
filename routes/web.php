@@ -60,6 +60,7 @@ Route::post('/locale', function (Request $request) {
     ]);
 
     $request->session()->put('locale', $validated['locale']);
+    $request->session()->keep(['status']);
 
     return back(status: 303);
 })->name('locale.update');

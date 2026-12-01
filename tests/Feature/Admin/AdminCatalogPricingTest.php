@@ -218,6 +218,58 @@ class AdminCatalogPricingTest extends TestCase
         }
     }
 
+    public function test_attestation_requires_active_variant_and_non_archived_package_and_restore_clears_verification(): void
+    {
+        $owner = User::factory()->owner()->create();
+        $category = $this->category(['is_active' => true, 'published_at' => now()]);
+        $noVariants = $this->service($category, ['slug' => 'no-variants']);
+
+        $this->actingAs($owner)
+            ->postJson("/admin/catalog/packages/{$noVariants->slug}/pricing", [
+                'version' => 0,
+                'pricingBasis' => 'per_person',
+                'minGuests' => 1,
+                'maxGuests' => 2,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('pricing');
+
+        $archived = $this->service($category, [
+            'slug' => 'archived-pkg',
+            'description_id' => 'Deskripsi',
+            'description_en' => 'Description',
+            'image_path' => '/img/pkg.jpg',
+            'published_at' => now(),
+            'is_active' => false,
+            'pricing_basis' => PricingBasis::PerPerson,
+            'min_guests' => 1,
+            'max_guests' => 2,
+            'pricing_verified_at' => now()->subMonth(),
+            'pricing_verified_by' => $owner->id,
+        ]);
+        $this->variant($archived, 'archived-regular-60', 60, ['is_active' => true, 'published_at' => now()]);
+
+        $this->actingAs($owner)
+            ->postJson("/admin/catalog/packages/{$archived->slug}/pricing", [
+                'version' => 0,
+                'pricingBasis' => 'per_person',
+                'minGuests' => 1,
+                'maxGuests' => 2,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('pricing');
+
+        // Restoring an archived package clears stale pricing verification.
+        $this->actingAs($owner)
+            ->post("/admin/catalog/packages/{$archived->slug}/restore", ['version' => 0])
+            ->assertStatus(303);
+
+        $restored = $archived->fresh();
+        $this->assertTrue($restored->is_active);
+        $this->assertNull($restored->pricing_verified_at);
+        $this->assertNull($restored->pricing_verified_by);
+    }
+
     /** @param array<string, mixed> $authorityChanges */
     private function assertStaleOwnerCannotAttest(array $authorityChanges): void
     {

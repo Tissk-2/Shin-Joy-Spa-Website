@@ -71,7 +71,7 @@ class ProfileController extends Controller
         } catch (Throwable $exception) {
             report($exception);
 
-            return to_route('verification.notice');
+            return to_route('verification.notice')->with('status', 'verification-link-failed');
         }
 
         return to_route('verification.notice')->with('status', 'verification-link-sent');

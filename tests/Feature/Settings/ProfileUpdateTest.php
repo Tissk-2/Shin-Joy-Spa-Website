@@ -509,4 +509,35 @@ class ProfileUpdateTest extends TestCase
             'actor_name' => 'Departing Owner',
         ]);
     }
+
+    public function test_profile_name_is_squished_and_capped_at_120_and_failed_verification_mail_flashes_failure(): void
+    {
+        $user = User::factory()->create(['name' => 'Ayu Lestari', 'email' => 'ayu@example.com']);
+
+        $this->actingAs($user)
+            ->patch('/settings/profile', [
+                'name' => "  Ayu   Lestari  \t",
+                'email' => 'ayu@example.com',
+            ])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('Ayu Lestari', $user->fresh()->name);
+
+        $this->actingAs($user)
+            ->patch('/settings/profile', [
+                'name' => str_repeat('a', 121),
+                'email' => 'ayu@example.com',
+            ])
+            ->assertSessionHasErrors('name');
+
+        Notification::shouldReceive('send')->andThrow(new \RuntimeException('SMTP down'));
+
+        $this->actingAs($user)
+            ->patch('/settings/profile', [
+                'name' => 'Ayu Lestari',
+                'email' => 'new-ayu@example.com',
+                'current_password' => 'password',
+            ])
+            ->assertRedirect(route('verification.notice', absolute: false))
+            ->assertSessionHas('status', 'verification-link-failed');
+    }
 }

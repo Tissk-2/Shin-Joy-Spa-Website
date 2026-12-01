@@ -27,6 +27,12 @@ final class CustomerCancelBooking
                 throw new AuthorizationException;
             }
 
+            if (config('booking.online_payments_enabled') !== true) {
+                throw ValidationException::withMessages([
+                    'booking' => __('validation.booking.self_cancel_unavailable'),
+                ]);
+            }
+
             $now = CarbonImmutable::now('UTC')->setMicrosecond(0);
             $cutoffHours = max(0, (int) config('booking.customer_self_cancel_cutoff_hours'));
             $unpaid = $locked->status === BookingStatus::AwaitingPayment

@@ -33,8 +33,8 @@ final class BookingDraft
                 'guests' => self::number($request, 'guests', 4),
                 'notes' => self::text($request, 'notes', 1000),
             ],
-            'name' => self::text($request, 'name', 100),
-            'phone' => self::text($request, 'phone', 30),
+            'name' => self::text($request, 'name', 120),
+            'phone' => self::text($request, 'phone', 32),
         ]);
     }
 

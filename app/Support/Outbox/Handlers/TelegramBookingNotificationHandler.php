@@ -58,6 +58,15 @@ final class TelegramBookingNotificationHandler implements OutboxHandler
                 }
 
                 // A lifecycle event: bring the delivered message up to date instead of sending another one.
+                // Manual staff bookings and bookings created while Telegram was off have no staff message to edit.
+                $botToken = config('services.telegram.bot_token');
+                $chatId = config('services.telegram.staff_chat_id');
+                if (is_string($botToken) && trim($botToken) !== ''
+                    && is_string($chatId) && trim($chatId) !== ''
+                    && ! $this->hasStaffMessage($booking)) {
+                    throw new OutboxSkippedException('no_message');
+                }
+
                 if (! $this->sender->refresh($booking)) {
                     throw new OutboxRetryableException('overtaken');
                 }

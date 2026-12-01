@@ -263,6 +263,22 @@ class OnlineCheckoutFlowTest extends TestCase
                 'booking' => __('validation.booking.self_cancel_unavailable'),
             ]);
         $this->assertSame(BookingStatus::Confirmed, $atSpa->fresh()->status);
+
+        // When online payments are turned off, direct POST cancel is refused even for an existing online booking.
+        config(['booking.online_payments_enabled' => false]);
+        $online = $this->onlineBooking([
+            'user_id' => $user->id,
+            'status' => BookingStatus::AwaitingPayment,
+            'appointment_date' => '2026-10-28',
+            'appointment_time' => '11:00',
+        ]);
+
+        $this->actingAs($user)
+            ->post('/bookings/'.$online->reference.'/cancel')
+            ->assertSessionHasErrors([
+                'booking' => __('validation.booking.self_cancel_unavailable'),
+            ]);
+        $this->assertSame(BookingStatus::AwaitingPayment, $online->fresh()->status);
     }
 
     public function test_other_customers_cannot_cancel_a_checkout(): void

@@ -89,7 +89,6 @@ class AutoDeclineSlotFullTest extends TestCase
             'published_at' => now(),
         ]);
         $owner = User::factory()->owner()->create();
-        (new AttestPackagePricing)($owner, $this->service, (int) $this->service->lock_version, PricingBasis::PerPerson, 1, 4);
         $this->variant = ServiceVariant::create([
             'service_id' => $this->service->id,
             'code' => 'nezuko-regular-90',
@@ -100,6 +99,7 @@ class AutoDeclineSlotFullTest extends TestCase
             'is_active' => true,
             'published_at' => now(),
         ]);
+        (new AttestPackagePricing)($owner, $this->service, (int) $this->service->lock_version, PricingBasis::PerPerson, 1, 4);
         $this->otherVariant = ServiceVariant::create([
             'service_id' => $this->service->id,
             'code' => 'nezuko-double-90',

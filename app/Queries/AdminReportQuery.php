@@ -154,8 +154,9 @@ final class AdminReportQuery
                 }
             }
 
-            // Unpaid checkout holds have not secured a visit yet, so exclude them from peak hours and package demand.
-            if (! $isLost && $status !== BookingStatus::AwaitingPayment) {
+            // Unpaid checkout holds and unapproved pending requests have not secured a visit yet,
+            // so exclude them from peak hours and confirmed/completed package demand.
+            if (! $isLost && $status !== BookingStatus::AwaitingPayment && $status !== BookingStatus::Pending) {
                 $hourKey = substr((string) $booking->appointment_time, 0, 2).':00';
                 if (isset($hours[$hourKey])) {
                     $hours[$hourKey]['count']++;

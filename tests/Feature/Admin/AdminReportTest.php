@@ -234,4 +234,28 @@ class AdminReportTest extends TestCase
                 ->where('report.topPackages', [])
                 ->where('report.peakHours.2', ['hour' => '11:00', 'count' => 0]));
     }
+
+    public function test_reports_exclude_unapproved_pending_bookings_from_top_packages_and_peak_hours(): void
+    {
+        $owner = User::factory()->owner()->create();
+
+        Booking::factory()->create([
+            'status' => BookingStatus::Pending,
+            'appointment_date' => '2026-11-28',
+            'appointment_time' => '14:00',
+            'package_slug' => 'nezuko',
+            'package_name_id' => 'Nezuko',
+            'package_name_en' => 'Nezuko',
+            'base_duration_minutes' => 90,
+            'total_price_idr' => 265000,
+            'source_channel' => 'website',
+        ]);
+
+        $this->actingAs($owner)->get('/admin?period=7d')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('report.summary.pendingCount', 1)
+                ->where('report.topPackages', [])
+                ->where('report.peakHours.5', ['hour' => '14:00', 'count' => 0]));
+    }
 }

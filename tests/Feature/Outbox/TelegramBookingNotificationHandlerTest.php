@@ -503,6 +503,30 @@ class TelegramBookingNotificationHandlerTest extends TestCase
             && $request['reply_markup'] === ['inline_keyboard' => []]);
     }
 
+    public function test_lifecycle_refresh_without_a_recorded_staff_message_skips_with_no_message(): void
+    {
+        $booking = $this->booking();
+        DB::table('bookings')->where('id', $booking->id)->update([
+            'status' => 'confirmed',
+            'booking_version' => 2,
+            'source_channel' => 'walk_in',
+        ]);
+        $approved = DB::transaction(fn (): OutboxMessage => app(OutboxWriter::class)->record(
+            'booking.approved',
+            "booking.approved:{$booking->id}:2",
+            ['booking_id' => $booking->id, 'booking_version' => 2],
+        ));
+
+        try {
+            $this->handler()->handle($approved);
+            $this->fail('Expected missing staff message refresh to skip with no_message.');
+        } catch (OutboxSkippedException $exception) {
+            $this->assertSame('no_message', $exception->reason());
+        }
+
+        Http::assertNothingSent();
+    }
+
     public function test_the_shipped_config_maps_booking_created_to_the_telegram_handler(): void
     {
         $this->assertSame(

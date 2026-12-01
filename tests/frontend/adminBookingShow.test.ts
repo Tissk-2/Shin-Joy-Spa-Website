@@ -922,7 +922,31 @@ describe("notifications", () => {
       .filter((key) => key.startsWith("ad.notify."))
       .sort();
     expect(idKeys).toEqual(enKeys);
-    expect(idKeys).toHaveLength(29);
+    expect(idKeys).toHaveLength(30);
+  });
+
+  it("renders skipped: no_message cleanly in both English and Indonesian", async () => {
+    const wrapper = mountPage({
+      ...booking,
+      notifications: [
+        notice({
+          event: "booking.approved",
+          channel: "telegram",
+          state: "skipped",
+          detail: "skipped: no_message",
+        }),
+      ],
+      telegramMessage: null,
+    });
+    expect(wrapper.text()).toContain(
+      "Not sent: no staff Telegram message was posted for this booking",
+    );
+
+    await wrapper.get("[data-admin-locale='id']").trigger("click");
+    await settle();
+    expect(wrapper.text()).toContain(
+      "Tidak dikirim: belum ada pesan Telegram staf untuk reservasi ini",
+    );
   });
 
   it("renders auto-declined slot_full system history in both languages", async () => {

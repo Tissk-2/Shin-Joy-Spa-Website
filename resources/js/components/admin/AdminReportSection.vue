@@ -145,7 +145,7 @@ const isPipelineLead = computed(
 const hasCompletionRing = computed(
   () =>
     props.report.summary.completionRate !== null &&
-    props.report.summary.completionRate > 0,
+    props.report.summary.completedCount > 0,
 );
 
 // SVG completion ring (radius 22 -> circumference ~138.23).

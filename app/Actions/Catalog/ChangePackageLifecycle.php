@@ -52,6 +52,8 @@ final class ChangePackageLifecycle
 
             $this->validatePublishable($locked);
             $locked->is_active = true;
+            $locked->pricing_verified_at = null;
+            $locked->pricing_verified_by = null;
             $this->publishActiveChildren($locked, now());
             $locked->lock_version++;
             $locked->save();

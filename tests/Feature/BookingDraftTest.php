@@ -82,6 +82,20 @@ class BookingDraftTest extends TestCase
         $this->assertSame('', $booking->inertiaProps('selection.service'));
     }
 
+    public function test_draft_accepts_full_120_char_name_and_32_char_phone(): void
+    {
+        $longName = str_repeat('A', 120);
+        $user = User::factory()->create(['name' => $longName, 'phone' => '+6281234567890']);
+
+        $this->post('/bookings', $this->payload([
+            'name' => $longName,
+            'phone' => '+62 812-3456-7890',
+        ]));
+
+        $booking = $this->actingAs($user)->get('/booking?service=nezuko');
+        $this->assertSame('2026-09-07', $booking->inertiaProps('draft.date'));
+    }
+
     /**
      * @param  array<string, mixed>  $overrides
      * @return array<string, mixed>

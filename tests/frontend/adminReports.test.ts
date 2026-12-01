@@ -213,7 +213,7 @@ describe("admin Reports section inside /admin", () => {
     );
     expect(wrapper.get("[data-report-hours]").text()).toContain("10");
     expect(wrapper.get("[data-report-outcomes]").text()).toContain(
-      "Expired (past review window)",
+      "Expired (past appointment start)",
     );
     expect(wrapper.get("[data-report-channels]").text()).toContain(
       "Counted across all bookings in this period.",
@@ -334,5 +334,36 @@ describe("admin Reports section inside /admin", () => {
       "No start-time data in this period.",
     );
     expect(wrapper.find("[data-completion-ring]").exists()).toBe(false);
+  });
+
+  it("shows completed count and ring even when a tiny positive completion rate rounds to 0%", async () => {
+    const wrapper = mountPage(
+      sampleReport({
+        summary: {
+          ...sampleReport().summary,
+          totalBookings: 201,
+          completedCount: 1,
+          confirmedCount: 0,
+          pendingCount: 0,
+          cancelledCount: 200,
+          manualCancelledCount: 200,
+          estimatedCompletedRevenueIdr: 265000,
+          confirmedPipelineIdr: 0,
+          completionRate: 0,
+        },
+      }),
+    );
+
+    expect(wrapper.find("[data-completion-ring]").exists()).toBe(true);
+    expect(wrapper.get("[data-kpi='completed']").text()).toContain("1");
+    expect(wrapper.get("[data-kpi='completed']").text()).not.toContain(
+      "No completed visits",
+    );
+
+    await wrapper.get("button[data-admin-locale='id']").trigger("click");
+    await nextTick();
+    expect(wrapper.get("[data-kpi='completed']").text()).toContain(
+      "0% dari reservasi yang diputuskan",
+    );
   });
 });

@@ -132,6 +132,16 @@ class LocaleTest extends TestCase
         );
     }
 
+    public function test_switching_locale_preserves_active_status_flash_banner(): void
+    {
+        $this->withSession(['_flash' => ['new' => [], 'old' => ['status']], 'status' => 'account-deleted'])
+            ->from('/')
+            ->post(route('locale.update'), ['locale' => 'en'])
+            ->assertStatus(303)
+            ->assertSessionHas('locale', 'en')
+            ->assertSessionHas('status', 'account-deleted');
+    }
+
     /**
      * @param  array<string, mixed>  $dictionary
      * @return list<string>

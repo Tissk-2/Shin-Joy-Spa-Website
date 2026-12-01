@@ -180,7 +180,7 @@ class CreateBooking
         }
 
         throw ValidationException::withMessages([
-            'submission_key' => __('validation.unique', ['attribute' => 'submission key']),
+            'submission_key' => __('validation.booking.stale_submission'),
         ]);
     }
 

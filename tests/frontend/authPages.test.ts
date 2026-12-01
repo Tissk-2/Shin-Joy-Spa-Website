@@ -58,8 +58,16 @@ vi.mock("@inertiajs/vue3", async () => {
         patch: vi.fn(),
         defaults: vi.fn(),
         clearErrors: vi.fn(),
+        setError: vi.fn(),
         reset: vi.fn(),
       }) as FormDouble & { wasTransformed: boolean };
+
+      (form.setError as ReturnType<typeof vi.fn>).mockImplementation(
+        (field: string, message: string) => {
+          form.errors[field] = message;
+          return form;
+        },
+      );
 
       form.transform.mockImplementation(
         (
@@ -639,5 +647,43 @@ describe("branded Laravel auth pages", () => {
         /(?:from\s+["'][^"']*(?:src\/auth\.js|src\/useAuth\.js|vue-router)|\b(?:localStorage|sessionStorage)\b)/,
       );
     }
+  });
+
+  it("shows a send-failed alert on VerifyEmail and warns when re-entering the same email", async () => {
+    inertia.page.props = {
+      locale: "en",
+      auth: {
+        user: {
+          id: 9,
+          name: "Ayu",
+          email: "ayu@example.com",
+          phone: "+6281234567890",
+          email_verified_at: null,
+        },
+      },
+    } as typeof inertia.page.props;
+
+    const wrapper = mount(VerifyEmail, {
+      props: { status: "verification-link-failed" },
+      attachTo: document.body,
+    });
+    expect(wrapper.get("[data-verify-send-failed]").text()).toContain(
+      "couldn't send the verification link",
+    );
+    expect(wrapper.get(".verify-address").text()).toContain("Email address:");
+    expect(wrapper.get(".verify-address").text()).not.toContain("Sent to");
+
+    await wrapper.get("[data-verify-change-email]").trigger("click");
+    await wrapper.get("#verify-new-email").setValue("  AYU@Example.COM  ");
+    await wrapper.get("#verify-password").setValue("password");
+    await wrapper.get("[data-verify-change-form]").trigger("submit");
+    await wrapper.vm.$nextTick();
+
+    const changeForm = inertia.forms[inertia.forms.length - 2];
+    expect(changeForm.patch).not.toHaveBeenCalled();
+    expect(wrapper.get("#verify-new-email-error").text()).toContain(
+      "already your current email address",
+    );
+    wrapper.unmount();
   });
 });

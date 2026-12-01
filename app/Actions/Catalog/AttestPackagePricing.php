@@ -2,8 +2,10 @@
 
 namespace App\Actions\Catalog;
 
+use App\Enums\CatalogStatus;
 use App\Enums\PricingBasis;
 use App\Models\Service;
+use App\Models\ServiceVariant;
 use App\Models\User;
 use App\Support\Rooms\RoomOwner;
 use App\Support\Staff\StaffAccessLock;
@@ -42,6 +44,18 @@ final class AttestPackagePricing
                 if ($locked->lock_version !== $version) {
                     throw ValidationException::withMessages([
                         'version' => SaveCatalogPackage::staleValidationMessage(),
+                    ]);
+                }
+
+                if ($locked->catalogStatus() === CatalogStatus::Archived) {
+                    throw ValidationException::withMessages([
+                        'pricing' => __('validation.booking.pricing_archived'),
+                    ]);
+                }
+
+                if (ServiceVariant::query()->where('service_id', $locked->id)->where('is_active', true)->doesntExist()) {
+                    throw ValidationException::withMessages([
+                        'pricing' => __('validation.booking.pricing_requires_active_variant'),
                     ]);
                 }
 

@@ -496,7 +496,7 @@ export default {
     "b.err.duration": "Mohon pilih durasi.",
     "b.err.extension": "Mohon pilih tambahan yang tersedia.",
     "b.err.date": "Mohon pilih tanggal.",
-    "b.err.dateTooFar": "Pilih tanggal dalam 365 hari ke depan.",
+    "b.err.dateTooFar": "Pilih tanggal dalam {days} hari ke depan.",
     "b.err.time": "Mohon pilih waktu.",
     "auth.brand": "Shin Joy Spa Malang",
     "auth.login.title": "Masuk ke akun Anda",
@@ -539,6 +539,11 @@ export default {
     "auth.verify.sub":
       "Periksa email Anda dan buka tautan verifikasi untuk mengakses akun.",
     "auth.verify.sent": "Tautan verifikasi baru telah dikirim ke email Anda.",
+    "auth.verify.sendFailed":
+      "Email Anda telah diperbarui, tetapi tautan verifikasi belum berhasil dikirim saat ini. Gunakan tombol di bawah untuk mengirim ulang.",
+    "auth.verify.addressLabel": "Alamat email:",
+    "auth.verify.sameEmail":
+      "Alamat email tersebut sudah menjadi email akun Anda saat ini. Gunakan tombol kirim ulang di bawah jika perlu tautan baru.",
     "auth.verify.resend": "Kirim ulang email verifikasi",
     "auth.verify.resending": "Mengirim ulang...",
     "auth.verify.error":
@@ -745,7 +750,7 @@ export default {
     "ad.reports.kpiTotalSub": "{confirmed} terkonfirmasi · {pending} menunggu",
     "ad.reports.kpiTotalAll": "Semua status pada periode ini",
     "ad.reports.kpiCompleted": "Selesai dilayani",
-    "ad.reports.kpiCompletedRate": "{rate}% dari kunjungan selesai & batal",
+    "ad.reports.kpiCompletedRate": "{rate}% dari reservasi yang diputuskan",
     "ad.reports.kpiCompletedNone":
       "Belum ada kunjungan yang selesai atau batal.",
     "ad.reports.kpiCompletedZero":
@@ -781,13 +786,14 @@ export default {
     "ad.reports.trendDetail":
       "{date}: {total} reservasi ({completed} selesai, {active} aktif, {lost} batal/tidak hadir)",
     "ad.reports.packagesTitle": "Paket & durasi terlaris",
-    "ad.reports.packagesSub": "Dihitung dari reservasi aktif dan selesai.",
+    "ad.reports.packagesSub":
+      "Dihitung dari reservasi terkonfirmasi dan selesai.",
     "ad.reports.packagesEmpty":
       "Belum ada reservasi aktif atau selesai pada periode ini.",
     "ad.reports.bookingCount": "{n} reservasi",
     "ad.reports.hoursTitle": "Jam kunjungan favorit",
     "ad.reports.hoursSub":
-      "Distribusi jam mulai (WIB) untuk reservasi aktif dan selesai.",
+      "Distribusi jam mulai (WIB) untuk reservasi terkonfirmasi dan selesai.",
     "ad.reports.hoursEmpty": "Belum ada distribusi jam pada periode ini.",
     "ad.reports.outcomesTitle": "Rincian status reservasi",
     "ad.reports.outcomeCompleted": "Selesai dilayani",
@@ -795,7 +801,7 @@ export default {
     "ad.reports.outcomePending": "Menunggu tanggapan",
     "ad.reports.outcomeAwaitingPayment": "Menunggu pembayaran",
     "ad.reports.outcomeManualCancelled": "Dibatalkan (staf atau tamu)",
-    "ad.reports.outcomeExpired": "Kedaluwarsa (belum ditanggapi)",
+    "ad.reports.outcomeExpired": "Kedaluwarsa (lewat jam mulai)",
     "ad.reports.outcomeSlotFull": "Ditolak otomatis (ruangan penuh)",
     "ad.reports.outcomeNoShow": "Tidak hadir",
     "ad.reports.channelsTitle": "Sumber reservasi",
@@ -1145,6 +1151,8 @@ export default {
     "ad.notify.skip.superseded": "digantikan oleh keputusan yang lebih baru",
     "ad.notify.skip.awaiting_payment": "menunggu pembayaran online",
     "ad.notify.skip.no_email": "reservasi ini tidak memiliki alamat email",
+    "ad.notify.skip.no_message":
+      "belum ada pesan Telegram staf untuk reservasi ini",
     "ad.notify.telegram.sending":
       "Belum terkonfirmasi terkirim. Salinannya mungkin sudah ada di obrolan staf.",
     "ad.notify.telegram.sent.current":
@@ -1680,7 +1688,7 @@ export default {
     "b.err.duration": "Please choose a duration.",
     "b.err.extension": "Please choose an available extension.",
     "b.err.date": "Please choose a date.",
-    "b.err.dateTooFar": "Choose a date within the next 365 days.",
+    "b.err.dateTooFar": "Choose a date within the next {days} days.",
     "b.err.time": "Please choose a time.",
     "auth.brand": "Shin Joy Spa Malang",
     "auth.login.title": "Log in to your account",
@@ -1722,6 +1730,11 @@ export default {
     "auth.verify.sub":
       "Check your email and open the verification link to access your account.",
     "auth.verify.sent": "A new verification link has been sent to your email.",
+    "auth.verify.sendFailed":
+      "Your email was updated, but we couldn't send the verification link right now. Use the button below to resend it.",
+    "auth.verify.addressLabel": "Email address:",
+    "auth.verify.sameEmail":
+      "That is already your current email address. Use Resend below if you need a new link.",
     "auth.verify.resend": "Resend verification email",
     "auth.verify.resending": "Resending...",
     "auth.verify.error":
@@ -1961,13 +1974,13 @@ export default {
     "ad.reports.trendDetail":
       "{date}: {total} booking ({completed} completed, {active} active, {lost} lost)|{date}: {total} bookings ({completed} completed, {active} active, {lost} lost)",
     "ad.reports.packagesTitle": "Top treatments & durations",
-    "ad.reports.packagesSub": "Counted from active and completed bookings.",
+    "ad.reports.packagesSub": "Counted from confirmed and completed bookings.",
     "ad.reports.packagesEmpty":
       "No active or completed bookings in this period.",
     "ad.reports.bookingCount": "{n} booking|{n} bookings",
     "ad.reports.hoursTitle": "Peak appointment hours",
     "ad.reports.hoursSub":
-      "Start-time distribution (WIB) for active and completed visits.",
+      "Start-time distribution (WIB) for confirmed and completed visits.",
     "ad.reports.hoursEmpty": "No start-time data in this period.",
     "ad.reports.outcomesTitle": "Booking outcomes",
     "ad.reports.outcomeCompleted": "Completed",
@@ -1975,7 +1988,7 @@ export default {
     "ad.reports.outcomePending": "Waiting for response",
     "ad.reports.outcomeAwaitingPayment": "Awaiting payment",
     "ad.reports.outcomeManualCancelled": "Cancelled (staff or guest)",
-    "ad.reports.outcomeExpired": "Expired (past review window)",
+    "ad.reports.outcomeExpired": "Expired (past appointment start)",
     "ad.reports.outcomeSlotFull": "Auto-declined (rooms full)",
     "ad.reports.outcomeNoShow": "No-show",
     "ad.reports.channelsTitle": "Booking channels",
@@ -2321,6 +2334,8 @@ export default {
     "ad.notify.skip.superseded": "a newer decision replaced it",
     "ad.notify.skip.awaiting_payment": "waiting for online payment",
     "ad.notify.skip.no_email": "this booking has no email address",
+    "ad.notify.skip.no_message":
+      "no staff Telegram message was posted for this booking",
     "ad.notify.telegram.sending":
       "Not confirmed as delivered. A copy may already be in the staff chat.",
     "ad.notify.telegram.sent.current":

@@ -708,5 +708,19 @@ describe("booking page availability integration", () => {
       expect(wrapper.get("#f-time-error").text()).toBe("");
       wrapper.unmount();
     });
+
+    it("interpolates the configured booking horizon into the date-too-far error and sets field maxlengths", async () => {
+      vi.mocked(fetch).mockResolvedValue(ok(labelled(true)));
+      const wrapper = mountPage(true, { bookingHorizonDays: 30 });
+      expect(wrapper.get("#f-name").attributes("maxlength")).toBe("120");
+      expect(wrapper.get("#f-phone").attributes("maxlength")).toBe("32");
+      expect(wrapper.get("#f-notes").attributes("maxlength")).toBe("1000");
+
+      await wrapper.get("#f-name").setValue("Ayu");
+      await wrapper.get("#f-date").setValue("2099-10-15");
+      await wrapper.get("form").trigger("submit");
+      expect(wrapper.get("#f-date-error").text()).toContain("30 days");
+      wrapper.unmount();
+    });
   });
 });

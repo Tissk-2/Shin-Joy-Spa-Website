@@ -545,6 +545,9 @@ const reviewNotes = computed(
 );
 function translateError(message?: string): string {
   if (!message) return "";
+  if (message === "b.err.dateTooFar") {
+    return tr(message, { days: props.bookingHorizonDays ?? 365 });
+  }
   return message.startsWith("b.") ? tr(message) : message;
 }
 function fieldError(field: SubmittedField): string {
@@ -1094,6 +1097,7 @@ function confirm(): void {
                     ref="nameInput"
                     v-model="bookingForm.name"
                     type="text"
+                    maxlength="120"
                     autocomplete="name"
                     :aria-invalid="fieldError('name') ? 'true' : undefined"
                     :aria-describedby="describedBy('name')"
@@ -1107,6 +1111,7 @@ function confirm(): void {
                     id="f-phone"
                     v-model="bookingForm.phone"
                     type="tel"
+                    maxlength="32"
                     autocomplete="tel"
                     :aria-invalid="fieldError('phone') ? 'true' : undefined"
                     :aria-describedby="describedBy('phone')"
@@ -1119,6 +1124,7 @@ function confirm(): void {
                   ><textarea
                     id="f-notes"
                     v-model="bookingForm.notes"
+                    maxlength="1000"
                     :placeholder="tr('b.fnotesph')"
                     :aria-invalid="fieldError('notes') ? 'true' : undefined"
                     :aria-describedby="describedBy('notes')"

@@ -30,11 +30,13 @@ const resendError = ref("");
 const pageTitle = computed(
   () => `${tr("auth.verify.title")} · ${tr("auth.brand")}`,
 );
-const statusMessage = computed(() =>
-  props.status === "verification-link-sent"
+const sendFailed = computed(() => props.status === "verification-link-failed");
+const statusMessage = computed(() => {
+  if (sendFailed.value) return "";
+  return props.status === "verification-link-sent"
     ? tr("auth.verify.sent")
-    : props.status,
-);
+    : props.status;
+});
 
 function submit(): void {
   resendError.value = "";
@@ -62,11 +64,19 @@ function closeChange(): void {
 }
 
 function submitChange(): void {
+  const normalized = String(changeForm.email).trim().toLowerCase();
+  if (
+    account.value?.email &&
+    normalized === account.value.email.trim().toLowerCase()
+  ) {
+    changeForm.setError("email", tr("auth.verify.sameEmail"));
+    return;
+  }
   changeForm
     .transform((data) => ({
       ...data,
       name: account.value?.name ?? data.name,
-      email: String(data.email).trim().toLowerCase(),
+      email: normalized,
     }))
     .patch("/settings/profile", {
       preserveScroll: true,
@@ -98,6 +108,16 @@ function submitChange(): void {
       {{ statusMessage }}
     </p>
     <p
+      v-if="sendFailed"
+      class="err"
+      role="alert"
+      aria-live="assertive"
+      aria-atomic="true"
+      data-verify-send-failed
+    >
+      {{ tr("auth.verify.sendFailed") }}
+    </p>
+    <p
       v-if="resendError"
       class="err"
       role="alert"
@@ -108,7 +128,8 @@ function submitChange(): void {
     </p>
 
     <p v-if="account?.email" class="verify-address">
-      {{ tr("auth.verify.sentTo") }} <strong>{{ account.email }}</strong>
+      {{ tr(sendFailed ? "auth.verify.addressLabel" : "auth.verify.sentTo") }}
+      <strong>{{ account.email }}</strong>
       <button
         v-if="!changing"
         ref="changeToggle"
