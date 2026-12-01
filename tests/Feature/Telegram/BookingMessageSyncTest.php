@@ -7,6 +7,7 @@ use App\Actions\CancelBooking;
 use App\Enums\BookingStatus;
 use App\Exceptions\Outbox\OutboxPermanentException;
 use App\Exceptions\Outbox\OutboxRetryableException;
+use App\Exceptions\Outbox\OutboxSkippedException;
 use App\Models\Booking;
 use App\Models\OutboxMessage;
 use App\Models\TelegramActionToken;
@@ -181,7 +182,12 @@ class BookingMessageSyncTest extends TestCase
         $booking = $this->booking();
         $this->approve($booking, $this->staff());
 
-        $this->handle($this->event('booking.approved', $booking));
+        try {
+            $this->handle($this->event('booking.approved', $booking));
+            $this->fail('Expected missing staff message refresh to skip with no_message.');
+        } catch (OutboxSkippedException $exception) {
+            $this->assertSame('no_message', $exception->reason());
+        }
 
         Http::assertNothingSent();
         $this->assertSame(0, TelegramBookingMessage::query()->count());
