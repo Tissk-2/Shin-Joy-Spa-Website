@@ -83,7 +83,7 @@ final class AutoDeclineUnfillablePending
             ->whereNotNull('starts_at')
             ->whereNotNull('treatment_ends_at')
             ->whereIn('service_variant_id', $affectedVariantIds)
-            ->where('treatment_ends_at', '>', $from->utc()->format('Y-m-d H:i:s'))
+            ->where('starts_at', '>', $from->utc()->format('Y-m-d H:i:s'))
             ->whereNotExists(function ($sub): void {
                 $sub->selectRaw('1')
                     ->from('room_reservations')

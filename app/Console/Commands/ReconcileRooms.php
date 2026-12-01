@@ -9,6 +9,7 @@ use App\Models\RoomReservation;
 use App\Queries\RoomAssignmentAudit;
 use App\Support\Bookings\BookingMutation;
 use App\Support\Rooms\RoomBlockInterval;
+use App\Support\Scheduling\AutoDeclineUnfillablePending;
 use App\Support\Scheduling\RoomAllocator;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
@@ -98,8 +99,18 @@ final class ReconcileRooms extends Command
         }
 
         try {
-            $reservation = (new BookingMutation)->run($booking->id,
-                fn (Booking $locked) => (new RoomAllocator)->allocateLocked($locked, $room->id));
+            $reservation = (new BookingMutation)->run($booking->id, function (Booking $locked) use ($room): RoomReservation {
+                $reservation = (new RoomAllocator)->allocateLocked($locked, $room->id);
+                if ($reservation->wasRecentlyCreated) {
+                    (new AutoDeclineUnfillablePending)->declineLocked(
+                        CarbonImmutable::instance($reservation->starts_at)->utc(),
+                        CarbonImmutable::instance($reservation->ends_at)->utc(),
+                        $locked->getKey(),
+                    );
+                }
+
+                return $reservation;
+            });
         } catch (ValidationException $error) {
             $this->line('Not assigned: '.collect($error->errors())->flatten()->first().' Nothing was changed.');
 

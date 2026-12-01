@@ -585,4 +585,66 @@ describe("admin package form", () => {
       "It cannot change once published.",
     );
   });
+
+  it("warns non-owners before saving pricing changes or new active variants, and flags pending bookings", async () => {
+    const verifiedPublished = {
+      ...draftPackage,
+      version: 5,
+      categoryId: 5,
+      slug: "signature-massage",
+      nameId: "Pijat",
+      nameEn: "Massage",
+      pricingBasis: "per_person" as const,
+      minGuests: 1,
+      maxGuests: 3,
+      pricingVerified: true,
+      status: "published" as const,
+      isPublished: true,
+      pendingBookingsCount: 2,
+      variants: [
+        {
+          id: 11,
+          code: "base-60",
+          mode: "regular" as const,
+          durationMinutes: 60,
+          priceIdr: 180000,
+          isActive: true,
+          displayOrder: 0,
+          isPublished: true,
+        },
+      ],
+      can: { ...draftPackage.can, update: true, attestPricing: false },
+    };
+
+    const staff = mountForm(verifiedPublished);
+    expect(staff.get("[data-pending-bookings-warning]").text()).toContain("2");
+    expect(staff.find("[data-non-owner-pricing-warning]").exists()).toBe(false);
+    expect(staff.find("[data-unmapped-variant-warning]").exists()).toBe(false);
+
+    // Changing a variant price warns staff that Owner verification will be cleared.
+    await staff.get('[name="variants.0.priceIdr"]').setValue("200000");
+    await nextTick();
+    expect(staff.get("[data-non-owner-pricing-warning]").text()).toContain(
+      "limit this package to 1 guest",
+    );
+
+    // Adding a new active variant on a published package warns that rooms must be mapped by Owner.
+    await staff.get("#package-variants [data-choice-add]").trigger("click");
+    await nextTick();
+    expect(staff.get("[data-unmapped-variant-warning]").text()).toContain(
+      "no compatible rooms until the owner assigns them",
+    );
+
+    // Owners do not see the non-owner warnings.
+    const owner = mountForm({
+      ...verifiedPublished,
+      can: { ...verifiedPublished.can, attestPricing: true },
+    });
+    await owner.get('[name="variants.0.priceIdr"]').setValue("200000");
+    await owner.get("#package-variants [data-choice-add]").trigger("click");
+    await nextTick();
+    expect(owner.find("[data-non-owner-pricing-warning]").exists()).toBe(false);
+    expect(owner.find("[data-unmapped-variant-warning]").exists()).toBe(false);
+    expect(owner.find("[data-pending-bookings-warning]").exists()).toBe(true);
+  });
 });

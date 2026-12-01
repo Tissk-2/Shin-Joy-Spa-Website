@@ -88,35 +88,49 @@ final class SaveRoom
         }
     }
 
-    /** @return list<int> Previously compatible variant IDs when the room's supply is reduced. */
+    /** @return list<int> Previously compatible variant IDs when an active room's supply is reduced. */
     private function protect(Room $room, array $input, CarbonImmutable $now): array
     {
         $currentIds = array_map('intval', DB::table('room_service_variant')->where('room_id', $room->id)->orderBy('service_variant_id')->lockForUpdate()->pluck('service_variant_id')->all());
-        $removed = array_diff($currentIds, $input['compatibleVariantIds']) !== [];
+        $removedIds = array_values(array_diff($currentIds, $input['compatibleVariantIds']));
+        $removed = $removedIds !== [];
         $lowerCapacity = $input['capacity'] < $room->capacity;
         $changedType = $input['type'] !== $room->type;
         $deactivating = $room->is_active && ! $input['isActive'];
-        if (! $deactivating && ! $removed && ! $lowerCapacity && ! $changedType) {
+        $moreCleaning = $room->is_active && $input['cleaningMinutes'] > $room->cleaning_minutes;
+        if (! $deactivating && ! $removed && ! $lowerCapacity && ! $changedType && ! $moreCleaning) {
             return [];
         }
-        $holds = DB::table('room_reservations')->where('room_id', $room->id)->whereNull('released_at')
-            ->where('ends_at', '>', $now->format('Y-m-d H:i:s.u'))->orderBy('id')->lockForUpdate()->get();
-        $bookings = DB::table('bookings')->whereIn('id', $holds->pluck('booking_id'))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
-        $conflicts = [];
-        foreach ($holds as $hold) {
-            $booking = $bookings->get($hold->booking_id);
-            $invalid = $deactivating || ! $booking
-                || ($lowerCapacity && (! RoomInput::integer($booking->guests, 1, 4294967295) || $booking->guests > $input['capacity']))
-                || ($changedType && $booking->requested_room_type !== null && $booking->requested_room_type !== $input['type'])
-                || ($removed && (! RoomInput::integer($booking->service_variant_id, 1, PHP_INT_MAX) || ! in_array((int) $booking->service_variant_id, $input['compatibleVariantIds'], true)));
-            if ($invalid) {
-                $conflicts[] = $booking?->reference ?: '#'.$hold->booking_id;
+        if ($deactivating || $removed || $lowerCapacity || $changedType) {
+            $holds = DB::table('room_reservations')->where('room_id', $room->id)->whereNull('released_at')
+                ->where('ends_at', '>', $now->format('Y-m-d H:i:s.u'))->orderBy('id')->lockForUpdate()->get();
+            $bookings = DB::table('bookings')->whereIn('id', $holds->pluck('booking_id'))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $conflicts = [];
+            foreach ($holds as $hold) {
+                $booking = $bookings->get($hold->booking_id);
+                $invalid = $deactivating || ! $booking
+                    || ($lowerCapacity && (! RoomInput::integer($booking->guests, 1, 4294967295) || $booking->guests > $input['capacity']))
+                    || ($changedType && $booking->requested_room_type !== null && $booking->requested_room_type !== $input['type'])
+                    || ($removed && (! RoomInput::integer($booking->service_variant_id, 1, PHP_INT_MAX) || ! in_array((int) $booking->service_variant_id, $input['compatibleVariantIds'], true)));
+                if ($invalid) {
+                    $conflicts[] = $booking?->reference ?: '#'.$hold->booking_id;
+                }
+            }
+            if ($conflicts !== []) {
+                throw ValidationException::withMessages(['room' => __('admin.rooms.conflict', [
+                    'references' => implode(', ', array_slice(array_unique($conflicts), 0, 10)), 'count' => count($conflicts),
+                ])]);
             }
         }
-        if ($conflicts !== []) {
-            throw ValidationException::withMessages(['room' => __('admin.rooms.conflict', [
-                'references' => implode(', ', array_slice(array_unique($conflicts), 0, 10)), 'count' => count($conflicts),
-            ])]);
+
+        // Editing an already-inactive room never reduces active supply.
+        if (! $room->is_active) {
+            return [];
+        }
+
+        // When only variant compatibility changed, only removed variants lost supply.
+        if (! $deactivating && ! $lowerCapacity && ! $changedType && ! $moreCleaning) {
+            return $removedIds;
         }
 
         return $currentIds;

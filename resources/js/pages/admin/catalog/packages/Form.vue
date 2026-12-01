@@ -73,6 +73,39 @@ const initialOtherDraftState = otherDraftState();
 const hasOtherEdits = computed(
   () => cover.value !== null || otherDraftState() !== initialOtherDraftState,
 );
+function pricingDraftState(): string {
+  const serializeChoices = (rows: readonly CatalogChoiceInput[]) =>
+    rows.map((row) => [
+      row.id ?? null,
+      row.mode,
+      row.durationMinutes.trim(),
+      row.priceIdr.trim(),
+      row.isActive,
+    ]);
+  return JSON.stringify({
+    pricingBasis: values.value.pricingBasis,
+    minGuests: values.value.minGuests.trim(),
+    maxGuests: values.value.maxGuests.trim(),
+    variants: serializeChoices(variants.value),
+    extensions: serializeChoices(extensions.value),
+  });
+}
+const initialPricingDraftState = pricingDraftState();
+const willClearPricingVerification = computed(
+  () =>
+    !packageItem.can.attestPricing &&
+    packageItem.pricingVerified &&
+    pricingDraftState() !== initialPricingDraftState,
+);
+const hasNewActivePublishedVariant = computed(
+  () =>
+    !packageItem.can.attestPricing &&
+    packageItem.status === "published" &&
+    variants.value.some((row) => row.id === undefined && row.isActive),
+);
+const pendingBookingsCount = computed(
+  () => packageItem.pendingBookingsCount ?? 0,
+);
 const processing = ref(false);
 const errors = ref<Record<string, string>>({});
 const lockedSlug = packageItem.isPublished;
@@ -529,6 +562,34 @@ function attest(): void {
             :disabled="processing"
             @update:rows="extensions = $event"
           />
+          <p
+            v-if="pendingBookingsCount > 0"
+            class="admin-callout admin-callout--warning"
+            role="status"
+            data-pending-bookings-warning
+          >
+            {{
+              tr("ad.catalog.form.pendingBookingsWarning", {
+                count: String(pendingBookingsCount),
+              })
+            }}
+          </p>
+          <p
+            v-if="willClearPricingVerification"
+            class="admin-callout admin-callout--warning"
+            role="status"
+            data-non-owner-pricing-warning
+          >
+            {{ tr("ad.catalog.form.nonOwnerPricingWarning") }}
+          </p>
+          <p
+            v-if="hasNewActivePublishedVariant"
+            class="admin-callout admin-callout--warning"
+            role="status"
+            data-unmapped-variant-warning
+          >
+            {{ tr("ad.catalog.form.unmappedVariantWarning") }}
+          </p>
           <p v-if="processing" role="status">
             {{ tr("ad.catalog.processing") }}
           </p>

@@ -12,6 +12,7 @@ use App\Models\RoomBlock;
 use App\Models\RoomReservation;
 use App\Models\Service;
 use App\Models\ServiceCategory;
+use App\Models\ServiceExtension;
 use App\Models\ServiceVariant;
 use App\Models\User;
 use App\Queries\BookingReadinessQuery;
@@ -181,6 +182,50 @@ class RoomAssignmentAuditTest extends TestCase
         $output = Artisan::output();
         $this->assertStringContainsString('Bookings that need a room: 0', $output);
         $this->assertStringContainsString('Conflicts: 0', $output);
+    }
+
+    public function test_pending_audit_catches_disabled_extension_and_out_of_hours_and_conflicts_handle_corrupt_terminations(): void
+    {
+        $service = $this->ready();
+        $room = Room::query()->where('code', 'room')->firstOrFail();
+
+        $extension = ServiceExtension::create([
+            'service_id' => $service->id,
+            'code' => 'retired-ext',
+            'treatment_mode' => 'regular',
+            'duration_minutes' => 30,
+            'price_idr' => 50000,
+            'display_order' => 0,
+            'is_active' => false,
+            'published_at' => now(),
+        ]);
+
+        // Disabled extension is caught as unavailable treatment.
+        $this->booking('SJ-EXT', BookingStatus::Pending, '2026-11-10 03:00:00', '2026-11-10', '10:00', [
+            'service_extension_id' => $extension->id,
+            'extension_choice_code' => 'retired-ext',
+            'extension_duration_minutes' => 30,
+            'extension_price_idr' => 50000,
+            'total_duration_minutes' => 90,
+        ]);
+
+        // Treatment finishing past 21:00 WIB (20:00 + 90m) is caught as invalid schedule.
+        $this->booking('SJ-LATE', BookingStatus::Pending, '2026-11-10 13:00:00', '2026-11-10', '20:00', [
+            'total_duration_minutes' => 90,
+        ]);
+
+        $pendingIssues = (new RoomAssignmentAudit)->pendingIssues(CarbonImmutable::now());
+        $this->assertSame([
+            '[pending] Booking SJ-EXT on 2026-11-10 10:00 WIB has no offered treatment or active compatible room for 1 guest; approval will be refused.',
+            '[pending] Booking SJ-LATE on 2026-11-10 20:00 WIB has no catalog treatment or an invalid group or duration; approval will be refused. Decline it and record a new booking.',
+        ], $pendingIssues);
+
+        // Corrupt room_block_terminations row reports a [conflicts] issue instead of crashing.
+        $block = $this->block($room, '2026-11-10 05:00:00', '2026-11-10 06:00:00');
+        $this->terminate($block, 'cancel_future', '2026-11-10 05:30:00.000000', '2026-11-10 05:00:00', '2026-11-10 06:00:00');
+        $conflicts = (new RoomAssignmentAudit)->conflicts(CarbonImmutable::now());
+        $this->assertCount(1, $conflicts);
+        $this->assertStringStartsWith('[conflicts]', $conflicts[0]);
     }
 
     private function ready(): Service

@@ -14,6 +14,38 @@ use Throwable;
 
 final class RoomAllocator
 {
+    private const CATALOG_UNAVAILABLE_MESSAGE = 'The referenced treatment catalog is no longer available.';
+
+    private const CATALOG_ERROR_MESSAGES = [
+        self::CATALOG_UNAVAILABLE_MESSAGE,
+        'The saved treatment references are inconsistent.',
+        'The saved extension selection is incomplete or its reference is missing.',
+        'The saved extension references are inconsistent.',
+    ];
+
+    public static function isCatalogError(ValidationException $error): bool
+    {
+        $messages = $error->errors()['room'] ?? [];
+
+        return $messages !== [] && in_array($messages[0], self::CATALOG_ERROR_MESSAGES, true);
+    }
+
+    /**
+     * Read-only validation matching allocateLocked()'s schedule and catalog rules.
+     *
+     * @return 'ok'|'invalid'|'unavailable'
+     */
+    public function auditScheduleAndCatalog(object $saved): string
+    {
+        try {
+            $this->start($saved);
+        } catch (ValidationException) {
+            return 'invalid';
+        }
+
+        return $this->auditCatalog($saved);
+    }
+
     public function allocateLocked(Booking $booking, ?int $onlyRoomId = null): RoomReservation
     {
         (new RoomBlockTerminationSchema)->requireReadable();
@@ -184,10 +216,60 @@ final class RoomAllocator
     {
         $row = DB::table($table)->where('id', $id)->lockForUpdate()->first();
         if (! $row || ! $row->is_active || $row->published_at === null) {
-            $this->fail('The referenced treatment catalog is no longer available.');
+            $this->fail(self::CATALOG_UNAVAILABLE_MESSAGE);
         }
 
         return $row;
+    }
+
+    /** @return 'ok'|'invalid'|'unavailable' */
+    private function auditCatalog(object $saved): string
+    {
+        if ($saved->service_id === null || $saved->service_variant_id === null) {
+            return 'invalid';
+        }
+        $service = DB::table('services')->where('id', $saved->service_id)->first();
+        if (! $service) {
+            return 'invalid';
+        }
+        $category = DB::table('service_categories')->where('id', $service->category_id)->first();
+        if (! $category) {
+            return 'invalid';
+        }
+        $variant = DB::table('service_variants')->where('id', $saved->service_variant_id)->first();
+        if (! $variant) {
+            return 'invalid';
+        }
+        if ((int) $variant->service_id !== (int) $saved->service_id || $variant->treatment_mode !== $saved->treatment_mode) {
+            return 'invalid';
+        }
+        if (! $service->is_active || $service->published_at === null
+            || ! $category->is_active || $category->published_at === null
+            || ! $variant->is_active || $variant->published_at === null) {
+            return 'unavailable';
+        }
+
+        $hasExtension = $saved->service_extension_id !== null || $saved->extension_choice_code !== null
+            || $saved->extension_duration_minutes !== null || $saved->extension_price_idr !== null;
+        if ($hasExtension) {
+            if ($saved->service_extension_id === null || $saved->extension_choice_code === null
+                || trim((string) $saved->extension_choice_code) === '' || $saved->extension_duration_minutes === null
+                || $saved->extension_price_idr === null) {
+                return 'invalid';
+            }
+            $extension = DB::table('service_extensions')->where('id', $saved->service_extension_id)->first();
+            if (! $extension) {
+                return 'invalid';
+            }
+            if ((int) $extension->service_id !== (int) $saved->service_id || $extension->treatment_mode !== $saved->treatment_mode) {
+                return 'invalid';
+            }
+            if (! $extension->is_active || $extension->published_at === null) {
+                return 'unavailable';
+            }
+        }
+
+        return 'ok';
     }
 
     private function integer(mixed $value, int $min, int $max): bool

@@ -66,7 +66,7 @@ export default {
     "ad.settings.purpose":
       "Menyimpan pengaturan ini menyiapkan alur ketersediaan mendatang. Pengaturan ini belum mengubah batas pemesanan pelanggan atau mengaktifkan penjadwalan.",
     "ad.settings.purposeActive":
-      "Batas pemesanan ini sedang aktif dan berlaku langsung pada kalender reservasi pelanggan.",
+      "Batas pemesanan ini sedang aktif dan berlaku langsung pada kalender reservasi pelanggan (09.00–21.00 WIB setiap hari). Target dan jam peninjauan di bawah disimpan untuk rilis berikutnya dan belum diberlakukan.",
     "ad.settings.unconfigured":
       "Pengaturan pemesanan belum dikonfigurasi. Isi semua nilai wajib sebelum peluncuran.",
     "ad.settings.unavailable":
@@ -88,12 +88,14 @@ export default {
     "ad.settings.paymentOff":
       "Pembayaran online belum aktif, jadi nilai ini belum berpengaruh. Nilai tetap disimpan untuk saat pembayaran online diaktifkan.",
     "ad.settings.review_target_minutesHelp":
-      "Berapa lama permintaan boleh menunggu tanggapan staf, dihitung hanya selama jam peninjauan. Contoh: 60 berarti 1 jam.",
+      "Disimpan untuk batas waktu tanggapan staf mendatang selama jam peninjauan (belum diberlakukan). Contoh: 60 berarti 1 jam.",
     "ad.settings.minimum_checkout_minutesHelp":
       "Bilangan bulat 1–60 menit. Batas pembayaran adalah 60 menit setelah persetujuan, paling lambat saat janji dimulai.",
     "ad.settings.hours": "Jam peninjauan mingguan (WIB)",
+    "ad.settings.reviewInactiveNote":
+      "Belum aktif. Nilai ini disimpan untuk alur batas waktu peninjauan mendatang. Kalender reservasi pelanggan saat ini tetap buka setiap hari pukul 09.00–21.00 WIB, dan permintaan menunggu kedaluwarsa saat jam janji dimulai — menghapus hari di sini tidak menutup pemesanan.",
     "ad.settings.hoursHelp":
-      "Tulis jam seperti 09:00 sampai 17:00. Hari tanpa jam dianggap tutup. Jam yang lewat tengah malam dibagi ke dua hari, misalnya 22:00 sampai 24:00 lalu 00:00 sampai 02:00.",
+      "Tulis jam seperti 09:00 sampai 17:00 (WIB). Jam yang lewat tengah malam dibagi ke dua hari, misalnya 22:00 sampai 24:00 lalu 00:00 sampai 02:00. Jam ini belum menutup kalender reservasi pelanggan.",
     "ad.settings.noHours":
       "Belum ada jam peninjauan. Tambahkan setidaknya satu rentang jam.",
     "ad.settings.weekday": "Hari",
@@ -925,6 +927,12 @@ export default {
       "Dasar harga, harga pilihan, dan cakupan tamu harus diverifikasi pemilik. Perubahan pada salah satunya menghapus verifikasi.",
     "ad.catalog.form.pricingOwnerOnly":
       "Hanya pemilik yang dapat memverifikasi harga paket.",
+    "ad.catalog.form.nonOwnerPricingWarning":
+      "Menyimpan perubahan harga, rentang tamu, atau pilihan akan menghapus verifikasi harga pemilik dan membatasi paket ini untuk 1 tamu sampai pemilik memverifikasi harga lagi.",
+    "ad.catalog.form.unmappedVariantWarning":
+      "Pilihan aktif baru pada paket yang sudah terbit belum memiliki ruangan yang sesuai sampai pemilik mengaturnya di halaman Ruangan. Tamu belum bisa memesan pilihan baru ini sampai ruangan ditetapkan.",
+    "ad.catalog.form.pendingBookingsWarning":
+      "Ada {count} permintaan reservasi menunggu untuk paket ini. Mengarsipkan paket atau menonaktifkan pilihan akan membuat staf tidak dapat menyetujui permintaan tersebut.",
     "ad.catalog.form.active": "Aktif",
     "ad.catalog.form.emptyRows": "Belum ada pilihan.",
     "ad.catalog.form.addRow": "Tambah pilihan",
@@ -1244,7 +1252,7 @@ export default {
     "ad.settings.purpose":
       "Saving these settings prepares the future availability flow. They do not yet change customer booking limits or activate scheduling.",
     "ad.settings.purposeActive":
-      "These booking limits are active and apply directly to the customer booking calendar.",
+      "These booking limits are active and apply directly to the customer booking calendar. Booking horizon and minimum lead time govern the 09:00–21:00 WIB calendar; review target and weekly review hours are saved for a later release and are not enforced yet.",
     "ad.settings.unconfigured":
       "Booking settings are not configured. Complete all required values before launch.",
     "ad.settings.unavailable":
@@ -1265,12 +1273,14 @@ export default {
     "ad.settings.paymentOff":
       "Online payment is off, so this value has no effect yet. It is still saved for when online payment is turned on.",
     "ad.settings.review_target_minutesHelp":
-      "How long a request may wait for a staff answer, counted only during review hours. For example: 60 means 1 hour.",
+      "Saved for a future staff response deadline counted during review hours (not enforced yet). For example: 60 means 1 hour.",
     "ad.settings.minimum_checkout_minutesHelp":
       "Whole number from 1–60 minutes. Payment is due 60 minutes after approval, capped at appointment start.",
     "ad.settings.hours": "Weekly review hours (WIB)",
+    "ad.settings.reviewInactiveNote":
+      "Not active yet. Saved for a future review-deadline workflow. The customer booking calendar currently stays open 09:00–21:00 WIB every day, and pending requests expire at their appointment start time — removing a weekday here does not close bookings.",
     "ad.settings.hoursHelp":
-      "Write times like 09:00 to 17:00. Days without hours count as closed. Hours past midnight go on two days, for example 22:00 to 24:00, then 00:00 to 02:00.",
+      "Write times like 09:00 to 17:00 (WIB). Hours past midnight go on two days, for example 22:00 to 24:00, then 00:00 to 02:00. These hours do not close the customer booking calendar yet.",
     "ad.settings.noHours": "No review hours yet. Add at least one time range.",
     "ad.settings.weekday": "Weekday",
     "ad.settings.chooseDay": "Choose a day",
@@ -2097,6 +2107,12 @@ export default {
       "The pricing basis, option prices, and guest coverage must be verified by the owner. Changing any of them clears verification.",
     "ad.catalog.form.pricingOwnerOnly":
       "Only the owner can verify package pricing.",
+    "ad.catalog.form.nonOwnerPricingWarning":
+      "Saving price, guest range, or option changes will remove the owner's price verification and limit this package to 1 guest until the owner verifies pricing again.",
+    "ad.catalog.form.unmappedVariantWarning":
+      "New active options on a published package have no compatible rooms until the owner assigns them under Rooms. Guests won't be able to book the new option until then.",
+    "ad.catalog.form.pendingBookingsWarning":
+      "There are {count} pending booking(s) for this package. Archiving the package or turning off an option will block staff from approving those requests.",
     "ad.catalog.form.active": "Active",
     "ad.catalog.form.emptyRows": "There are no options yet.",
     "ad.catalog.form.addRow": "Add option",

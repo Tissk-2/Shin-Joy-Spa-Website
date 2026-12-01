@@ -2,11 +2,15 @@
 
 namespace App\Support;
 
+use App\Enums\BookingStatus;
 use App\Enums\CatalogStatus;
+use App\Models\Booking;
 use App\Models\Service;
 use App\Models\ServiceCategory;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 final class AdminCatalogPresenter
@@ -59,9 +63,24 @@ final class AdminCatalogPresenter
                 'pricingVerifiedBy' => $this->verifiedBy($service),
                 'status' => $service->catalogStatus()->value,
                 'isPublished' => $service->published_at !== null,
+                'pendingBookingsCount' => $this->pendingBookingsCount($service),
                 'can' => $this->editAbilities($service),
             ],
         ];
+    }
+
+    private function pendingBookingsCount(Service $service): int
+    {
+        if (! Schema::hasTable('bookings')) {
+            return 0;
+        }
+        $nowUtc = CarbonImmutable::now('UTC')->format('Y-m-d H:i:s');
+
+        return Booking::query()
+            ->where('service_id', $service->id)
+            ->where('status', BookingStatus::Pending->value)
+            ->where(fn ($query) => $query->whereNull('starts_at')->orWhere('starts_at', '>', $nowUtc))
+            ->count();
     }
 
     /** @return array{id: int, name: string, email: string}|null */

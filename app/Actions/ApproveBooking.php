@@ -71,7 +71,11 @@ class ApproveBooking
                     $allocator = new RoomAllocator;
                     try {
                         $reservation = $allocator->allocateLocked($locked);
-                    } catch (ValidationException) {
+                    } catch (ValidationException $error) {
+                        if (RoomAllocator::isCatalogError($error)) {
+                            throw ValidationException::withMessages(['catalog' => __('admin.status.catalog_unavailable')]);
+                        }
+
                         throw ValidationException::withMessages(['room' => __('admin.status.room_unavailable')]);
                     }
                     // Bookings confirmed while scheduling was off hold no room; until

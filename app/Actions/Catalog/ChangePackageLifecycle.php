@@ -8,7 +8,9 @@ use App\Enums\TreatmentMode;
 use App\Models\Service;
 use App\Models\ServiceCategory;
 use App\Support\BookingSelectionLimits;
+use App\Support\Scheduling\ScheduleLock;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -17,7 +19,7 @@ final class ChangePackageLifecycle
 {
     public function __invoke(Service $service, int $version, CatalogStatus $target): Service
     {
-        return DB::transaction(function () use ($service, $version, $target): Service {
+        return $this->runLocked(function () use ($service, $version, $target): Service {
             $locked = $this->lock($service, $version);
             $current = $locked->catalogStatus();
 
@@ -42,7 +44,7 @@ final class ChangePackageLifecycle
 
     public function restore(Service $service, int $version): Service
     {
-        return DB::transaction(function () use ($service, $version): Service {
+        return $this->runLocked(function () use ($service, $version): Service {
             $locked = $this->lock($service, $version);
             if ($locked->catalogStatus() !== CatalogStatus::Archived) {
                 $this->invalidTransition();
@@ -56,6 +58,13 @@ final class ChangePackageLifecycle
 
             return $locked;
         });
+    }
+
+    private function runLocked(\Closure $operation): Service
+    {
+        return Schema::hasTable('schedule_guards') && DB::table('schedule_guards')->where('id', 1)->exists()
+            ? (new ScheduleLock)->run($operation)
+            : DB::transaction($operation);
     }
 
     public static function validatePublishableData(

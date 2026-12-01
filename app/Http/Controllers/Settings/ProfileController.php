@@ -7,14 +7,19 @@ use App\Exceptions\FinalAdministratorException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use App\Models\Booking;
+use App\Models\TelegramEnrollment;
+use App\Models\TelegramStaffLink;
 use App\Models\User;
 use App\Support\Staff\StaffAccessLock;
 use App\Support\Staff\StaffAuthority;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Inertia\Response;
 use Throwable;
@@ -96,6 +101,8 @@ class ProfileController extends Controller
 
                 StaffAuthority::protectDeletion($user);
 
+                $this->clearTelegramAccessForDeletedAccount($user);
+
                 Password::broker()->deleteToken($user);
 
                 $user->delete();
@@ -112,5 +119,34 @@ class ProfileController extends Controller
         $request->session()->regenerateToken();
 
         return redirect('/')->with('status', 'account-deleted');
+    }
+
+    private function clearTelegramAccessForDeletedAccount(User $user): void
+    {
+        $now = CarbonImmutable::now('UTC')->setMicrosecond(0);
+        if (Schema::hasTable('telegram_enrollments')) {
+            TelegramEnrollment::query()
+                ->where('user_id', $user->id)
+                ->whereNull('activated_at')
+                ->whereNull('cancelled_at')
+                ->update(['cancelled_at' => $now]);
+        }
+        if (Schema::hasTable('telegram_staff_links')) {
+            $link = TelegramStaffLink::query()->where('user_id', $user->id)->lockForUpdate()->first();
+            if ($link !== null) {
+                if (Schema::hasTable('telegram_staff_link_changes')) {
+                    DB::table('telegram_staff_link_changes')->insert([
+                        'target_user_id' => null,
+                        'target_name' => $user->name,
+                        'telegram_user_id' => $link->telegram_user_id,
+                        'action' => 'revoked',
+                        'actor_user_id' => null,
+                        'actor_name' => $user->name,
+                        'created_at' => $now,
+                    ]);
+                }
+                $link->delete();
+            }
+        }
     }
 }

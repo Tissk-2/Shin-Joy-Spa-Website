@@ -3,6 +3,7 @@
 namespace Tests\Feature\Settings;
 
 use App\Enums\UserRole;
+use App\Models\TelegramStaffLink;
 use App\Models\User;
 use App\Notifications\VerifyEmail;
 use Illuminate\Database\Query\Builder;
@@ -482,5 +483,30 @@ class ProfileUpdateTest extends TestCase
                 'current_password' => 'password',
             ])
             ->assertSessionHasErrors('email');
+    }
+
+    public function test_deleting_a_linked_second_owner_records_a_telegram_revocation_audit_row(): void
+    {
+        $owner = User::factory()->owner()->create(['name' => 'Departing Owner']);
+        User::factory()->owner()->create();
+        $link = TelegramStaffLink::query()->create([
+            'user_id' => $owner->id,
+            'telegram_user_id' => '9988776655',
+            'activated_at' => now(),
+        ]);
+
+        $this->actingAs($owner)
+            ->delete('/settings/profile', ['password' => 'password'])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/');
+
+        $this->assertDatabaseMissing('telegram_staff_links', ['id' => $link->id]);
+        $this->assertDatabaseHas('telegram_staff_link_changes', [
+            'target_user_id' => null,
+            'target_name' => 'Departing Owner',
+            'telegram_user_id' => '9988776655',
+            'action' => 'revoked',
+            'actor_name' => 'Departing Owner',
+        ]);
     }
 }

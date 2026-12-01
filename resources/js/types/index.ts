@@ -153,6 +153,7 @@ export interface AdminCatalogPackageFormData {
   readonly extensions: readonly AdminCatalogChoiceData[];
   readonly status: CatalogStatus;
   readonly isPublished: boolean;
+  readonly pendingBookingsCount?: number;
   readonly can: Readonly<AdminCatalogFormAbilities>;
 }
 

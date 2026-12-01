@@ -222,4 +222,29 @@ describe("owner booking settings", () => {
     expect(section.element.open).toBe(true);
     expect(configured.text()).toContain("Choose 1 to 60 minutes.");
   });
+
+  it("clearly marks weekly review hours and review target as not yet active", () => {
+    const en = render({
+      state: "configured",
+      settings: saved,
+      version: 1,
+      schedulingEnabled: true,
+    });
+    const noteEn = en.get("[data-review-inactive-note]");
+    expect(noteEn.text()).toContain("Not active yet");
+    expect(noteEn.text()).toContain("09:00–21:00 WIB");
+    expect(en.text()).not.toContain("Days without hours count as closed");
+
+    inertia.page.props.locale = "id";
+    const id = render({
+      state: "configured",
+      settings: saved,
+      version: 1,
+      schedulingEnabled: true,
+    });
+    const noteId = id.get("[data-review-inactive-note]");
+    expect(noteId.text()).toContain("Belum aktif");
+    expect(noteId.text()).toContain("09.00–21.00 WIB");
+    expect(id.text()).not.toContain("Hari tanpa jam dianggap tutup");
+  });
 });

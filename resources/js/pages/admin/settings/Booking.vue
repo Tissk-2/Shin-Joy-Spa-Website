@@ -19,11 +19,7 @@ const flash = computed(
 // Online payment is off, so the payment window does nothing yet; it stays
 // saved and editable, folded away. It starts open when nothing is saved, and
 // opens again whenever it has an error, so a required field is never hidden.
-const limitFields = [
-  "booking_horizon_days",
-  "minimum_lead_minutes",
-  "review_target_minutes",
-] as const;
+const limitFields = ["booking_horizon_days", "minimum_lead_minutes"] as const;
 const paymentOpen = ref(props.settings === null);
 // A minute count read back as days, hours and minutes ("= 1 day 2 hours").
 function minutesReading(raw: string): string {
@@ -269,6 +265,52 @@ function submit() {
           >
             <legend class="sr-only">{{ tr("ad.settings.hours") }}</legend>
             <h2 class="font-bold">{{ tr("ad.settings.hours") }}</h2>
+            <p
+              class="admin-callout max-w-[70ch] text-sm"
+              data-review-inactive-note
+            >
+              {{ tr("ad.settings.reviewInactiveNote") }}
+            </p>
+            <div class="min-w-0 sm:max-w-sm">
+              <label
+                for="review_target_minutes"
+                class="mb-1 block text-sm font-semibold"
+                >{{ tr("ad.settings.review_target_minutes") }}</label
+              >
+              <input
+                id="review_target_minutes"
+                v-model="values.review_target_minutes"
+                type="number"
+                inputmode="numeric"
+                required
+                step="1"
+                :min="bounds.review_target_minutes[0]"
+                :max="bounds.review_target_minutes[1]"
+                class="admin-control"
+                :aria-invalid="!!errors.review_target_minutes"
+                aria-describedby="review_target_minutes-help review_target_minutes-error"
+              />
+              <p
+                id="review_target_minutes-help"
+                class="mt-1 text-xs text-[var(--admin-muted)]"
+              >
+                {{ tr("ad.settings.review_target_minutesHelp") }}
+              </p>
+              <p
+                v-if="minutesReading(values.review_target_minutes)"
+                class="settings-reading"
+                data-reading="review_target_minutes"
+              >
+                {{ minutesReading(values.review_target_minutes) }}
+              </p>
+              <p
+                v-if="errors.review_target_minutes"
+                id="review_target_minutes-error"
+                class="settings-field-error"
+              >
+                {{ errors.review_target_minutes }}
+              </p>
+            </div>
             <p class="max-w-[70ch] text-sm text-[var(--admin-muted)]">
               {{ tr("ad.settings.hoursHelp") }}
             </p>

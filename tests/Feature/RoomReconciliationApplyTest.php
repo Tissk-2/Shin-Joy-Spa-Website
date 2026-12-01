@@ -11,6 +11,7 @@ use App\Models\Room;
 use App\Models\RoomReservation;
 use App\Models\Service;
 use App\Models\ServiceCategory;
+use App\Models\ServiceExtension;
 use App\Models\ServiceVariant;
 use App\Models\User;
 use App\Support\Bookings\BookingMutation;
@@ -242,6 +243,49 @@ class RoomReconciliationApplyTest extends TestCase
             'To assign one, rerun with --booking=REFERENCE --room=CODE to check it, then add --apply. This report changes nothing.',
             $output,
         );
+    }
+
+    public function test_apply_auto_declines_newly_unfillable_pending_bookings_and_preview_catches_retired_extension(): void
+    {
+        $service = $this->ready();
+        config(['booking.scheduling_enabled' => true]);
+
+        // Make only room "big" active so assigning it fills the last compatible room for a 3-guest pending booking.
+        Room::query()->where('code', 'small')->update(['is_active' => false]);
+        $this->booking('SJ-CONFIRMED', BookingStatus::Confirmed, '2026-11-10 03:00:00', '2026-11-10', '10:00', ['guests' => 3]);
+        $pending = $this->booking('SJ-PENDING', BookingStatus::Pending, '2026-11-10 03:00:00', '2026-11-10', '10:00', ['guests' => 3]);
+
+        $this->assertSame(0, Artisan::call('bookings:reconcile-rooms', [
+            '--booking' => 'SJ-CONFIRMED',
+            '--room' => 'big',
+            '--apply' => true,
+        ]));
+        $this->assertSame(BookingStatus::Cancelled, $pending->fresh()->status);
+        $this->assertSame('slot_full', $pending->fresh()->refund_reason);
+
+        // Dry-run preview refuses a confirmed booking whose extension is inactive (matching --apply).
+        $ext = ServiceExtension::create([
+            'service_id' => $service->id,
+            'code' => 'old-ext',
+            'treatment_mode' => 'regular',
+            'duration_minutes' => 30,
+            'price_idr' => 50000,
+            'display_order' => 0,
+            'is_active' => false,
+            'published_at' => now(),
+        ]);
+        $this->booking('SJ-BADEXT', BookingStatus::Confirmed, '2026-11-11 03:00:00', '2026-11-11', '10:00', [
+            'service_extension_id' => $ext->id,
+            'extension_choice_code' => 'old-ext',
+            'extension_duration_minutes' => 30,
+            'extension_price_idr' => 50000,
+        ]);
+
+        $this->assertSame(1, Artisan::call('bookings:reconcile-rooms', [
+            '--booking' => 'SJ-BADEXT',
+            '--room' => 'big',
+        ]));
+        $this->assertStringContainsString('is no longer offered', Artisan::output());
     }
 
     private function ready(): Service

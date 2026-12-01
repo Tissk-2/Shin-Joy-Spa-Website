@@ -9,8 +9,10 @@ use App\Models\RoomBlock;
 use App\Models\RoomReservation;
 use App\Models\ServiceVariant;
 use App\Support\Rooms\RoomBlockInterval;
+use App\Support\Scheduling\RoomAllocator;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 final class RoomAssignmentAudit
@@ -31,6 +33,36 @@ final class RoomAssignmentAudit
             ->whereNotNull('starts_at')
             // A treatment already under way still needs its room until it ends.
             ->where('treatment_ends_at', '>', $nowUtc)
+            ->whereNotIn('id', RoomReservation::query()->whereNull('released_at')->select('booking_id'))
+            ->orderBy('appointment_date')
+            ->orderBy('appointment_time')
+            ->orderBy('id')
+            ->get();
+    }
+
+    /**
+     * Unassigned completed or recently-ended bookings that still temporarily block
+     * overlapping approvals via RoomAllocator::hasUnassignedOverlapLocked().
+     *
+     * @return Collection<int, Booking>
+     */
+    public function unassignedCleaningTail(CarbonImmutable $now, int $maxCleaningMinutes): Collection
+    {
+        if ($maxCleaningMinutes <= 0) {
+            return new Collection;
+        }
+        $nowUtc = $now->utc()->format('Y-m-d H:i:s');
+        $cutoffUtc = $now->utc()->subMinutes($maxCleaningMinutes)->format('Y-m-d H:i:s');
+
+        return Booking::query()
+            ->whereIn('status', [...self::HOLDS_ROOM, BookingStatus::Completed->value])
+            ->whereNotNull('starts_at')
+            ->whereNotNull('treatment_ends_at')
+            ->where('treatment_ends_at', '>', $cutoffUtc)
+            ->where(function ($query) use ($nowUtc): void {
+                $query->where('status', BookingStatus::Completed->value)
+                    ->orWhere('treatment_ends_at', '<=', $nowUtc);
+            })
             ->whereNotIn('id', RoomReservation::query()->whereNull('released_at')->select('booking_id'))
             ->orderBy('appointment_date')
             ->orderBy('appointment_time')
@@ -72,37 +104,41 @@ final class RoomAssignmentAudit
         $interval = new RoomBlockInterval;
         $items = [];
 
-        $reservations = RoomReservation::query()->with('booking')->whereNull('released_at')
-            ->where('ends_at', '>', $nowUtc)
-            ->orderBy('room_id')->orderBy('starts_at')->orderBy('id')->get();
-        foreach ($reservations as $reservation) {
-            $items[] = [
-                'room_id' => $reservation->room_id,
-                'kind' => 'reservation',
-                'id' => $reservation->id,
-                'start' => $interval->instant($reservation, 'starts_at'),
-                'end' => $interval->instant($reservation, 'ends_at'),
-                'label' => 'booking '.$reservation->booking->reference,
-            ];
-        }
-
-        $blocks = RoomBlock::query()->where('ends_at', '>', $nowUtc)
-            ->orderBy('room_id')->orderBy('starts_at')->orderBy('id')->get();
-        $terminal = $interval->loadTerminations($blocks->modelKeys());
-        foreach ($blocks as $block) {
-            $start = $interval->instant($block, 'starts_at');
-            $end = $interval->effectiveEnd($block, $terminal[$block->id] ?? null);
-            if ($end <= $start || $end <= $now) {
-                continue;
+        try {
+            $reservations = RoomReservation::query()->with('booking')->whereNull('released_at')
+                ->where('ends_at', '>', $nowUtc)
+                ->orderBy('room_id')->orderBy('starts_at')->orderBy('id')->get();
+            foreach ($reservations as $reservation) {
+                $items[] = [
+                    'room_id' => $reservation->room_id,
+                    'kind' => 'reservation',
+                    'id' => $reservation->id,
+                    'start' => $interval->instant($reservation, 'starts_at'),
+                    'end' => $interval->instant($reservation, 'ends_at'),
+                    'label' => 'booking '.$reservation->booking->reference,
+                ];
             }
-            $items[] = [
-                'room_id' => $block->room_id,
-                'kind' => 'block',
-                'id' => $block->id,
-                'start' => $start,
-                'end' => $end,
-                'label' => 'maintenance block #'.$block->id,
-            ];
+
+            $blocks = RoomBlock::query()->where('ends_at', '>', $nowUtc)
+                ->orderBy('room_id')->orderBy('starts_at')->orderBy('id')->get();
+            $terminal = $interval->loadTerminations($blocks->modelKeys());
+            foreach ($blocks as $block) {
+                $start = $interval->instant($block, 'starts_at');
+                $end = $interval->effectiveEnd($block, $terminal[$block->id] ?? null);
+                if ($end <= $start || $end <= $now) {
+                    continue;
+                }
+                $items[] = [
+                    'room_id' => $block->room_id,
+                    'kind' => 'block',
+                    'id' => $block->id,
+                    'start' => $start,
+                    'end' => $end,
+                    'label' => 'maintenance block #'.$block->id,
+                ];
+            }
+        } catch (ValidationException) {
+            return ['[conflicts] A saved maintenance termination or reservation timestamp is invalid. Repair the room_blocks / room_block_terminations records before enabling scheduling.'];
         }
 
         $grouped = collect($items)->groupBy('room_id');
@@ -131,9 +167,15 @@ final class RoomAssignmentAudit
     /** Compatible rooms for this booking, from forInterval(); null when it cannot be checked. */
     public function candidates(Booking $booking): ?array
     {
-        if ($booking->service_variant_id === null) {
+        $raw = (object) $booking->getAttributes();
+        $check = (new RoomAllocator)->auditScheduleAndCatalog($raw);
+        if ($check === 'invalid') {
             return null;
         }
+        if ($check === 'unavailable') {
+            return [];
+        }
+
         $variant = ServiceVariant::query()->find($booking->service_variant_id);
         if ($variant === null) {
             return null;
@@ -147,7 +189,7 @@ final class RoomAssignmentAudit
                 (int) $booking->total_duration_minutes,
                 $booking->requested_room_type,
             );
-        } catch (InvalidArgumentException) {
+        } catch (InvalidArgumentException|ValidationException) {
             return null;
         }
     }

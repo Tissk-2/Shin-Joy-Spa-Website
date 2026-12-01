@@ -91,6 +91,7 @@ class BookingMigrationReadinessTest extends TestCase
         $room->variants()->attach($variant);
 
         $this->assertSame([
+            '[staff] No verified owner account exists. Promote an owner with php artisan owner:grant <email> and verify their email.',
             '[settings] Booking settings have not been saved. The owner saves them at /admin/settings/booking.',
             '[pricing] Package local has no verified pricing.',
             '[rooms] No room is active.',
@@ -146,7 +147,10 @@ class BookingMigrationReadinessTest extends TestCase
             'release_reason' => 'cancelled_before_start',
         ]);
 
-        $this->booking('SJ-PENDING', BookingStatus::Pending, '2026-11-10 07:00:00', '2026-11-10', '10:00', ['service_variant_id' => ServiceVariant::query()->where('code', 'base')->value('id')]);
+        $this->booking('SJ-PENDING', BookingStatus::Pending, '2026-11-10 07:00:00', '2026-11-10', '10:00', [
+            'service_id' => Service::query()->where('slug', 'local')->value('id'),
+            'service_variant_id' => ServiceVariant::query()->where('code', 'base')->value('id'),
+        ]);
         $this->booking('SJ-PAST', BookingStatus::Confirmed, '2026-11-01 03:00:00', '2026-11-01');
         $this->booking('SJ-CANCELLED', BookingStatus::Cancelled, '2026-11-10 08:00:00', '2026-11-10');
         $this->booking('SJ-NOSTART', BookingStatus::Confirmed, null, '2026-11-12', '09:30');
@@ -196,6 +200,48 @@ class BookingMigrationReadinessTest extends TestCase
             '[schema] Room scheduling tables are missing or incomplete. Run the pending migrations first.',
         ], (new BookingReadinessQuery)->issues(CarbonImmutable::now()));
         $this->assertSame(1, Artisan::call('bookings:readiness'));
+    }
+
+    public function test_missing_guards_operational_column_unverified_owner_invalid_room_and_cleaning_tail_are_reported(): void
+    {
+        $this->ready();
+
+        // Missing guard singleton row fails schema readiness.
+        $guardRow = (array) DB::table('schedule_guards')->where('id', 1)->first();
+        DB::table('schedule_guards')->where('id', 1)->delete();
+        $issues = (new BookingReadinessQuery)->issues(CarbonImmutable::now());
+        $this->assertCount(1, $issues);
+        $this->assertStringStartsWith('[schema]', $issues[0]);
+        DB::table('schedule_guards')->insert($guardRow);
+
+        // Missing operational_confirmed_at column fails schema readiness.
+        Schema::table('booking_status_changes', fn ($table) => $table->renameColumn('operational_confirmed_at', 'missing_op_col'));
+        try {
+            $issues = (new BookingReadinessQuery)->issues(CarbonImmutable::now());
+            $this->assertCount(1, $issues);
+            $this->assertStringStartsWith('[schema]', $issues[0]);
+        } finally {
+            Schema::table('booking_status_changes', fn ($table) => $table->renameColumn('missing_op_col', 'operational_confirmed_at'));
+        }
+
+        // Unverified owner, invalid active-room cleaning_minutes, and an unassigned completed booking in cleaning tail.
+        DB::table('users')->update(['email_verified_at' => null]);
+        DB::table('rooms')->where('code', 'room')->update(['cleaning_minutes' => 721]);
+        $issues = (new BookingReadinessQuery)->issues(CarbonImmutable::now());
+        $this->assertContains('[staff] No verified owner account exists. Promote an owner with php artisan owner:grant <email> and verify their email.', $issues);
+        $this->assertContains('[rooms] Active room room has an invalid cleaning time (721 minutes; allowed 0–720).', $issues);
+
+        // Restore valid owner & room, then add an unassigned completed booking whose treatment ended 5 min ago (within 15m cleaning window).
+        DB::table('users')->update(['email_verified_at' => now()]);
+        DB::table('rooms')->where('code', 'room')->update(['cleaning_minutes' => 15]);
+        $this->booking('SJ-TAIL', BookingStatus::Completed, '2026-11-06 01:25:00', '2026-11-06', '08:25', [
+            'treatment_ends_at' => '2026-11-06 02:55:00',
+        ]);
+
+        $tailIssues = (new BookingReadinessQuery)->issues(CarbonImmutable::now());
+        $this->assertSame([
+            '[assignments] Booking SJ-TAIL on 2026-11-06 08:25 WIB holds no room and blocks overlapping approvals until 2026-11-06 10:10 WIB (cleaning window).',
+        ], $tailIssues);
     }
 
     private function ready(): Service

@@ -269,4 +269,28 @@ class RoomApprovalTest extends TestCase
         $this->assertTrue($released->equalTo($hold->fresh()->released_at));
         $this->travelBack();
     }
+
+    public function test_archived_package_or_disabled_variant_returns_distinct_catalog_unavailable_error(): void
+    {
+        config(['booking.scheduling_enabled' => true]);
+        [$booking] = (new RoomAllocationTest('fixture'))->fixture();
+        $actor = User::factory()->bookingStaff()->create();
+
+        // Archive the service while the pending booking is in queue.
+        DB::table('services')->where('id', $booking->service_id)->update(['is_active' => false]);
+
+        foreach (['en', 'id'] as $locale) {
+            app()->setLocale($locale);
+            try {
+                $this->transition($actor, $booking->fresh(), true);
+                $this->fail('Archived service approval accepted');
+            } catch (ValidationException $error) {
+                $this->assertArrayHasKey('catalog', $error->errors());
+                $this->assertArrayNotHasKey('room', $error->errors());
+                $this->assertSame([__('admin.status.catalog_unavailable')], $error->errors()['catalog']);
+            }
+        }
+        $this->assertSame(BookingStatus::Pending, $booking->fresh()->status);
+        $this->assertDatabaseCount('room_reservations', 0);
+    }
 }

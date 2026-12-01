@@ -11,10 +11,12 @@ use App\Models\ServiceExtension;
 use App\Models\ServiceVariant;
 use App\Support\Catalog\CatalogCollisionReporter;
 use App\Support\Catalog\CatalogImageStorage;
+use App\Support\Scheduling\ScheduleLock;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -65,7 +67,7 @@ final class SaveCatalogPackage
         [$newCover, $newPaths] = $this->storeUploads($data);
 
         try {
-            return DB::transaction(function () use (
+            $run = function () use (
                 $service,
                 $version,
                 $data,
@@ -108,7 +110,11 @@ final class SaveCatalogPackage
                 }
 
                 return $locked;
-            });
+            };
+
+            return Schema::hasTable('schedule_guards') && DB::table('schedule_guards')->where('id', 1)->exists()
+                ? (new ScheduleLock)->run($run)
+                : DB::transaction($run);
         } catch (UniqueConstraintViolationException $exception) {
             $this->images->deleteManaged($newPaths);
             $this->collisions->report($exception, $data, $service);

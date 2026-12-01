@@ -3,8 +3,10 @@
 namespace Tests\Feature\Admin;
 
 use App\Actions\SaveRoom;
+use App\Enums\BookingStatus;
 use App\Models\Room;
 use App\Models\RoomReservation;
+use App\Models\ServiceVariant;
 use App\Models\User;
 use App\Support\Scheduling\RoomAllocator;
 use App\Support\Scheduling\ScheduleLock;
@@ -336,6 +338,135 @@ class SaveRoomTest extends TestCase
         $fresh = $booking->fresh();
         $this->assertSame(\App\Enums\BookingStatus::Cancelled, $fresh->status);
         $this->assertSame('slot_full', $fresh->refund_reason);
+        $this->travelBack();
+    }
+
+    public function test_increasing_cleaning_minutes_auto_declines_newly_unfillable_pending_bookings(): void
+    {
+        config(['booking.scheduling_enabled' => true]);
+        $this->travelTo(CarbonImmutable::parse('2026-10-24 09:00', 'Asia/Jakarta'));
+        [$booking, $room] = (new RoomAllocationTest('fixture'))->fixture();
+
+        // Pending booking at 10:00–11:30 WIB (03:00–04:30 UTC). With 15m cleaning it ends at 11:45 WIB (04:45 UTC).
+        $booking->forceFill([
+            'starts_at' => CarbonImmutable::parse('2026-10-25 10:00', 'Asia/Jakarta')->utc(),
+            'treatment_ends_at' => CarbonImmutable::parse('2026-10-25 11:30', 'Asia/Jakarta')->utc(),
+        ])->save();
+
+        // A room block starts at 11:50 WIB (04:50 UTC) — adjacent/free at 15m cleaning, overlapping at 30m cleaning!
+        DB::table('room_blocks')->insert([
+            'room_id' => $room->id,
+            'starts_at' => CarbonImmutable::parse('2026-10-25 11:50', 'Asia/Jakarta')->utc()->format('Y-m-d H:i:s'),
+            'ends_at' => CarbonImmutable::parse('2026-10-25 12:30', 'Asia/Jakarta')->utc()->format('Y-m-d H:i:s'),
+            'reason' => 'Deep clean',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        // Unrelated later pending booking remains fillable even with 30m cleaning.
+        $later = $booking->replicate(['reference', 'submission_key']);
+        $later->reference = 'SJ-LATER';
+        $later->submission_key = 'later';
+        $later->appointment_time = '14:00';
+        $later->starts_at = CarbonImmutable::parse('2026-10-25 14:00', 'Asia/Jakarta')->utc();
+        $later->treatment_ends_at = CarbonImmutable::parse('2026-10-25 15:30', 'Asia/Jakarta')->utc();
+        $later->save();
+
+        $this->save($room, [
+            'isActive' => true,
+            'capacity' => 2,
+            'cleaningMinutes' => 30,
+            'compatibleVariantIds' => [$booking->service_variant_id],
+        ]);
+
+        $this->assertSame(BookingStatus::Cancelled, $booking->fresh()->status);
+        $this->assertSame('slot_full', $booking->fresh()->refund_reason);
+        $this->assertSame(BookingStatus::Pending, $later->fresh()->status);
+        $this->travelBack();
+    }
+
+    public function test_editing_inactive_room_and_removing_unrelated_variant_do_not_auto_decline_pending_bookings(): void
+    {
+        config(['booking.scheduling_enabled' => true]);
+        $this->travelTo(CarbonImmutable::parse('2026-10-24 09:00', 'Asia/Jakarta'));
+        [$booking, $activeRoom] = (new RoomAllocationTest('fixture'))->fixture();
+
+        $otherVariant = ServiceVariant::create([
+            'service_id' => $booking->service_id,
+            'code' => 'other-var',
+            'treatment_mode' => 'regular',
+            'duration_minutes' => 60,
+            'price_idr' => 100000,
+            'display_order' => 1,
+            'is_active' => true,
+            'published_at' => now(),
+        ]);
+        $activeRoom->variants()->attach($otherVariant);
+
+        $inactiveRoom = Room::create([
+            'code' => 'inactive-room',
+            'name' => 'Inactive Room',
+            'capacity' => 2,
+            'cleaning_minutes' => 15,
+            'is_active' => false,
+        ]);
+        $inactiveRoom->variants()->attach([$booking->service_variant_id, $otherVariant->id]);
+
+        // Pending booking for booking->service_variant_id when activeRoom is already busy at that time.
+        $booking->forceFill([
+            'starts_at' => CarbonImmutable::parse('2026-10-25 10:00', 'Asia/Jakarta')->utc(),
+            'treatment_ends_at' => CarbonImmutable::parse('2026-10-25 11:30', 'Asia/Jakarta')->utc(),
+        ])->save();
+        $alreadyPastStart = $booking->replicate(['reference', 'submission_key']);
+        $alreadyPastStart->reference = 'SJ-PAST-START';
+        $alreadyPastStart->submission_key = 'past-start';
+        $alreadyPastStart->appointment_date = '2026-10-24';
+        $alreadyPastStart->appointment_time = '09:00';
+        $alreadyPastStart->starts_at = CarbonImmutable::parse('2026-10-24 08:30', 'Asia/Jakarta')->utc();
+        $alreadyPastStart->treatment_ends_at = CarbonImmutable::parse('2026-10-24 10:00', 'Asia/Jakarta')->utc();
+        $alreadyPastStart->save();
+
+        DB::table('room_blocks')->insert([
+            'room_id' => $activeRoom->id,
+            'starts_at' => CarbonImmutable::parse('2026-10-25 10:00', 'Asia/Jakarta')->utc()->format('Y-m-d H:i:s'),
+            'ends_at' => CarbonImmutable::parse('2026-10-25 12:00', 'Asia/Jakarta')->utc()->format('Y-m-d H:i:s'),
+            'reason' => 'Maintenance',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        // 1. Editing the ALREADY-INACTIVE room (removing variants/lowering capacity) must NOT auto-decline live pending bookings.
+        $this->save($inactiveRoom, [
+            'code' => 'INACTIVE-EDIT',
+            'isActive' => false,
+            'capacity' => 1,
+            'compatibleVariantIds' => [],
+        ]);
+        $this->assertSame(BookingStatus::Pending, $booking->fresh()->status);
+
+        // 2. Removing ONLY $otherVariant from $activeRoom must NOT auto-decline $booking (still compatible with $activeRoom).
+        $this->save($activeRoom, [
+            'code' => 'small',
+            'type' => null,
+            'isActive' => true,
+            'capacity' => 2,
+            'cleaningMinutes' => 15,
+            'compatibleVariantIds' => [$booking->service_variant_id],
+        ]);
+        $this->assertSame(BookingStatus::Pending, $booking->fresh()->status);
+
+        // 3. Deactivating $activeRoom auto-declines future $booking, but does NOT mislabel already-past-start pending as slot_full.
+        $this->save($activeRoom->fresh(), [
+            'code' => 'small',
+            'type' => null,
+            'isActive' => false,
+            'capacity' => 2,
+            'cleaningMinutes' => 15,
+            'compatibleVariantIds' => [$booking->service_variant_id],
+        ]);
+        $this->assertSame(BookingStatus::Cancelled, $booking->fresh()->status);
+        $this->assertSame('slot_full', $booking->fresh()->refund_reason);
+        $this->assertSame(BookingStatus::Pending, $alreadyPastStart->fresh()->status);
         $this->travelBack();
     }
 }
