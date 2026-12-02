@@ -8,6 +8,7 @@ import BookingStatusDialog from "@/components/admin/BookingStatusDialog.vue";
 import { useLanguage } from "@/composables/useLanguage";
 import AdminLayout from "@/layouts/admin/AdminLayout.vue";
 import {
+  addMinutes,
   formatDay,
   formatPrice,
   packageName,
@@ -92,6 +93,49 @@ const nextVisits = computed(
         .map((booking) => booking.reference),
     ),
 );
+const nowLabel = `${String(Math.floor(nowMinutes / 60)).padStart(2, "0")}:${String(nowMinutes % 60).padStart(2, "0")}`;
+
+// Where each visit stands against "now": finished ones fade, the one under way
+// stands out, and the first one still to come carries the "now" marker.
+type VisitPhase = "past" | "current" | "upcoming";
+function visitPhase(booking: AdminBookingSummaryData): VisitPhase {
+  const start = minutesOf(booking.appointment.time);
+  const end = start + booking.totalDurationMinutes;
+  if (
+    booking.status === "completed" ||
+    booking.status === "no_show" ||
+    booking.status === "cancelled" ||
+    end <= nowMinutes
+  ) {
+    return "past";
+  }
+  return start <= nowMinutes ? "current" : "upcoming";
+}
+const firstUpcoming = computed(
+  () =>
+    props.today.find((booking) => visitPhase(booking) === "upcoming")
+      ?.reference ?? null,
+);
+
+const roomStats = computed(() => {
+  const summary = props.roomSummary;
+  if (!summary) return [];
+  return [
+    { key: "free", count: summary.free, label: "ad.today.roomsFree" },
+    {
+      key: "occupied",
+      count: summary.occupied,
+      label: "ad.today.roomsOccupied",
+    },
+    {
+      key: "cleaning",
+      count: summary.cleaning,
+      label: "ad.today.roomsCleaning",
+    },
+    { key: "blocked", count: summary.blocked, label: "ad.today.roomsBlocked" },
+  ];
+});
+
 const canTriageQueue = computed(() =>
   props.queue.some((booking) =>
     booking.allowedTransitions.includes("confirmed"),
@@ -258,65 +302,58 @@ function onQueueKeydown(event: KeyboardEvent): void {
           }}</Link>
         </p>
 
-        <div class="admin-today-band">
-          <section
-            v-if="roomSummary"
-            class="admin-room-strip"
-            aria-labelledby="today-rooms-title"
-            data-room-summary
-          >
-            <div class="admin-room-strip__main">
-              <h2 id="today-rooms-title" class="admin-room-strip__title">
-                {{ tr("ad.today.roomsTitle") }}
-              </h2>
-              <ul class="admin-room-strip__counts" role="list">
-                <li class="admin-room-chip admin-room-chip--free">
-                  {{ tr("ad.today.roomsFree", { n: roomSummary.free }) }}
-                </li>
+        <!-- One page: the owner's report panels continue the same two columns
+             as the requests and the day's visits, with no break between them. -->
+        <div
+          class="admin-today"
+          :class="{ 'admin-today--quiet': isTodayQuiet }"
+        >
+          <!-- The numbers band, as in an agent dashboard: rooms right now, and
+               for the owner the report's period and totals. -->
+          <div v-if="roomSummary || report" class="admin-statband">
+            <section
+              v-if="roomSummary"
+              class="admin-statgroup admin-statgroup--rooms"
+              aria-labelledby="today-rooms-title"
+              data-room-summary
+            >
+              <header class="admin-statgroup__head">
+                <div class="admin-statgroup__title">
+                  <h2 id="today-rooms-title">
+                    {{ tr("ad.today.roomsTitle") }}
+                  </h2>
+                </div>
+                <Link href="/admin/rooms" class="admin-statgroup__link">
+                  {{ tr("ad.today.roomsLink") }}
+                </Link>
+              </header>
+              <ul class="admin-statgroup__stats" role="list">
                 <li
-                  class="admin-room-chip"
-                  :class="
-                    roomSummary.occupied > 0
-                      ? 'admin-room-chip--occupied'
-                      : 'admin-room-chip--neutral'
-                  "
+                  v-for="stat in roomStats"
+                  :key="stat.key"
+                  class="admin-stat"
+                  :class="[
+                    `admin-stat--${stat.key}`,
+                    { 'admin-stat--zero': stat.count === 0 },
+                  ]"
                 >
-                  {{
-                    tr("ad.today.roomsOccupied", { n: roomSummary.occupied })
-                  }}
-                </li>
-                <li
-                  v-if="roomSummary.cleaning > 0"
-                  class="admin-room-chip admin-room-chip--cleaning"
-                >
-                  {{
-                    tr("ad.today.roomsCleaning", { n: roomSummary.cleaning })
-                  }}
-                </li>
-                <li
-                  v-if="roomSummary.blocked > 0"
-                  class="admin-room-chip admin-room-chip--blocked"
-                >
-                  {{ tr("ad.today.roomsBlocked", { n: roomSummary.blocked }) }}
-                </li>
-                <li class="admin-record-secondary">
-                  {{
-                    tr("ad.today.roomsOfTotal", { n: roomSummary.totalActive })
-                  }}
+                  <span class="admin-stat__value">{{ stat.count }}</span
+                  >{{ " "
+                  }}<span class="admin-stat__label">{{ tr(stat.label) }}</span>
                 </li>
               </ul>
-            </div>
-            <Link href="/admin/rooms" class="admin-room-strip__link">
-              {{ tr("ad.today.roomsLink") }}
-            </Link>
-          </section>
+              <p class="admin-statgroup__foot">
+                {{
+                  tr("ad.today.roomsOfTotal", { n: roomSummary.totalActive })
+                }}
+              </p>
+            </section>
+            <AdminReportSection v-if="report" :report="report" part="stats" />
+          </div>
 
-          <div
-            class="admin-today"
-            :class="{ 'admin-today--quiet': isTodayQuiet }"
-          >
+          <div class="admin-today__main">
             <section
-              class="admin-panel"
+              class="admin-panel admin-today__queue"
               :class="{ 'admin-panel--quiet': isTodayQuiet }"
               aria-labelledby="today-queue-title"
               data-queue
@@ -350,54 +387,56 @@ function onQueueKeydown(event: KeyboardEvent): void {
                   :key="booking.reference"
                   :data-booking-row="booking.reference"
                 >
-                  <div class="admin-queue__top">
-                    <Link
-                      class="admin-row-link"
-                      :href="bookingHref(booking)"
-                      :title="booking.reference"
-                      ><span class="admin-row-link__name">{{
-                        booking.customer.name
-                      }}</span></Link
-                    >
-                    <span
-                      v-if="booking.requestedAt"
-                      class="admin-record-secondary admin-nowrap"
-                      >{{
-                        tr("ad.list.requested", {
-                          when: timeAgo(booking.requestedAt, language),
-                        })
+                  <div class="admin-queue__body">
+                    <div class="admin-queue__top">
+                      <Link
+                        class="admin-row-link"
+                        :href="bookingHref(booking)"
+                        :title="booking.reference"
+                        ><span class="admin-row-link__name">{{
+                          booking.customer.name
+                        }}</span></Link
+                      >
+                      <span
+                        v-if="booking.requestedAt"
+                        class="admin-record-secondary admin-nowrap"
+                        >{{
+                          tr("ad.list.requested", {
+                            when: timeAgo(booking.requestedAt, language),
+                          })
+                        }}</span
+                      >
+                    </div>
+                    <!-- Each "·" stays with the item before it, so no line starts with one. -->
+                    <p class="admin-booking-list__meta">
+                      <span class="admin-queue__day">{{
+                        formatDay(booking.appointment.date, language, "short")
                       }}</span
-                    >
+                      >&nbsp;·
+                      <span class="admin-queue__time"
+                        >{{ booking.appointment.time }}
+                        {{ timezoneLabel(booking.appointment.timezone) }}</span
+                      >&nbsp;·
+                      <span class="admin-booking-list__package">{{
+                        packageName(booking, language)
+                      }}</span
+                      >&nbsp;·
+                      <span>{{
+                        tr("ad.list.guests", { n: booking.guests })
+                      }}</span
+                      >&nbsp;·
+                      <span class="admin-price">{{
+                        formatPrice(booking.totalPriceIdr)
+                      }}</span>
+                    </p>
                   </div>
-                  <!-- Each "·" stays with the item before it, so no line starts with one. -->
-                  <p class="admin-booking-list__meta">
-                    <span>{{
-                      formatDay(booking.appointment.date, language, "short")
-                    }}</span
-                    >&nbsp;·
-                    <span
-                      >{{ booking.appointment.time }}
-                      {{ timezoneLabel(booking.appointment.timezone) }}</span
-                    >&nbsp;·
-                    <span class="admin-booking-list__package">{{
-                      packageName(booking, language)
-                    }}</span
-                    >&nbsp;·
-                    <span>{{
-                      tr("ad.list.guests", { n: booking.guests })
-                    }}</span
-                    >&nbsp;·
-                    <span class="admin-price">{{
-                      formatPrice(booking.totalPriceIdr)
-                    }}</span>
-                  </p>
                   <div
                     v-if="booking.allowedTransitions.includes('confirmed')"
                     class="admin-booking-list__actions"
                   >
                     <button
                       type="button"
-                      class="admin-button admin-button--danger"
+                      class="admin-button admin-button--compact"
                       data-answer="cancelled"
                       aria-keyshortcuts="d"
                       :aria-label="`${tr(`ad.action.${booking.status}.cancelled`)} ${booking.customer.name}`"
@@ -407,7 +446,7 @@ function onQueueKeydown(event: KeyboardEvent): void {
                     </button>
                     <button
                       type="button"
-                      class="admin-button admin-button--primary"
+                      class="admin-button admin-button--primary admin-button--compact"
                       data-answer="confirmed"
                       aria-keyshortcuts="a"
                       :aria-label="`${tr(`ad.action.${booking.status}.confirmed`)} ${booking.customer.name}`"
@@ -438,9 +477,12 @@ function onQueueKeydown(event: KeyboardEvent): void {
                 >{{ tr("ad.today.queueMore", { n: queueTotal }) }}</Link
               >
             </section>
+            <AdminReportSection v-if="report" :report="report" part="main" />
+          </div>
 
+          <div class="admin-today__side">
             <section
-              class="admin-panel"
+              class="admin-panel admin-today__agenda"
               :class="{ 'admin-panel--quiet': isTodayQuiet }"
               aria-labelledby="today-agenda-title"
               data-agenda
@@ -464,14 +506,12 @@ function onQueueKeydown(event: KeyboardEvent): void {
                   class="admin-quiet-links"
                   data-quiet-links
                 >
-                  <Link href="/admin/schedule" class="admin-quiet-link">{{
+                  <Link href="/admin/schedule" class="admin-button">{{
                     tr("ad.today.openSchedule")
                   }}</Link>
-                  <Link
-                    href="/admin/bookings?scope=all"
-                    class="admin-quiet-link"
-                    >{{ tr("ad.today.openBookings") }}</Link
-                  >
+                  <Link href="/admin/bookings?scope=all" class="admin-button">{{
+                    tr("ad.today.openBookings")
+                  }}</Link>
                 </div>
                 <div
                   v-if="nextAppointments.length"
@@ -533,18 +573,39 @@ function onQueueKeydown(event: KeyboardEvent): void {
               >
                 {{ tr("ad.today.scheduleDone") }}
               </p>
-              <ol v-if="today.length" class="admin-agenda">
+              <ol
+                v-if="today.length"
+                class="admin-agenda admin-agenda--timeline"
+              >
                 <li
                   v-for="booking in today"
                   :key="booking.reference"
                   :data-booking-row="booking.reference"
-                  :class="{
-                    'admin-agenda__later': !nextVisits.has(booking.reference),
-                  }"
+                  :data-now="
+                    booking.reference === firstUpcoming
+                      ? tr('ad.today.now', { time: nowLabel })
+                      : undefined
+                  "
+                  :class="[
+                    `admin-agenda__item--${visitPhase(booking)}`,
+                    {
+                      'admin-agenda__later': !nextVisits.has(booking.reference),
+                      'admin-agenda__first-upcoming':
+                        booking.reference === firstUpcoming,
+                    },
+                  ]"
                 >
-                  <time class="admin-agenda__time">{{
-                    booking.appointment.time
-                  }}</time>
+                  <div class="admin-agenda__when">
+                    <time class="admin-agenda__time">{{
+                      booking.appointment.time
+                    }}</time>
+                    <span class="admin-agenda__until">{{
+                      addMinutes(
+                        booking.appointment.time,
+                        booking.totalDurationMinutes,
+                      )
+                    }}</span>
+                  </div>
                   <div class="admin-agenda__body">
                     <Link
                       class="admin-row-link"
@@ -562,6 +623,12 @@ function onQueueKeydown(event: KeyboardEvent): void {
                     >
                   </div>
                   <span
+                    v-if="visitPhase(booking) === 'current'"
+                    class="admin-status admin-status--live"
+                    >{{ tr("ad.today.inProgress") }}</span
+                  >
+                  <span
+                    v-else
                     class="admin-status"
                     :class="`admin-status--${booking.status}`"
                     >{{ tr(`ad.status.${booking.status}`) }}</span
@@ -575,10 +642,9 @@ function onQueueKeydown(event: KeyboardEvent): void {
                 >{{ tr("ad.today.scheduleAll") }}</Link
               >
             </section>
+            <AdminReportSection v-if="report" :report="report" part="side" />
           </div>
         </div>
-
-        <AdminReportSection v-if="report" :report="report" />
       </div>
     </AdminLayout>
     <BookingStatusDialog

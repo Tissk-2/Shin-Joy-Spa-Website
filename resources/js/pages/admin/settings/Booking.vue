@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { router, usePage } from "@inertiajs/vue3";
+import { X } from "lucide-vue-next";
 import { computed, ref, watch } from "vue";
 import { useLanguage } from "@/composables/useLanguage";
 import AdminLayout from "@/layouts/admin/AdminLayout.vue";
@@ -321,13 +322,14 @@ function submit() {
               v-for="(row, index) in values.review_intervals"
               :key="index"
               data-review-interval
-              class="interval-row grid min-w-0 gap-3 rounded-md border border-[var(--admin-line)] p-3 sm:grid-cols-[1fr_1fr_1fr_auto]"
+              class="interval-row grid min-w-0 gap-3"
             >
               <div class="min-w-0">
                 <label
                   :for="`interval-${index}-weekday`"
                   class="mb-1 block text-sm font-semibold"
-                  >{{ tr("ad.settings.weekday") }} {{ index + 1 }}</label
+                  >{{ tr("ad.settings.weekday")
+                  }}<span class="sr-only"> {{ index + 1 }}</span></label
                 >
                 <select
                   :id="`interval-${index}-weekday`"
@@ -362,7 +364,8 @@ function submit() {
                 <label
                   :for="`interval-${index}-${field}`"
                   class="mb-1 block text-sm font-semibold"
-                  >{{ tr(`ad.settings.${field}`) }} {{ index + 1 }}</label
+                  >{{ tr(`ad.settings.${field}`)
+                  }}<span class="sr-only"> {{ index + 1 }}</span></label
                 >
                 <input
                   :id="`interval-${index}-${field}`"
@@ -390,12 +393,13 @@ function submit() {
               </div>
               <button
                 type="button"
-                class="admin-button self-end"
+                class="admin-icon-button admin-icon-button--outline self-end"
                 :data-remove-interval="index"
                 :aria-label="`${tr('ad.settings.remove')} ${index + 1}`"
+                :title="tr('ad.settings.remove')"
                 @click="removeInterval(index)"
               >
-                {{ tr("ad.settings.remove") }}
+                <X aria-hidden="true" />
               </button>
             </div>
             <button

@@ -9,10 +9,13 @@ import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useLanguage } from "@/composables/useLanguage";
 import AdminLayout from "@/layouts/admin/AdminLayout.vue";
 import {
+  addMinutes,
   formatAppointment,
+  formatDay,
   formatPrice,
   packageName as bookingPackageName,
   timeAgo,
+  timezoneLabel,
 } from "@/lib/adminBooking";
 import type {
   AdminBookingDetailData,
@@ -112,8 +115,12 @@ const actions = computed(() =>
   ),
 );
 
+// Declining a request is an everyday answer; cancelling a confirmed visit is not.
 function actionClass(next: BookingStatus): string {
-  if (next === "cancelled") return "admin-button admin-button--danger";
+  if (next === "cancelled")
+    return props.booking.status === "pending"
+      ? "admin-button"
+      : "admin-button admin-button--danger";
   if (next === "confirmed" || next === "completed")
     return "admin-button admin-button--primary";
   return "admin-button";
@@ -233,36 +240,59 @@ function submitRefund(): void {
 <template>
   <div class="admin-shell">
     <AdminLayout :title="booking.customer.name" :subtitle="appointment">
-      <div class="admin-content">
+      <template #back>
         <Link class="admin-back-link" data-back-bookings :href="backUrl"
           ><ChevronLeft aria-hidden="true" />{{ tr("ad.detail.back") }}</Link
         >
+      </template>
+      <div class="admin-content">
         <section
           ref="statusSummary"
-          class="admin-status-actions"
+          class="admin-decision"
+          :class="`admin-decision--${booking.status}`"
           tabindex="-1"
           :aria-label="tr('ad.table.status')"
         >
-          <p>
-            <span class="admin-record-secondary">{{
-              tr("ad.table.status")
-            }}</span
-            ><strong
-              class="admin-status"
-              :class="`admin-status--${booking.status}`"
-              >{{ tr(`ad.status.${booking.status}`) }}</strong
-            ><span
-              v-if="booking.requestedAt"
-              class="admin-record-secondary admin-requested"
-              >{{
-                tr("ad.list.requested", {
-                  when: timeAgo(booking.requestedAt, language),
-                })
-              }}</span
-            >
-          </p>
+          <div class="admin-decision__state">
+            <p class="admin-decision__status">
+              <span class="sr-only">{{ tr("ad.table.status") }}</span
+              ><strong
+                class="admin-status"
+                :class="`admin-status--${booking.status}`"
+                >{{ tr(`ad.status.${booking.status}`) }}</strong
+              ><span
+                v-if="booking.requestedAt"
+                class="admin-record-secondary admin-requested"
+                >{{
+                  tr("ad.list.requested", {
+                    when: timeAgo(booking.requestedAt, language),
+                  })
+                }}</span
+              >
+            </p>
+            <p class="admin-reference">
+              <span class="sr-only">{{ tr("ad.booking.reference") }}</span>
+              <span class="admin-code" data-booking-reference>{{
+                booking.reference
+              }}</span>
+              <button
+                type="button"
+                class="admin-icon-button admin-icon-button--small"
+                :aria-label="tr('ad.detail.copy')"
+                :title="tr('ad.detail.copy')"
+                @click="copyReference"
+              >
+                <Check v-if="copied" aria-hidden="true" />
+                <Copy v-else aria-hidden="true" />
+              </button>
+              <span v-if="copied" class="sr-only" role="status">{{
+                tr("ad.detail.copied")
+              }}</span>
+            </p>
+          </div>
           <div
             v-if="booking.allowedTransitions.length"
+            class="admin-decision__actions"
             role="group"
             :aria-label="tr('ad.table.action')"
           >
@@ -285,7 +315,7 @@ function submitRefund(): void {
             <p
               v-if="notYet(status)"
               :id="`admin-action-wait-${status}`"
-              class="admin-record-secondary"
+              class="admin-record-secondary admin-decision__wait"
               :data-action-wait="status"
             >
               {{ tr(`ad.action.notYet.${status}`) }}
@@ -300,362 +330,383 @@ function submitRefund(): void {
         >
           {{ page.props.flash.status }}
         </p>
-        <section
-          v-if="booking.notes?.trim()"
-          class="admin-guest-note"
-          aria-labelledby="admin-notes-title"
-        >
-          <h2 id="admin-notes-title">{{ tr("ad.detail.notes") }}</h2>
-          <p data-booking-notes>{{ booking.notes }}</p>
-        </section>
-        <div class="admin-detail-grid">
-          <section
-            class="admin-detail-card"
-            aria-labelledby="admin-appointment-title"
-          >
-            <h2 id="admin-appointment-title">
-              {{ tr("ad.detail.appointment") }}
-            </h2>
-            <dl>
-              <div>
-                <dt>{{ tr("bookings.date") }}</dt>
-                <dd>{{ formatDate(booking.appointment.date) }}</dd>
-              </div>
-              <div>
-                <dt>{{ tr("bookings.time") }}</dt>
-                <dd>
-                  {{ booking.appointment.time }}
-                  {{
-                    booking.appointment.timezone === "Asia/Jakarta"
-                      ? "WIB"
-                      : booking.appointment.timezone
+
+        <div class="admin-detail-layout">
+          <div class="admin-detail-main">
+            <section
+              v-if="booking.notes?.trim()"
+              class="admin-guest-note"
+              aria-labelledby="admin-notes-title"
+            >
+              <h2 id="admin-notes-title">{{ tr("ad.detail.notes") }}</h2>
+              <p data-booking-notes>{{ booking.notes }}</p>
+            </section>
+
+            <section
+              class="admin-detail-card"
+              aria-labelledby="admin-appointment-title"
+            >
+              <h2 id="admin-appointment-title">
+                {{ tr("ad.detail.appointment") }}
+              </h2>
+              <p class="admin-visit">
+                <span class="admin-visit__day">{{
+                  formatDay(booking.appointment.date, language, "full")
+                }}</span>
+                <span class="admin-visit__time"
+                  >{{ booking.appointment.time }}–{{
+                    addMinutes(
+                      booking.appointment.time,
+                      booking.totalDurationMinutes,
+                    )
                   }}
-                </dd>
-              </div>
-              <div>
-                <dt>{{ tr("ad.table.guests") }}</dt>
-                <dd data-booking-guests>{{ booking.guests }}</dd>
-              </div>
-              <div>
-                <dt>{{ tr("bookings.totalDuration") }}</dt>
-                <dd>
-                  {{ booking.totalDurationMinutes }}
-                  {{ tr("bookings.minutes") }}
-                </dd>
-              </div>
-            </dl>
-            <h2>{{ tr("ad.detail.treatment") }}</h2>
-            <p>
-              <strong>{{ packageName }}</strong
-              ><span v-if="booking.package.isVip" class="admin-vip">{{
-                tr("bookings.vip")
-              }}</span>
-            </p>
-            <dl>
-              <div>
-                <dt>{{ tr("bookings.baseTreatment") }}</dt>
-                <dd>
-                  {{ tr(`bookings.treatmentMode.${booking.treatmentMode}`) }} ·
-                  {{ booking.base.durationMinutes }}
-                  {{ tr("bookings.minutes") }}
-                  <span class="admin-record-secondary">{{
-                    formatPrice(booking.base.priceIdr)
-                  }}</span>
-                </dd>
-              </div>
-              <div>
-                <dt>{{ tr("bookings.extension") }}</dt>
-                <dd v-if="booking.extension">
-                  {{ booking.extension.durationMinutes }}
-                  {{ tr("bookings.minutes") }}
-                  <span class="admin-record-secondary">{{
-                    formatPrice(booking.extension.priceIdr)
-                  }}</span>
-                </dd>
-                <dd v-else>{{ tr("ad.detail.noExtension") }}</dd>
-              </div>
-              <div>
-                <dt>{{ tr("bookings.totalPrice") }}</dt>
-                <dd class="admin-price">
-                  {{ formatPrice(booking.totalPriceIdr) }}
-                </dd>
-              </div>
-            </dl>
-          </section>
-          <section
-            class="admin-detail-card"
-            aria-labelledby="admin-customer-title"
-          >
-            <h2 id="admin-customer-title">{{ tr("ad.detail.customer") }}</h2>
-            <dl>
-              <div>
-                <dt>{{ tr("bookings.customerName") }}</dt>
-                <dd>{{ booking.customer.name }}</dd>
-              </div>
-              <div>
-                <dt>{{ tr("bookings.customerEmail") }}</dt>
-                <dd>
-                  <a
-                    v-if="booking.customer.email"
-                    class="admin-record-link"
-                    :href="`mailto:${encodeURIComponent(booking.customer.email)}`"
-                    >{{ booking.customer.email }}</a
-                  >
-                  <template v-else>{{ tr("ad.detail.noEmail") }}</template>
-                </dd>
-              </div>
-              <div>
-                <dt>{{ tr("bookings.customerPhone") }}</dt>
-                <dd>
-                  <a
-                    v-if="booking.customer.phone"
-                    class="admin-record-link"
-                    :href="`tel:${encodeURIComponent(booking.customer.phone)}`"
-                    >{{ booking.customer.phone }}</a
-                  >
-                  <template v-else>{{ tr("ad.detail.noPhone") }}</template>
-                </dd>
-              </div>
-              <div v-if="booking.origin?.source" data-booking-origin>
-                <dt>{{ tr("ad.detail.source") }}</dt>
-                <dd>
-                  {{ tr(`ad.source.${booking.origin.source}`) }}
-                  <template v-if="booking.origin.staffName">
-                    ·
-                    {{
-                      tr("ad.detail.enteredBy", {
-                        name: booking.origin.staffName,
-                      })
-                    }}
-                  </template>
-                </dd>
-              </div>
-              <div class="admin-reference-row">
-                <dt>{{ tr("ad.booking.reference") }}</dt>
-                <dd class="admin-reference">
-                  <span class="admin-code" data-booking-reference>{{
-                    booking.reference
-                  }}</span>
-                  <button
-                    type="button"
-                    class="admin-icon-button admin-icon-button--small"
-                    :aria-label="tr('ad.detail.copy')"
-                    :title="tr('ad.detail.copy')"
-                    @click="copyReference"
-                  >
-                    <Check v-if="copied" aria-hidden="true" />
-                    <Copy v-else aria-hidden="true" />
-                  </button>
-                  <span v-if="copied" class="sr-only" role="status">{{
-                    tr("ad.detail.copied")
-                  }}</span>
-                </dd>
-              </div>
-            </dl>
-          </section>
-        </div>
-        <section
-          v-if="booking.assignedRoom"
-          class="admin-detail-card admin-panel"
-          data-assigned-room
-        >
-          <h2>{{ tr("ad.room.title") }}</h2>
-          <p>
-            {{ booking.assignedRoom.name }} · {{ booking.assignedRoom.code }} ·
-            <template v-if="booking.assignedRoom.type"
-              >{{ booking.assignedRoom.type }} · </template
-            >{{ tr("ad.room.capacity") }}:
-            {{ booking.assignedRoom.capacity }}
-          </p>
-          <p>
-            {{ formatDate(booking.assignedRoom.startsAt, true) }} →
-            {{ formatDate(booking.assignedRoom.endsAt, true) }}
-          </p>
-          <p v-if="booking.assignedRoom.releasedAt">
-            {{ tr("ad.room.released") }}
-            {{ formatDate(booking.assignedRoom.releasedAt, true) }}
-          </p>
-          <p
-            v-else-if="
-              ['cancelled', 'completed', 'no_show'].includes(booking.status)
-            "
-          >
-            {{ tr("ad.room.retained") }}
-          </p>
-        </section>
-        <section
-          v-if="showPaymentPanel && payment"
-          class="admin-detail-card admin-panel"
-          data-admin-payment
-          aria-labelledby="admin-payment-title"
-        >
-          <div class="admin-payment-header">
-            <h2 id="admin-payment-title">{{ tr("ad.payment.title") }}</h2>
-            <span
-              class="admin-status"
-              :class="`admin-payment-state--${payment.state}`"
-              data-admin-payment-state
-              >{{ paymentStateLabel }}</span
-            >
-          </div>
-          <dl>
-            <div v-if="payment.paymentChannel">
-              <dt>{{ tr("ad.payment.channel") }}</dt>
-              <dd data-admin-payment-channel>
-                {{ payment.paymentChannel.toUpperCase() }}
-              </dd>
-            </div>
-            <div v-if="payment.providerOrderId">
-              <dt>{{ tr("ad.payment.orderId") }}</dt>
-              <dd class="admin-code" data-admin-payment-order>
-                {{ payment.providerOrderId }}
-              </dd>
-            </div>
-            <div v-if="payment.paidAt">
-              <dt>{{ tr("ad.payment.paidAt") }}</dt>
-              <dd>{{ formatDate(payment.paidAt, true) }}</dd>
-            </div>
-            <div v-if="payment.deadline">
-              <dt>{{ tr("ad.payment.deadline") }}</dt>
-              <dd>{{ formatDate(payment.deadline, true) }}</dd>
-            </div>
-          </dl>
-          <button
-            v-if="canMarkRefunded"
-            type="button"
-            class="admin-button admin-button--primary"
-            data-mark-refunded
-            @click="openRefundDialog"
-          >
-            {{ tr("ad.payment.markRefunded") }}
-          </button>
-          <div v-if="payment.refunds.length" class="admin-refunds">
-            <h3>{{ tr("ad.payment.refunds") }}</h3>
-            <ul role="list">
-              <li
-                v-for="refund in payment.refunds"
-                :key="refund.id"
-                data-admin-refund
-              >
-                <p>
-                  <strong>{{
-                    tr(`ad.payment.refundState.${refund.state}`)
-                  }}</strong>
-                  · {{ formatPrice(refund.amountIdr) }} ·
-                  {{ refundTriggerLabel(refund.trigger) }}
-                </p>
-                <p v-if="refund.staffNote" class="admin-record-secondary">
-                  {{ refund.staffNote }}
-                </p>
-              </li>
-            </ul>
-          </div>
-        </section>
-        <div class="admin-detail-columns">
-          <section class="admin-history" aria-labelledby="admin-history-title">
-            <h2 id="admin-history-title">{{ tr("ad.history.title") }}</h2>
-            <p v-if="!booking.history.length" class="admin-record-secondary">
-              {{ tr("ad.history.empty") }}
-            </p>
-            <ol v-else class="admin-timeline">
-              <li
-                v-for="(change, index) in booking.history"
-                :key="index"
-                class="admin-history-item"
-              >
-                <time :datetime="change.createdAt">{{
-                  formatDate(change.createdAt, true)
-                }}</time>
+                  {{ timezoneLabel(booking.appointment.timezone) }}</span
+                >
+              </p>
+              <dl class="admin-facts">
                 <div>
-                  <p>
-                    <strong
-                      >{{ tr(`ad.status.${change.fromStatus}`) }} →
-                      {{ tr(`ad.status.${change.toStatus}`) }}</strong
+                  <dt>{{ tr("ad.table.guests") }}</dt>
+                  <dd data-booking-guests>{{ booking.guests }}</dd>
+                </div>
+                <div>
+                  <dt>{{ tr("bookings.totalDuration") }}</dt>
+                  <dd>
+                    {{ booking.totalDurationMinutes }}
+                    {{ tr("bookings.minutes") }}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+
+            <section
+              class="admin-detail-card"
+              aria-labelledby="admin-treatment-title"
+            >
+              <h2 id="admin-treatment-title">
+                {{ tr("ad.detail.treatment") }}
+              </h2>
+              <p class="admin-receipt__package">
+                <strong>{{ packageName }}</strong
+                ><span v-if="booking.package.isVip" class="admin-vip">{{
+                  tr("bookings.vip")
+                }}</span>
+              </p>
+              <dl class="admin-receipt">
+                <div>
+                  <dt>{{ tr("bookings.baseTreatment") }}</dt>
+                  <dd>
+                    <span
+                      >{{
+                        tr(`bookings.treatmentMode.${booking.treatmentMode}`)
+                      }}
+                      · {{ booking.base.durationMinutes }}
+                      {{ tr("bookings.minutes") }}</span
                     >
-                  </p>
-                  <p>
-                    {{
-                      change.actor.name ??
-                      tr(
-                        change.reason === "slot_full"
-                          ? "ad.history.systemAuto"
-                          : "ad.history.system",
-                      )
-                    }}<span class="admin-record-secondary">{{
-                      change.actor.email
+                    <span class="admin-price">{{
+                      formatPrice(booking.base.priceIdr)
                     }}</span>
-                  </p>
-                  <p
-                    v-if="change.operationalConfirmedAt"
-                    data-operational-attestation
-                  >
-                    {{ tr("ad.history.operational") }}
-                    {{ formatDate(change.operationalConfirmedAt, true) }}
-                  </p>
-                  <p>
-                    <span class="admin-record-secondary">{{
-                      tr("ad.history.reason")
-                    }}</span
-                    >{{
-                      change.actor.name === null &&
-                      change.reason === "slot_full"
-                        ? tr("ad.history.slotFull")
-                        : change.reason === "staff_declined"
-                          ? tr("ad.history.staffDeclined")
-                          : change.reason?.trim()
-                            ? change.reason
-                            : tr("ad.history.noReason")
-                    }}
-                  </p>
+                  </dd>
                 </div>
-              </li>
-            </ol>
-          </section>
-          <section
-            class="admin-history"
-            aria-labelledby="admin-notify-title"
-            data-notifications
-          >
-            <h2 id="admin-notify-title">{{ tr("ad.notify.title") }}</h2>
-            <p
-              v-if="booking.telegramMessage || notifications.length"
-              data-telegram-message
-            >
-              <strong>{{ tr("ad.notify.channel.telegram") }}:</strong>
-              {{ tr(telegramMessageKey) }}
-            </p>
-            <p v-if="needsContact" class="admin-callout" data-contact-task>
-              {{ tr("ad.notify.contact") }}
-            </p>
-            <p v-if="!notifications.length" class="admin-record-secondary">
-              {{ tr("ad.notify.empty") }}
-            </p>
-            <ol v-else class="admin-timeline">
-              <li
-                v-for="(notice, index) in notifications"
-                :key="index"
-                class="admin-history-item"
-                data-notice
-                :data-notice-state="notice.state"
-              >
-                <time :datetime="notice.updatedAt">{{
-                  formatDate(notice.updatedAt, true)
-                }}</time>
                 <div>
-                  <p>
-                    <strong
-                      >{{ tr(`ad.notify.event.${notice.event}`) }} ·
-                      {{ tr(`ad.notify.channel.${notice.channel}`) }}</strong
+                  <dt>{{ tr("bookings.extension") }}</dt>
+                  <dd v-if="booking.extension">
+                    <span
+                      >{{ booking.extension.durationMinutes }}
+                      {{ tr("bookings.minutes") }}</span
                     >
-                  </p>
-                  <p>{{ noticeStatus(notice) }}</p>
-                  <p v-if="noticeDetail(notice)" class="admin-record-secondary">
-                    {{ noticeDetail(notice) }}
-                  </p>
+                    <span class="admin-price">{{
+                      formatPrice(booking.extension.priceIdr)
+                    }}</span>
+                  </dd>
+                  <dd v-else>
+                    <span class="admin-record-secondary">{{
+                      tr("ad.detail.noExtension")
+                    }}</span>
+                  </dd>
                 </div>
-              </li>
-            </ol>
-          </section>
+                <div class="admin-receipt__total">
+                  <dt>{{ tr("bookings.totalPrice") }}</dt>
+                  <dd class="admin-price">
+                    {{ formatPrice(booking.totalPriceIdr) }}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+
+            <section
+              v-if="showPaymentPanel && payment"
+              class="admin-detail-card"
+              data-admin-payment
+              aria-labelledby="admin-payment-title"
+            >
+              <div class="admin-payment-header">
+                <h2 id="admin-payment-title">{{ tr("ad.payment.title") }}</h2>
+                <span
+                  class="admin-status"
+                  :class="`admin-payment-state--${payment.state}`"
+                  data-admin-payment-state
+                  >{{ paymentStateLabel }}</span
+                >
+              </div>
+              <dl class="admin-facts">
+                <div v-if="payment.paymentChannel">
+                  <dt>{{ tr("ad.payment.channel") }}</dt>
+                  <dd data-admin-payment-channel>
+                    {{ payment.paymentChannel.toUpperCase() }}
+                  </dd>
+                </div>
+                <div v-if="payment.providerOrderId">
+                  <dt>{{ tr("ad.payment.orderId") }}</dt>
+                  <dd class="admin-code" data-admin-payment-order>
+                    {{ payment.providerOrderId }}
+                  </dd>
+                </div>
+                <div v-if="payment.paidAt">
+                  <dt>{{ tr("ad.payment.paidAt") }}</dt>
+                  <dd>{{ formatDate(payment.paidAt, true) }}</dd>
+                </div>
+                <div v-if="payment.deadline">
+                  <dt>{{ tr("ad.payment.deadline") }}</dt>
+                  <dd>{{ formatDate(payment.deadline, true) }}</dd>
+                </div>
+              </dl>
+              <button
+                v-if="canMarkRefunded"
+                type="button"
+                class="admin-button admin-button--primary"
+                data-mark-refunded
+                @click="openRefundDialog"
+              >
+                {{ tr("ad.payment.markRefunded") }}
+              </button>
+              <div v-if="payment.refunds.length" class="admin-refunds">
+                <h3>{{ tr("ad.payment.refunds") }}</h3>
+                <ul role="list">
+                  <li
+                    v-for="refund in payment.refunds"
+                    :key="refund.id"
+                    data-admin-refund
+                  >
+                    <p>
+                      <strong>{{
+                        tr(`ad.payment.refundState.${refund.state}`)
+                      }}</strong>
+                      · {{ formatPrice(refund.amountIdr) }} ·
+                      {{ refundTriggerLabel(refund.trigger) }}
+                    </p>
+                    <p v-if="refund.staffNote" class="admin-record-secondary">
+                      {{ refund.staffNote }}
+                    </p>
+                  </li>
+                </ul>
+              </div>
+            </section>
+          </div>
+
+          <aside class="admin-detail-side">
+            <section
+              class="admin-detail-card"
+              aria-labelledby="admin-customer-title"
+            >
+              <h2 id="admin-customer-title">{{ tr("ad.detail.customer") }}</h2>
+              <dl class="admin-stack">
+                <div>
+                  <dt>{{ tr("bookings.customerName") }}</dt>
+                  <dd>{{ booking.customer.name }}</dd>
+                </div>
+                <div>
+                  <dt>{{ tr("bookings.customerPhone") }}</dt>
+                  <dd>
+                    <a
+                      v-if="booking.customer.phone"
+                      class="admin-record-link"
+                      :href="`tel:${encodeURIComponent(booking.customer.phone)}`"
+                      >{{ booking.customer.phone }}</a
+                    >
+                    <template v-else>{{ tr("ad.detail.noPhone") }}</template>
+                  </dd>
+                </div>
+                <div>
+                  <dt>{{ tr("bookings.customerEmail") }}</dt>
+                  <dd>
+                    <a
+                      v-if="booking.customer.email"
+                      class="admin-record-link"
+                      :href="`mailto:${encodeURIComponent(booking.customer.email)}`"
+                      >{{ booking.customer.email }}</a
+                    >
+                    <template v-else>{{ tr("ad.detail.noEmail") }}</template>
+                  </dd>
+                </div>
+                <div v-if="booking.origin?.source" data-booking-origin>
+                  <dt>{{ tr("ad.detail.source") }}</dt>
+                  <dd>
+                    {{ tr(`ad.source.${booking.origin.source}`) }}
+                    <template v-if="booking.origin.staffName">
+                      ·
+                      {{
+                        tr("ad.detail.enteredBy", {
+                          name: booking.origin.staffName,
+                        })
+                      }}
+                    </template>
+                  </dd>
+                </div>
+              </dl>
+            </section>
+
+            <section
+              v-if="booking.assignedRoom"
+              class="admin-detail-card"
+              data-assigned-room
+            >
+              <h2>{{ tr("ad.room.title") }}</h2>
+              <p class="admin-detail-card__lead">
+                {{ booking.assignedRoom.name }}
+                <span class="admin-record-secondary"
+                  >{{ booking.assignedRoom.code }} ·
+                  <template v-if="booking.assignedRoom.type"
+                    >{{ booking.assignedRoom.type }} · </template
+                  >{{ tr("ad.room.capacity") }}:
+                  {{ booking.assignedRoom.capacity }}</span
+                >
+              </p>
+              <p class="admin-record-secondary">
+                {{ formatDate(booking.assignedRoom.startsAt, true) }} →
+                {{ formatDate(booking.assignedRoom.endsAt, true) }}
+              </p>
+              <p
+                v-if="booking.assignedRoom.releasedAt"
+                class="admin-record-secondary"
+              >
+                {{ tr("ad.room.released") }}
+                {{ formatDate(booking.assignedRoom.releasedAt, true) }}
+              </p>
+              <p
+                v-else-if="
+                  ['cancelled', 'completed', 'no_show'].includes(booking.status)
+                "
+                class="admin-record-secondary"
+              >
+                {{ tr("ad.room.retained") }}
+              </p>
+            </section>
+
+            <section
+              class="admin-detail-card admin-history"
+              aria-labelledby="admin-history-title"
+            >
+              <h2 id="admin-history-title">{{ tr("ad.history.title") }}</h2>
+              <p v-if="!booking.history.length" class="admin-record-secondary">
+                {{ tr("ad.history.empty") }}
+              </p>
+              <ol v-else class="admin-timeline">
+                <li
+                  v-for="(change, index) in booking.history"
+                  :key="index"
+                  class="admin-history-item"
+                  :class="`admin-history-item--${change.toStatus}`"
+                >
+                  <time :datetime="change.createdAt">{{
+                    formatDate(change.createdAt, true)
+                  }}</time>
+                  <div>
+                    <p>
+                      <strong
+                        >{{ tr(`ad.status.${change.fromStatus}`) }} →
+                        {{ tr(`ad.status.${change.toStatus}`) }}</strong
+                      >
+                    </p>
+                    <p>
+                      {{
+                        change.actor.name ??
+                        tr(
+                          change.reason === "slot_full"
+                            ? "ad.history.systemAuto"
+                            : "ad.history.system",
+                        )
+                      }}<span
+                        v-if="change.actor.email"
+                        class="admin-record-secondary admin-history-item__email"
+                        >{{ change.actor.email }}</span
+                      >
+                    </p>
+                    <p
+                      v-if="change.operationalConfirmedAt"
+                      data-operational-attestation
+                    >
+                      {{ tr("ad.history.operational") }}
+                      {{ formatDate(change.operationalConfirmedAt, true) }}
+                    </p>
+                    <p>
+                      <span
+                        class="admin-record-secondary admin-history-item__label"
+                        >{{ tr("ad.history.reason") }}</span
+                      >{{
+                        change.actor.name === null &&
+                        change.reason === "slot_full"
+                          ? tr("ad.history.slotFull")
+                          : change.reason === "staff_declined"
+                            ? tr("ad.history.staffDeclined")
+                            : change.reason?.trim()
+                              ? change.reason
+                              : tr("ad.history.noReason")
+                      }}
+                    </p>
+                  </div>
+                </li>
+              </ol>
+            </section>
+
+            <section
+              class="admin-detail-card admin-history"
+              aria-labelledby="admin-notify-title"
+              data-notifications
+            >
+              <h2 id="admin-notify-title">{{ tr("ad.notify.title") }}</h2>
+              <p
+                v-if="booking.telegramMessage || notifications.length"
+                data-telegram-message
+              >
+                <strong>{{ tr("ad.notify.channel.telegram") }}:</strong>
+                {{ tr(telegramMessageKey) }}
+              </p>
+              <p v-if="needsContact" class="admin-callout" data-contact-task>
+                {{ tr("ad.notify.contact") }}
+              </p>
+              <p v-if="!notifications.length" class="admin-record-secondary">
+                {{ tr("ad.notify.empty") }}
+              </p>
+              <ol v-else class="admin-timeline">
+                <li
+                  v-for="(notice, index) in notifications"
+                  :key="index"
+                  class="admin-history-item"
+                  data-notice
+                  :data-notice-state="notice.state"
+                >
+                  <time :datetime="notice.updatedAt">{{
+                    formatDate(notice.updatedAt, true)
+                  }}</time>
+                  <div>
+                    <p>
+                      <strong
+                        >{{ tr(`ad.notify.event.${notice.event}`) }} ·
+                        {{ tr(`ad.notify.channel.${notice.channel}`) }}</strong
+                      >
+                    </p>
+                    <p>{{ noticeStatus(notice) }}</p>
+                    <p
+                      v-if="noticeDetail(notice)"
+                      class="admin-record-secondary"
+                    >
+                      {{ noticeDetail(notice) }}
+                    </p>
+                  </div>
+                </li>
+              </ol>
+            </section>
+          </aside>
         </div>
       </div>
     </AdminLayout>

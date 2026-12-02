@@ -116,10 +116,12 @@ function selectVariant(id: number, checked: boolean) {
 <template>
   <div class="admin-shell">
     <AdminLayout :title="title" :subtitle="tr('ad.rooms.formSubtitle')">
-      <div class="admin-content room-form-content">
+      <template #back>
         <a href="/admin/rooms" class="admin-back-link"
           ><ChevronLeft aria-hidden="true" />{{ tr("ad.rooms.back") }}</a
         >
+      </template>
+      <div class="admin-content room-form-content">
         <p
           v-if="flash"
           role="status"

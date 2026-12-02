@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import "../../../css/admin.css";
-import "../../../css/admin-catalog.css";
 
 import { Head, Link, router, usePage } from "@inertiajs/vue3";
 import { useMediaQuery } from "@vueuse/core";
@@ -10,8 +9,11 @@ import {
   CalendarDays,
   CircleHelp,
   DoorOpen,
+  ExternalLink,
   LayoutDashboard,
+  LogOut,
   Menu,
+  Search,
   Settings,
   Users,
   X,
@@ -46,6 +48,16 @@ interface NavItem {
 }
 
 const waiting = computed(() => page.props.adminNav?.pendingBookings ?? 0);
+// Only people who may see bookings get the search; adminNav is null otherwise.
+// The bookings list has its own search, so the sidebar one steps aside there.
+const canSearch = computed(
+  () =>
+    page.props.adminNav != null &&
+    !(
+      page.url === "/admin/bookings" || page.url.startsWith("/admin/bookings?")
+    ),
+);
+const searchText = ref("");
 
 const navGroups = computed(() => {
   const groups: Array<{ id: string; label: string; items: NavItem[] }> = [
@@ -116,7 +128,7 @@ function isCurrent(href: string): boolean {
 function openMenu(): void {
   menuOpen.value = true;
   nextTick(() =>
-    sidebar.value?.querySelector<HTMLElement>("a, button")?.focus(),
+    sidebar.value?.querySelector<HTMLElement>("a, button, input")?.focus(),
   );
 }
 
@@ -133,9 +145,21 @@ function onSidebarKeydown(event: KeyboardEvent): void {
   }
 }
 
+// Searches every booking, whatever tab the list had open last.
+function search(): void {
+  const q = searchText.value.trim();
+  router.get(
+    "/admin/bookings",
+    q === "" ? { scope: "all" } : { scope: "all", q },
+  );
+}
+
 watch(
   () => page.url,
-  () => closeMenu(false),
+  () => {
+    closeMenu(false);
+    searchText.value = "";
+  },
 );
 watch(isMobile, (mobile) => {
   if (!mobile) menuOpen.value = false;
@@ -231,6 +255,30 @@ function logout(): void {
         </button>
       </div>
 
+      <form
+        v-if="canSearch"
+        class="admin-search"
+        role="search"
+        action="/admin/bookings"
+        method="get"
+        data-admin-search
+        @submit.prevent="search"
+      >
+        <label for="admin-search-input" class="sr-only">{{
+          tr("ad.nav.search")
+        }}</label>
+        <Search aria-hidden="true" />
+        <input
+          id="admin-search-input"
+          v-model="searchText"
+          type="search"
+          name="q"
+          autocomplete="off"
+          :placeholder="tr('ad.nav.searchHint')"
+        />
+        <input type="hidden" name="scope" value="all" />
+      </form>
+
       <nav class="admin-navigation" :aria-label="tr('ad.panel')">
         <div v-for="group in navGroups" :key="group.id" class="admin-nav-group">
           <p :id="`admin-nav-${group.id}`" class="admin-nav-group__label">
@@ -259,50 +307,60 @@ function logout(): void {
       </nav>
 
       <div class="admin-sidebar-footer">
-        <div data-admin-identity class="admin-identity">
-          <span class="admin-avatar" aria-hidden="true">{{
-            accountInitial
-          }}</span>
-          <div>
-            <p class="admin-identity__name">{{ currentUser?.name }}</p>
-            <p class="admin-identity__email">{{ currentUser?.email }}</p>
+        <div class="admin-identity-row">
+          <div data-admin-identity class="admin-identity">
+            <span class="admin-avatar" aria-hidden="true">{{
+              accountInitial
+            }}</span>
+            <div>
+              <p class="admin-identity__name">{{ currentUser?.name }}</p>
+              <p class="admin-identity__email">{{ currentUser?.email }}</p>
+            </div>
           </div>
-        </div>
-        <div
-          v-if="!isMobile"
-          class="admin-language"
-          role="group"
-          :aria-label="tr('auth.language')"
-        >
-          <button
-            v-for="locale in ['id', 'en'] as const"
-            :key="locale"
-            type="button"
-            :aria-pressed="language === locale"
-            :data-admin-locale="locale"
-            @click="setLanguage(locale)"
-          >
-            {{ locale }}
-          </button>
-        </div>
-        <div class="admin-account-actions">
-          <a href="/" class="admin-button">{{ tr("ad.viewsite") }}</a>
           <button
             type="button"
             data-admin-logout
-            class="admin-button admin-logout"
+            class="admin-icon-button admin-logout"
+            :title="tr('ad.logout')"
             :disabled="loggingOut"
             :aria-busy="loggingOut"
             @click="logout"
           >
-            {{ tr("ad.logout") }}
+            <LogOut aria-hidden="true" /><span class="sr-only">{{
+              tr("ad.logout")
+            }}</span>
           </button>
+        </div>
+        <div class="admin-sidebar-tools">
+          <div
+            v-if="!isMobile"
+            class="admin-language"
+            role="group"
+            :aria-label="tr('auth.language')"
+          >
+            <button
+              v-for="locale in ['id', 'en'] as const"
+              :key="locale"
+              type="button"
+              :aria-pressed="language === locale"
+              :data-admin-locale="locale"
+              @click="setLanguage(locale)"
+            >
+              {{ locale }}
+            </button>
+          </div>
+          <a href="/" class="admin-sidebar-link"
+            ><ExternalLink aria-hidden="true" />{{ tr("ad.viewsite") }}</a
+          >
         </div>
       </div>
     </aside>
 
     <div class="admin-frame__body" :inert="drawerOpen || undefined">
       <header class="admin-page-heading">
+        <div v-if="$slots.back" class="admin-page-heading__back">
+          <slot name="back" />
+        </div>
         <div class="admin-page-heading__text">
           <h1>{{ props.title }}</h1>
           <p v-if="props.subtitle">{{ props.subtitle }}</p>

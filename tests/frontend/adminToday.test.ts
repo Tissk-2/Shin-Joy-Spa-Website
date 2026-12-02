@@ -467,7 +467,7 @@ describe("admin Today page", () => {
     const rooms = wrapper.get("[data-room-summary]");
     expect(rooms.text()).toContain("Rooms right now");
     expect(rooms.text()).toContain("4 free");
-    expect(rooms.text()).toContain("2 guests inside");
+    expect(rooms.text()).toContain("2 in use");
     expect(rooms.text()).toContain("1 cleaning");
     expect(rooms.text()).toContain("1 maintenance");
     expect(rooms.text()).toContain("of 8 active rooms");

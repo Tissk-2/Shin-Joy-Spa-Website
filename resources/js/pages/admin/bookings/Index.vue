@@ -1,17 +1,21 @@
 <script setup lang="ts">
 import { Link, router, usePage } from "@inertiajs/vue3";
 import { useDebounceFn } from "@vueuse/core";
-import { Plus } from "lucide-vue-next";
+import { Plus, Search, X } from "lucide-vue-next";
 import { computed, nextTick, ref, watch } from "vue";
 
 import BookingStatusDialog from "@/components/admin/BookingStatusDialog.vue";
 import { useLanguage } from "@/composables/useLanguage";
 import AdminLayout from "@/layouts/admin/AdminLayout.vue";
 import {
+  addMinutes,
+  dayParts,
   formatDay,
   formatPrice,
   packageName,
+  shiftDay,
   shortReference,
+  spaToday,
   timeAgo,
   timezoneLabel,
 } from "@/lib/adminBooking";
@@ -215,6 +219,39 @@ function appointmentTime(booking: AdminBookingSummaryData): string {
   return `${time} ${timezoneLabel(timezone)}`;
 }
 
+// Every tab but the response queue is sorted by appointment, so rows group by day.
+interface BookingDayGroup {
+  key: string;
+  date: string | null;
+  items: AdminBookingSummaryData[];
+}
+const groupedByDay = computed(() => props.filters.scope !== "pending");
+const dayGroups = computed<BookingDayGroup[]>(() => {
+  if (!groupedByDay.value) {
+    return [{ key: "all", date: null, items: [...props.bookings.data] }];
+  }
+  const groups: BookingDayGroup[] = [];
+  for (const booking of props.bookings.data) {
+    const last = groups[groups.length - 1];
+    if (last && last.date === booking.appointment.date)
+      last.items.push(booking);
+    else
+      groups.push({
+        key: booking.appointment.date,
+        date: booking.appointment.date,
+        items: [booking],
+      });
+  }
+  return groups;
+});
+const today = spaToday();
+function relativeDay(date: string): string | null {
+  if (date === today) return tr("ad.list.dayToday");
+  if (date === shiftDay(today, 1)) return tr("ad.list.dayTomorrow");
+  if (date === shiftDay(today, -1)) return tr("ad.list.dayYesterday");
+  return null;
+}
+
 function paginationLabel(label: string, index: number): string {
   if (index === 0) return tr("ad.pagination.previous");
   if (index === props.bookings.links.length - 1)
@@ -283,16 +320,19 @@ function paginationLabel(label: string, index: number): string {
         >
           <div class="admin-filter-search">
             <label for="admin-search">{{ tr("ad.filter.search") }}</label>
-            <input
-              id="admin-search"
-              v-model="filterForm.q"
-              class="admin-control"
-              type="search"
-              name="q"
-              :aria-invalid="Boolean(errors.q)"
-              :aria-describedby="errors.q ? 'admin-search-error' : undefined"
-              maxlength="100"
-            />
+            <div class="admin-search-field">
+              <Search aria-hidden="true" />
+              <input
+                id="admin-search"
+                v-model="filterForm.q"
+                class="admin-control"
+                type="search"
+                name="q"
+                :aria-invalid="Boolean(errors.q)"
+                :aria-describedby="errors.q ? 'admin-search-error' : undefined"
+                maxlength="100"
+              />
+            </div>
             <p
               v-if="errors.q"
               id="admin-search-error"
@@ -390,18 +430,18 @@ function paginationLabel(label: string, index: number): string {
           </div>
           <button
             v-if="canClear"
-            class="admin-button admin-filter-clear"
+            class="admin-button admin-button--ghost admin-filter-clear"
             type="button"
             data-clear-filters
             @click="clearFilters"
           >
-            {{ tr("ad.filter.clear") }}
+            <X aria-hidden="true" />{{ tr("ad.filter.clear") }}
           </button>
         </form>
 
         <p
           v-if="loading"
-          class="admin-loading"
+          class="admin-loading admin-loading-note"
           data-admin-loading
           role="status"
           aria-live="polite"
@@ -434,7 +474,7 @@ function paginationLabel(label: string, index: number): string {
               props.counts.past > 0
             "
             type="button"
-            class="admin-empty__action"
+            class="admin-button admin-empty__action"
             data-view-past
             @click="selectScope('past')"
           >
@@ -442,7 +482,10 @@ function paginationLabel(label: string, index: number): string {
           </button>
         </div>
         <template v-else>
-          <div class="admin-booking-table-wrap admin-bookings-table">
+          <div
+            class="admin-booking-table-wrap admin-bookings-table"
+            :class="{ 'admin-loading': loading }"
+          >
             <table class="admin-booking-table">
               <caption class="sr-only">
                 {{
@@ -451,9 +494,15 @@ function paginationLabel(label: string, index: number): string {
               </caption>
               <thead>
                 <tr>
+                  <th scope="col">
+                    {{
+                      groupedByDay
+                        ? tr("ad.table.time")
+                        : tr("ad.table.schedule")
+                    }}
+                  </th>
                   <th scope="col">{{ tr("ad.table.customer") }}</th>
                   <th scope="col">{{ tr("ad.table.treatment") }}</th>
-                  <th scope="col">{{ tr("ad.table.schedule") }}</th>
                   <th scope="col" class="admin-num">
                     {{ tr("bookings.totalPrice") }}
                   </th>
@@ -463,12 +512,43 @@ function paginationLabel(label: string, index: number): string {
                   </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody v-for="group in dayGroups" :key="group.key">
+                <tr v-if="group.date" class="admin-day-row">
+                  <th colspan="6" scope="colgroup">
+                    {{ formatDay(group.date, language, "weekday")
+                    }}<span
+                      v-if="relativeDay(group.date)"
+                      class="admin-day-row__relative"
+                      >{{ relativeDay(group.date) }}</span
+                    >
+                  </th>
+                </tr>
                 <tr
-                  v-for="booking in props.bookings.data"
+                  v-for="booking in group.items"
                   :key="booking.reference"
                   :data-booking-row="booking.reference"
                 >
+                  <td class="admin-nowrap admin-when-cell">
+                    <template v-if="group.date">
+                      <span class="admin-when-cell__main">{{
+                        booking.appointment.time
+                      }}</span>
+                      <span class="admin-record-secondary">{{
+                        addMinutes(
+                          booking.appointment.time,
+                          booking.totalDurationMinutes,
+                        )
+                      }}</span>
+                    </template>
+                    <template v-else>
+                      <span class="admin-when-cell__main">{{
+                        formatDay(booking.appointment.date, language, "short")
+                      }}</span>
+                      <span class="admin-record-secondary">{{
+                        appointmentTime(booking)
+                      }}</span>
+                    </template>
+                  </td>
                   <th scope="row">
                     <Link
                       class="admin-row-link"
@@ -498,18 +578,10 @@ function paginationLabel(label: string, index: number): string {
                       {{ tr("ad.list.guests", { n: booking.guests }) }}</span
                     >
                   </td>
-                  <td class="admin-nowrap">
-                    <span class="admin-cell-main">{{
-                      formatDay(booking.appointment.date, language, "short")
-                    }}</span>
-                    <span class="admin-record-secondary">{{
-                      appointmentTime(booking)
-                    }}</span>
-                  </td>
                   <td class="admin-num admin-price">
                     {{ formatPrice(booking.totalPriceIdr) }}
                   </td>
-                  <td>
+                  <td class="admin-status-cell">
                     <span
                       class="admin-status"
                       :class="`admin-status--${booking.status}`"
@@ -535,7 +607,7 @@ function paginationLabel(label: string, index: number): string {
                     <template v-if="canAnswer(booking)">
                       <button
                         type="button"
-                        class="admin-button admin-button--danger admin-button--compact"
+                        class="admin-button admin-button--compact"
                         data-answer="cancelled"
                         :aria-label="`${tr(`ad.action.${booking.status}.cancelled`)} ${booking.customer.name}`"
                         @click="answer(booking, 'cancelled', $event)"
@@ -558,82 +630,141 @@ function paginationLabel(label: string, index: number): string {
             </table>
           </div>
 
-          <ul
-            class="admin-booking-list"
-            role="list"
-            :aria-label="tr('ad.booking.title')"
-          >
-            <li
-              v-for="booking in props.bookings.data"
-              :key="booking.reference"
-              :data-booking-row="booking.reference"
+          <div class="admin-booking-list" :class="{ 'admin-loading': loading }">
+            <section
+              v-for="group in dayGroups"
+              :key="group.key"
+              class="admin-booking-day"
+              :aria-label="
+                group.date
+                  ? formatDay(group.date, language, 'weekday')
+                  : tr('ad.booking.title')
+              "
             >
-              <div class="admin-booking-list__top">
-                <Link
-                  class="admin-row-link"
-                  :href="bookingHref(booking)"
-                  :title="booking.reference"
-                  ><span class="admin-row-link__name">{{
-                    booking.customer.name
-                  }}</span>
-                  <span class="admin-code">{{
-                    shortReference(booking.reference)
-                  }}</span></Link
+              <h3 v-if="group.date" class="admin-booking-day__title">
+                {{ formatDay(group.date, language, "weekday")
+                }}<span
+                  v-if="relativeDay(group.date)"
+                  class="admin-day-row__relative"
+                  >{{ relativeDay(group.date) }}</span
                 >
-                <span
-                  class="admin-status"
-                  :class="`admin-status--${booking.status}`"
-                  >{{ tr(`ad.status.${booking.status}`) }}</span
+              </h3>
+              <ul role="list">
+                <li
+                  v-for="booking in group.items"
+                  :key="booking.reference"
+                  :data-booking-row="booking.reference"
+                  class="admin-booking-card"
                 >
-                <span
-                  v-if="booking.paymentState === 'refund_due'"
-                  class="admin-status admin-payment-state--refund_due"
-                  data-row-refund-due
-                  >{{ tr("ad.payment.state.refund_due") }}</span
-                >
-              </div>
-              <!-- Each "·" stays with the item before it, so no line starts with one. -->
-              <p class="admin-booking-list__meta">
-                <span>{{
-                  formatDay(booking.appointment.date, language, "short")
-                }}</span
-                >&nbsp;· <span>{{ appointmentTime(booking) }}</span
-                >&nbsp;·
-                <span class="admin-booking-list__package">{{
-                  packageName(booking, language)
-                }}</span
-                >&nbsp;·
-                <span>{{ tr("ad.list.guests", { n: booking.guests }) }}</span
-                >&nbsp;·
-                <span class="admin-price">{{
-                  formatPrice(booking.totalPriceIdr)
-                }}</span>
-              </p>
-              <div
-                v-if="canAnswer(booking)"
-                class="admin-booking-list__actions"
-              >
-                <button
-                  type="button"
-                  class="admin-button admin-button--danger"
-                  data-answer="cancelled"
-                  :aria-label="`${tr(`ad.action.${booking.status}.cancelled`)} ${booking.customer.name}`"
-                  @click="answer(booking, 'cancelled', $event)"
-                >
-                  {{ tr(`ad.action.${booking.status}.cancelled`) }}
-                </button>
-                <button
-                  type="button"
-                  class="admin-button admin-button--primary"
-                  data-answer="confirmed"
-                  :aria-label="`${tr(`ad.action.${booking.status}.confirmed`)} ${booking.customer.name}`"
-                  @click="answer(booking, 'confirmed', $event)"
-                >
-                  {{ tr(`ad.action.${booking.status}.confirmed`) }}
-                </button>
-              </div>
-            </li>
-          </ul>
+                  <div v-if="group.date" class="admin-booking-card__when">
+                    <span class="admin-when-cell__main">{{
+                      booking.appointment.time
+                    }}</span>
+                    <span class="admin-record-secondary">{{
+                      addMinutes(
+                        booking.appointment.time,
+                        booking.totalDurationMinutes,
+                      )
+                    }}</span>
+                  </div>
+                  <span v-else class="admin-datetile" aria-hidden="true">
+                    <span class="admin-datetile__weekday">{{
+                      dayParts(booking.appointment.date, language).weekday
+                    }}</span>
+                    <span class="admin-datetile__day">{{
+                      dayParts(booking.appointment.date, language).day
+                    }}</span>
+                    <span class="admin-datetile__month">{{
+                      dayParts(booking.appointment.date, language).month
+                    }}</span>
+                  </span>
+                  <div class="admin-booking-card__body">
+                    <div class="admin-booking-list__top">
+                      <Link
+                        class="admin-row-link"
+                        :href="bookingHref(booking)"
+                        :title="booking.reference"
+                        ><span class="admin-row-link__name">{{
+                          booking.customer.name
+                        }}</span></Link
+                      >
+                      <span
+                        class="admin-status"
+                        :class="`admin-status--${booking.status}`"
+                        >{{ tr(`ad.status.${booking.status}`) }}</span
+                      >
+                      <span
+                        v-if="booking.paymentState === 'refund_due'"
+                        class="admin-status admin-payment-state--refund_due"
+                        data-row-refund-due
+                        >{{ tr("ad.payment.state.refund_due") }}</span
+                      >
+                    </div>
+                    <!-- Each "·" stays with the item before it, so no line starts with one. -->
+                    <p class="admin-booking-list__meta">
+                      <template v-if="!group.date">
+                        <span class="sr-only">{{
+                          formatDay(booking.appointment.date, language, "short")
+                        }}</span>
+                        <span>{{ appointmentTime(booking) }}</span
+                        >&nbsp;·
+                      </template>
+                      <span class="admin-booking-list__package">{{
+                        packageName(booking, language)
+                      }}</span
+                      >&nbsp;·
+                      <span>{{
+                        tr("ad.list.guests", { n: booking.guests })
+                      }}</span
+                      >&nbsp;·
+                      <span class="admin-price">{{
+                        formatPrice(booking.totalPriceIdr)
+                      }}</span>
+                    </p>
+                    <p class="admin-booking-card__ref">
+                      <span class="admin-code">{{
+                        shortReference(booking.reference)
+                      }}</span>
+                      <span
+                        v-if="
+                          booking.status === 'pending' && booking.requestedAt
+                        "
+                        >&nbsp;·
+                        {{
+                          tr("ad.list.requested", {
+                            when: timeAgo(booking.requestedAt, language),
+                          })
+                        }}</span
+                      >
+                    </p>
+                    <div
+                      v-if="canAnswer(booking)"
+                      class="admin-booking-list__actions"
+                    >
+                      <button
+                        type="button"
+                        class="admin-button"
+                        data-answer="cancelled"
+                        :aria-label="`${tr(`ad.action.${booking.status}.cancelled`)} ${booking.customer.name}`"
+                        @click="answer(booking, 'cancelled', $event)"
+                      >
+                        {{ tr(`ad.action.${booking.status}.cancelled`) }}
+                      </button>
+                      <button
+                        type="button"
+                        class="admin-button admin-button--primary"
+                        data-answer="confirmed"
+                        :aria-label="`${tr(`ad.action.${booking.status}.confirmed`)} ${booking.customer.name}`"
+                        @click="answer(booking, 'confirmed', $event)"
+                      >
+                        {{ tr(`ad.action.${booking.status}.confirmed`) }}
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              </ul>
+            </section>
+          </div>
         </template>
 
         <nav

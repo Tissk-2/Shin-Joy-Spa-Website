@@ -249,8 +249,6 @@ const observation = computed(
                     <th scope="col">
                       {{ tr("ad.rooms.code") }} &amp; {{ tr("ad.rooms.name") }}
                     </th>
-                    <th scope="col">{{ tr("ad.rooms.capacity") }}</th>
-                    <th scope="col">{{ tr("ad.rooms.cleaning") }}</th>
                     <th scope="col">{{ tr("ad.rooms.treatments") }}</th>
                     <th scope="col">{{ tr("ad.rooms.status") }}</th>
                     <th v-if="anyBlocks" scope="col">
@@ -277,6 +275,19 @@ const observation = computed(
                               room.type ?? tr("ad.rooms.unsetType")
                             }}</span>
                           </p>
+                          <p class="admin-room-cell__meta">
+                            {{ room.capacity }}
+                            {{
+                              tr("ad.rooms.guests", { count: room.capacity })
+                            }}
+                            · {{ tr("ad.rooms.cleaning") }}
+                            {{ room.cleaningMinutes }}
+                            {{
+                              tr("ad.rooms.minutes", {
+                                count: room.cleaningMinutes,
+                              })
+                            }}
+                          </p>
                           <p
                             v-if="
                               hasBlocks(room) ||
@@ -297,16 +308,6 @@ const observation = computed(
                           </p>
                         </div>
                       </div>
-                    </td>
-                    <td class="admin-nowrap">
-                      {{ room.capacity }}
-                      {{ tr("ad.rooms.guests", { count: room.capacity }) }}
-                    </td>
-                    <td class="admin-nowrap">
-                      {{ room.cleaningMinutes }}
-                      {{
-                        tr("ad.rooms.minutes", { count: room.cleaningMinutes })
-                      }}
                     </td>
                     <td>
                       <RoomDetails
@@ -391,7 +392,7 @@ const observation = computed(
                 </p>
               </li>
             </ul>
-            <p v-if="anyBlocks" class="admin-loading">
+            <p v-if="anyBlocks" class="admin-record-secondary">
               {{ tr("ad.rooms.blockWindow") }}
             </p>
           </template>

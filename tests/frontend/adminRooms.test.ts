@@ -392,7 +392,7 @@ describe("room map", () => {
       }),
     );
 
-  it("draws every room in code order, coloured by what is happening now, with a corridor after the first row", async () => {
+  it("draws every room as a tile in code order, marked by what is happening now", async () => {
     const wrapper = render(live());
     expect(tiles(wrapper).map((t) => t.attributes("data-room-map-id"))).toEqual(
       ["1", "2", "3", "4", "5"],
@@ -417,44 +417,19 @@ describe("room map", () => {
     expect(disabled.text()).toContain("Disabled");
     expect(open.text()).toContain("Free");
     expect(closed.text()).toContain("Under maintenance");
-    // Phones turn the real plan a quarter clockwise (never mirror it): with reception at
-    // the bottom, rooms 1-4 run down the right column and 5-8 down the left.
-    expect(tiles(wrapper)[0].attributes("style")).toContain(
-      "--turned-row: 1; --turned-column: 3",
-    );
-    expect(tiles(wrapper)[3].attributes("style")).toContain(
-      "--turned-row: 4; --turned-column: 3",
-    );
-    expect(tiles(wrapper)[4].attributes("style")).toContain(
-      "--turned-row: 1; --turned-column: 1",
-    );
-    const floor = wrapper.get("[data-room-map]").element.children;
-    expect(floor[4].hasAttribute("data-room-map-corridor")).toBe(true);
+    // Tiles in a plain list, one per room: no drawn plan, corridor or desk.
+    expect(wrapper.get("[data-room-map]").element.children).toHaveLength(5);
+    expect(wrapper.find("[data-room-map-corridor]").exists()).toBe(false);
     expect(wrapper.find("b").exists()).toBe(false);
     await wrapper.get("#room-status").setValue("disabled");
     expect(tiles(wrapper)).toHaveLength(5);
   });
 
-  it("draws each room's beds with whoever is lying in them, and counts every state in the key", () => {
+  it("names who is in a room only while they are, and counts every state in the key", () => {
     const [guest, cleaning, disabled, open] = tiles(render(live()));
-    expect(guest.findAll(".room-map__bed")).toHaveLength(2);
-    expect(guest.findAll(".room-map__guest")).toHaveLength(2);
-    expect(cleaning.findAll(".room-map__bed")).toHaveLength(2);
-    expect(cleaning.findAll(".room-map__pillow")).toHaveLength(0);
-    expect(disabled.findAll(".room-map__bed")).toHaveLength(0);
-    expect(open.findAll(".room-map__pillow")).toHaveLength(2);
-    expect(open.findAll(".room-map__guest")).toHaveLength(0);
-    const single = render({
-      ...live(),
-      rooms: [
-        {
-          ...live().rooms[0],
-          capacity: 1,
-          occupancy: { ...live().rooms[0].occupancy!, guests: 1 },
-        },
-      ],
-    });
-    expect(tiles(single)[0].findAll(".room-map__bed")).toHaveLength(1);
+    expect(guest.find(".room-map__who").exists()).toBe(true);
+    for (const tile of [cleaning, disabled, open])
+      expect(tile.find(".room-map__who").exists()).toBe(false);
     expect(
       render()
         .findAll("[data-room-map-key] .room-map__count")

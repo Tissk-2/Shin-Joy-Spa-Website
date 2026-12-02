@@ -388,10 +388,12 @@ function submit(): void {
       :title="tr('ad.manual.title')"
       :subtitle="tr('ad.manual.subtitle')"
     >
-      <div class="admin-content booking-entry-content">
+      <template #back>
         <Link href="/admin/bookings" class="admin-back-link"
           ><ChevronLeft aria-hidden="true" />{{ tr("ad.manual.back") }}</Link
         >
+      </template>
+      <div class="admin-content">
         <p v-if="!packages.length" class="admin-empty">
           {{ tr("ad.manual.noPackages") }}
         </p>
@@ -401,7 +403,7 @@ function submit(): void {
             role="alert"
             tabindex="-1"
             data-staff-errors
-            class="room-error-panel space-y-2"
+            class="room-error-panel"
           >
             <p v-for="message in summaryErrors" :key="message">
               {{ message }}
@@ -409,7 +411,7 @@ function submit(): void {
             <a
               v-if="restartRequired"
               href="/admin/bookings/create"
-              class="font-semibold underline"
+              class="admin-callout__link"
               data-staff-restart
               >{{ tr("ad.manual.restart") }}</a
             >
@@ -419,256 +421,270 @@ function submit(): void {
             :aria-busy="processing"
             @submit.prevent="submit"
           >
-            <div class="admin-filter-panel grid gap-5 sm:grid-cols-2">
-              <div class="min-w-0">
-                <label
-                  for="staff-source"
-                  class="mb-1 block text-sm font-semibold"
-                  >{{ tr("ad.manual.source") }}</label
-                >
-                <select
-                  id="staff-source"
-                  v-model="values.source"
-                  class="admin-control"
-                  :aria-invalid="!!errors.source"
-                  :aria-describedby="
-                    errors.source ? 'staff-source-error' : undefined
-                  "
-                >
-                  <option
-                    v-for="source in sources"
-                    :key="source"
-                    :value="source"
+            <div class="admin-entry__fields">
+              <section
+                class="admin-form-section"
+                aria-labelledby="entry-guest-title"
+              >
+                <h2 id="entry-guest-title">{{ tr("ad.detail.customer") }}</h2>
+                <div class="admin-form-grid">
+                  <div class="admin-field">
+                    <label for="staff-name"
+                      >{{ tr("ad.manual.name") }}
+                      <span aria-hidden="true">*</span></label
+                    >
+                    <input
+                      id="staff-name"
+                      v-model="values.name"
+                      required
+                      maxlength="120"
+                      class="admin-control"
+                      :aria-invalid="!!errors.name"
+                      :aria-describedby="
+                        errors.name ? 'staff-name-error' : undefined
+                      "
+                    />
+                    <p
+                      v-if="errors.name"
+                      id="staff-name-error"
+                      class="room-field-error"
+                    >
+                      {{ errors.name }}
+                    </p>
+                  </div>
+                  <div class="admin-field">
+                    <label for="staff-source">{{
+                      tr("ad.manual.source")
+                    }}</label>
+                    <select
+                      id="staff-source"
+                      v-model="values.source"
+                      class="admin-control"
+                      :aria-invalid="!!errors.source"
+                      :aria-describedby="
+                        errors.source ? 'staff-source-error' : undefined
+                      "
+                    >
+                      <option
+                        v-for="source in sources"
+                        :key="source"
+                        :value="source"
+                      >
+                        {{ tr(`ad.source.${source}`) }}
+                      </option>
+                    </select>
+                    <p
+                      v-if="errors.source"
+                      id="staff-source-error"
+                      class="room-field-error"
+                    >
+                      {{ errors.source }}
+                    </p>
+                  </div>
+                  <div class="admin-field">
+                    <label for="staff-phone">{{ tr("ad.manual.phone") }}</label>
+                    <input
+                      id="staff-phone"
+                      v-model="values.phone"
+                      type="tel"
+                      maxlength="32"
+                      class="admin-control"
+                      :aria-invalid="!!errors.phone"
+                      :aria-describedby="
+                        errors.phone
+                          ? 'staff-contact-help staff-phone-error'
+                          : 'staff-contact-help'
+                      "
+                    />
+                    <p
+                      v-if="errors.phone"
+                      id="staff-phone-error"
+                      class="room-field-error"
+                    >
+                      {{ errors.phone }}
+                    </p>
+                  </div>
+                  <div class="admin-field">
+                    <label for="staff-email">{{ tr("ad.manual.email") }}</label>
+                    <input
+                      id="staff-email"
+                      v-model="values.email"
+                      type="email"
+                      maxlength="254"
+                      class="admin-control"
+                      :aria-invalid="!!errors.email"
+                      :aria-describedby="
+                        errors.email
+                          ? 'staff-contact-help staff-email-error'
+                          : 'staff-contact-help'
+                      "
+                    />
+                    <p
+                      v-if="errors.email"
+                      id="staff-email-error"
+                      class="room-field-error"
+                    >
+                      {{ errors.email }}
+                    </p>
+                  </div>
+                  <p
+                    id="staff-contact-help"
+                    class="admin-field__hint admin-form-grid__wide"
                   >
-                    {{ tr(`ad.source.${source}`) }}
-                  </option>
-                </select>
-                <p
-                  v-if="errors.source"
-                  id="staff-source-error"
-                  class="room-field-error"
-                >
-                  {{ errors.source }}
-                </p>
-              </div>
-              <div class="min-w-0">
-                <label for="staff-name" class="mb-1 block text-sm font-semibold"
-                  >{{ tr("ad.manual.name") }}
-                  <span aria-hidden="true">*</span></label
-                >
-                <input
-                  id="staff-name"
-                  v-model="values.name"
-                  required
-                  maxlength="120"
-                  class="admin-control"
-                  :aria-invalid="!!errors.name"
-                  :aria-describedby="
-                    errors.name ? 'staff-name-error' : undefined
-                  "
-                />
-                <p
-                  v-if="errors.name"
-                  id="staff-name-error"
-                  class="room-field-error"
-                >
-                  {{ errors.name }}
-                </p>
-              </div>
-              <div class="min-w-0">
-                <label
-                  for="staff-phone"
-                  class="mb-1 block text-sm font-semibold"
-                  >{{ tr("ad.manual.phone") }}</label
-                >
-                <input
-                  id="staff-phone"
-                  v-model="values.phone"
-                  type="tel"
-                  maxlength="32"
-                  class="admin-control"
-                  :aria-invalid="!!errors.phone"
-                  :aria-describedby="
-                    errors.phone
-                      ? 'staff-contact-help staff-phone-error'
-                      : 'staff-contact-help'
-                  "
-                />
-                <p
-                  v-if="errors.phone"
-                  id="staff-phone-error"
-                  class="room-field-error"
-                >
-                  {{ errors.phone }}
-                </p>
-              </div>
-              <div class="min-w-0">
-                <label
-                  for="staff-email"
-                  class="mb-1 block text-sm font-semibold"
-                  >{{ tr("ad.manual.email") }}</label
-                >
-                <input
-                  id="staff-email"
-                  v-model="values.email"
-                  type="email"
-                  maxlength="254"
-                  class="admin-control"
-                  :aria-invalid="!!errors.email"
-                  :aria-describedby="
-                    errors.email
-                      ? 'staff-contact-help staff-email-error'
-                      : 'staff-contact-help'
-                  "
-                />
-                <p
-                  id="staff-contact-help"
-                  class="mt-1 text-xs text-[var(--admin-muted)]"
-                >
-                  {{ tr("ad.manual.contactHelp") }}
-                </p>
-                <p
-                  v-if="errors.email"
-                  id="staff-email-error"
-                  class="room-field-error"
-                >
-                  {{ errors.email }}
-                </p>
-              </div>
-              <div class="min-w-0 sm:col-span-2">
-                <label
-                  for="staff-service"
-                  class="mb-1 block text-sm font-semibold"
-                  >{{ tr("ad.manual.package") }}</label
-                >
-                <select
-                  id="staff-service"
-                  v-model="values.service"
-                  class="admin-control"
-                  :aria-invalid="!!errors.service"
-                  :aria-describedby="
-                    errors.service ? 'staff-service-error' : undefined
-                  "
-                >
-                  <option
-                    v-for="service in packages"
-                    :key="service.slug"
-                    :value="service.slug"
+                    {{ tr("ad.manual.contactHelp") }}
+                  </p>
+                </div>
+              </section>
+
+              <section
+                class="admin-form-section"
+                aria-labelledby="entry-treatment-title"
+              >
+                <h2 id="entry-treatment-title">
+                  {{ tr("ad.detail.treatment") }}
+                </h2>
+                <div class="admin-form-grid">
+                  <div class="admin-field">
+                    <label for="staff-service">{{
+                      tr("ad.manual.package")
+                    }}</label>
+                    <select
+                      id="staff-service"
+                      v-model="values.service"
+                      class="admin-control"
+                      :aria-invalid="!!errors.service"
+                      :aria-describedby="
+                        errors.service ? 'staff-service-error' : undefined
+                      "
+                    >
+                      <option
+                        v-for="service in packages"
+                        :key="service.slug"
+                        :value="service.slug"
+                      >
+                        {{
+                          language === "id" ? service.nameId : service.nameEn
+                        }}
+                      </option>
+                    </select>
+                    <p
+                      v-if="errors.service"
+                      id="staff-service-error"
+                      class="room-field-error"
+                    >
+                      {{ errors.service }}
+                    </p>
+                  </div>
+                  <div class="admin-field">
+                    <label for="staff-guests">{{
+                      tr("ad.manual.guests")
+                    }}</label>
+                    <select
+                      id="staff-guests"
+                      v-model="values.guests"
+                      class="admin-control"
+                      :aria-invalid="!!errors.guests"
+                      :aria-describedby="
+                        [
+                          servicePackage && !servicePackage.pricingVerified
+                            ? 'staff-guests-help'
+                            : '',
+                          errors.guests ? 'staff-guests-error' : '',
+                        ]
+                          .filter(Boolean)
+                          .join(' ') || undefined
+                      "
+                    >
+                      <option
+                        v-for="guest in guestOptions"
+                        :key="guest"
+                        :value="guest"
+                      >
+                        {{ guest }}
+                      </option>
+                    </select>
+                    <p
+                      v-if="servicePackage && !servicePackage.pricingVerified"
+                      id="staff-guests-help"
+                      data-guests-unverified-hint
+                      class="admin-field__hint"
+                    >
+                      {{ tr("ad.manual.guestsUnverified") }}
+                    </p>
+                    <p
+                      v-if="errors.guests"
+                      id="staff-guests-error"
+                      class="room-field-error"
+                    >
+                      {{ errors.guests }}
+                    </p>
+                  </div>
+                  <div class="admin-form-grid__wide">
+                    <PackageConfigurator
+                      v-if="servicePackage"
+                      v-model="selected"
+                      :service-package="servicePackage"
+                      :guests="values.guests"
+                      :show-booking-link="false"
+                    />
+                    <p
+                      v-if="selectionErrors.length"
+                      id="staff-selection-error"
+                      tabindex="-1"
+                      class="room-field-error"
+                    >
+                      {{ selectionErrors.join(" ") }}
+                    </p>
+                  </div>
+                </div>
+              </section>
+
+              <section
+                class="admin-form-section"
+                aria-labelledby="entry-when-title"
+              >
+                <h2 id="entry-when-title">
+                  {{ tr("ad.detail.appointment") }}
+                </h2>
+                <div>
+                  <DateTimePicker
+                    v-model:date="values.date"
+                    v-model:time="values.time"
+                    tone="admin"
+                    :times="availableTimeSlots"
+                    :time-states="slotStates?.states ?? {}"
+                    :max-advance-days="props.bookingHorizonDays ?? undefined"
+                    :full-dates="monthFullDates"
+                    date-id="staff-date"
+                    time-id="staff-time"
+                    :date-label="tr('ad.manual.date')"
+                    :time-label="tr('ad.manual.time')"
+                    :date-invalid="!!errors.date"
+                    :time-invalid="!!errors.time"
+                    :date-described-by="
+                      errors.date ? 'staff-date-error' : undefined
+                    "
+                    :time-described-by="
+                      errors.time ? 'staff-time-error' : undefined
+                    "
+                    :empty-text="timesEmptyText"
+                    @update:month="visibleMonth = $event"
+                  />
+                  <p
+                    v-if="errors.date"
+                    id="staff-date-error"
+                    class="room-field-error"
                   >
-                    {{ language === "id" ? service.nameId : service.nameEn }}
-                  </option>
-                </select>
-                <p
-                  v-if="errors.service"
-                  id="staff-service-error"
-                  class="room-field-error"
-                >
-                  {{ errors.service }}
-                </p>
-              </div>
-              <div class="min-w-0 sm:col-span-2">
-                <PackageConfigurator
-                  v-if="servicePackage"
-                  v-model="selected"
-                  :service-package="servicePackage"
-                  :guests="values.guests"
-                  :show-booking-link="false"
-                />
-                <p
-                  v-if="selectionErrors.length"
-                  id="staff-selection-error"
-                  tabindex="-1"
-                  class="room-field-error"
-                >
-                  {{ selectionErrors.join(" ") }}
-                </p>
-              </div>
-              <div class="min-w-0">
-                <label
-                  for="staff-guests"
-                  class="mb-1 block text-sm font-semibold"
-                  >{{ tr("ad.manual.guests") }}</label
-                >
-                <select
-                  id="staff-guests"
-                  v-model="values.guests"
-                  class="admin-control"
-                  :aria-invalid="!!errors.guests"
-                  :aria-describedby="
-                    [
-                      servicePackage && !servicePackage.pricingVerified
-                        ? 'staff-guests-help'
-                        : '',
-                      errors.guests ? 'staff-guests-error' : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' ') || undefined
-                  "
-                >
-                  <option
-                    v-for="guest in guestOptions"
-                    :key="guest"
-                    :value="guest"
+                    {{ errors.date }}
+                  </p>
+                  <p
+                    v-if="errors.time"
+                    id="staff-time-error"
+                    class="room-field-error"
                   >
-                    {{ guest }}
-                  </option>
-                </select>
-                <p
-                  v-if="servicePackage && !servicePackage.pricingVerified"
-                  id="staff-guests-help"
-                  data-guests-unverified-hint
-                  class="mt-1 text-xs text-[var(--admin-muted)]"
-                >
-                  {{ tr("ad.manual.guestsUnverified") }}
-                </p>
-                <p
-                  v-if="errors.guests"
-                  id="staff-guests-error"
-                  class="room-field-error"
-                >
-                  {{ errors.guests }}
-                </p>
-              </div>
-              <div class="min-w-0 sm:col-span-2">
-                <DateTimePicker
-                  v-model:date="values.date"
-                  v-model:time="values.time"
-                  tone="admin"
-                  :times="availableTimeSlots"
-                  :time-states="slotStates?.states ?? {}"
-                  :max-advance-days="props.bookingHorizonDays ?? undefined"
-                  :full-dates="monthFullDates"
-                  date-id="staff-date"
-                  time-id="staff-time"
-                  :date-label="tr('ad.manual.date')"
-                  :time-label="tr('ad.manual.time')"
-                  :date-invalid="!!errors.date"
-                  :time-invalid="!!errors.time"
-                  :date-described-by="
-                    errors.date ? 'staff-date-error' : undefined
-                  "
-                  :time-described-by="
-                    errors.time ? 'staff-time-error' : undefined
-                  "
-                  :empty-text="timesEmptyText"
-                  @update:month="visibleMonth = $event"
-                />
-                <p
-                  v-if="errors.date"
-                  id="staff-date-error"
-                  class="room-field-error"
-                >
-                  {{ errors.date }}
-                </p>
-                <p
-                  v-if="errors.time"
-                  id="staff-time-error"
-                  class="room-field-error"
-                >
-                  {{ errors.time }}
-                </p>
-              </div>
-              <div class="min-w-0 sm:col-span-2">
+                    {{ errors.time }}
+                  </p>
+                </div>
                 <RoomAvailability
                   v-if="availabilityEnabled"
                   :language="language"
@@ -679,32 +695,32 @@ function submit(): void {
                   show-rooms
                   @refresh="refreshAvailability"
                 />
-              </div>
-              <div class="min-w-0 sm:col-span-2">
-                <label
-                  for="staff-notes"
-                  class="mb-1 block text-sm font-semibold"
-                  >{{ tr("ad.manual.notes") }}</label
-                >
-                <textarea
-                  id="staff-notes"
-                  v-model="values.notes"
-                  maxlength="1000"
-                  class="admin-control"
-                  :aria-invalid="!!errors.notes"
-                  :aria-describedby="
-                    errors.notes ? 'staff-notes-error' : undefined
-                  "
-                ></textarea>
-                <p
-                  v-if="errors.notes"
-                  id="staff-notes-error"
-                  class="room-field-error"
-                >
-                  {{ errors.notes }}
-                </p>
-              </div>
+              </section>
+
+              <section class="admin-form-section">
+                <div class="admin-field">
+                  <label for="staff-notes">{{ tr("ad.manual.notes") }}</label>
+                  <textarea
+                    id="staff-notes"
+                    v-model="values.notes"
+                    maxlength="1000"
+                    class="admin-control"
+                    :aria-invalid="!!errors.notes"
+                    :aria-describedby="
+                      errors.notes ? 'staff-notes-error' : undefined
+                    "
+                  ></textarea>
+                  <p
+                    v-if="errors.notes"
+                    id="staff-notes-error"
+                    class="room-field-error"
+                  >
+                    {{ errors.notes }}
+                  </p>
+                </div>
+              </section>
             </div>
+
             <aside
               class="admin-entry__summary"
               aria-labelledby="staff-summary-title"
@@ -747,7 +763,6 @@ function submit(): void {
                   id="staff-approve"
                   v-model="values.approve"
                   type="checkbox"
-                  class="h-4 w-4 rounded"
                 />{{ tr("ad.manual.approve") }}</label
               >
               <p
@@ -765,7 +780,6 @@ function submit(): void {
                   id="staff-operational"
                   v-model="values.operationalConfirmed"
                   type="checkbox"
-                  class="mt-1 h-4 w-4 shrink-0 rounded"
                 />{{ tr("ad.confirm.operational") }}</label
               >
               <button
@@ -787,20 +801,3 @@ function submit(): void {
     </AdminLayout>
   </div>
 </template>
-
-<style scoped>
-.booking-entry-content {
-  max-width: 76rem;
-}
-.room-field-error {
-  margin-top: 0.375rem;
-  font-size: 0.875rem;
-  color: var(--admin-danger, #a12435);
-}
-.room-error-panel {
-  padding: 1rem;
-  border: 1px solid var(--admin-danger, #a12435);
-  border-radius: 0.5rem;
-  color: var(--admin-danger, #a12435);
-}
-</style>

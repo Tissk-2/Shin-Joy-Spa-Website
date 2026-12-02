@@ -135,10 +135,12 @@ function submit() {
         )
       "
     >
-      <div class="admin-content max-w-4xl space-y-5">
+      <template #back>
         <a href="/admin/room-blocks" class="admin-back-link"
           ><ChevronLeft aria-hidden="true" />{{ tr("ad.blocks.back") }}</a
         >
+      </template>
+      <div class="admin-content max-w-4xl space-y-5">
         <p v-if="flash" role="status" class="admin-filter-panel">{{ flash }}</p>
         <p
           v-if="!blockManagement.ready || !blockManagement.canManageBlocks"

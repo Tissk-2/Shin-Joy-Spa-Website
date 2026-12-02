@@ -265,9 +265,11 @@ function attest(): void {
       :title="tr('ad.catalog.form.editPackageTitle')"
       :subtitle="tr('ad.catalog.subtitle')"
     >
-      <a href="/admin/catalog" class="admin-back-link"
-        ><ChevronLeft aria-hidden="true" />{{ tr("ad.catalog.form.back") }}</a
-      >
+      <template #back>
+        <a href="/admin/catalog" class="admin-back-link"
+          ><ChevronLeft aria-hidden="true" />{{ tr("ad.catalog.form.back") }}</a
+        >
+      </template>
       <nav class="admin-jump" :aria-label="tr('ad.catalog.form.sections')">
         <a href="#package-details">{{ tr("ad.catalog.form.details") }}</a>
         <a href="#package-photos">{{ tr("ad.catalog.form.photos") }}</a>
@@ -617,11 +619,7 @@ function attest(): void {
 <style scoped>
 .catalog-pricing {
   display: grid;
-  gap: 0.85rem;
-  padding: 1.1rem;
-  border: 1px solid var(--admin-line);
-  border-radius: var(--admin-radius-lg);
-  background: var(--admin-canvas);
+  gap: 0.875rem;
 }
 .catalog-pricing__head {
   display: flex;
@@ -631,7 +629,8 @@ function attest(): void {
 }
 .catalog-pricing__title {
   margin: 0;
-  font-size: 1rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
 }
 .catalog-pricing__effect,
 .catalog-pricing__status {

@@ -31,6 +31,11 @@ const display = (value: string) =>
         )
       "
     >
+      <template #back>
+        <a href="/admin/rooms" class="admin-back-link"
+          ><ChevronLeft aria-hidden="true" />{{ tr("ad.rooms.back") }}</a
+        >
+      </template>
       <template
         v-if="
           schedule.blockManagement.canManageBlocks &&
@@ -44,10 +49,7 @@ const display = (value: string) =>
           ><Plus aria-hidden="true" />{{ tr("ad.blocks.create") }}</a
         >
       </template>
-      <div class="admin-content space-y-5">
-        <a href="/admin/rooms" class="admin-back-link"
-          ><ChevronLeft aria-hidden="true" />{{ tr("ad.rooms.back") }}</a
-        >
+      <div class="admin-content">
         <p v-if="flash" role="status" class="admin-flash">{{ flash }}</p>
         <nav class="admin-tabs" :aria-label="tr('ad.blocks.views')">
           <a
@@ -65,23 +67,19 @@ const display = (value: string) =>
           <p>{{ tr("ad.blocks.staffOnly") }}</p>
           <p>{{ tr("ad.blocks.limits") }}</p>
         </div>
-        <div class="admin-filter-panel space-y-3">
+        <div class="admin-filter-panel">
           <form
             action="/admin/room-blocks"
             method="get"
-            class="flex flex-wrap items-end gap-3"
+            class="admin-inline-form"
           >
             <input
               type="hidden"
               name="view"
               :value="schedule.view ?? 'active'"
             />
-            <div class="min-w-0 flex-1">
-              <label
-                for="room-filter"
-                class="mb-1 block text-sm font-semibold"
-                >{{ tr("ad.blocks.room") }}</label
-              >
+            <div class="admin-field admin-inline-form__grow">
+              <label for="room-filter">{{ tr("ad.blocks.room") }}</label>
               <select
                 id="room-filter"
                 name="roomId"
@@ -132,38 +130,48 @@ const display = (value: string) =>
               )
             }}
           </p>
-          <ol class="space-y-3">
+          <ol v-if="schedule.blocks.length" class="admin-block-list">
             <li
               v-for="block in schedule.blocks"
               :key="block.id"
-              class="admin-filter-panel block min-w-0 space-y-3 break-words"
+              class="admin-block-row"
             >
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 class="font-bold">
-                  {{ block.roomCode }} · #{{ block.id }}
+              <div class="admin-block-row__head">
+                <h2>
+                  {{ block.roomCode
+                  }}<span class="admin-record-secondary">#{{ block.id }}</span>
                 </h2>
-                <span>{{ tr(`ad.blocks.${block.state}`) }}</span>
+                <span
+                  class="admin-status"
+                  :class="`admin-status--block-${block.state}`"
+                  >{{ tr(`ad.blocks.${block.state}`) }}</span
+                >
               </div>
-              <BlockHistory v-if="schedule.view === 'history'" :block="block" />
-              <p v-else>
-                <time :datetime="block.startsAt">{{
-                  display(block.startsAt)
-                }}</time>
-                →
-                <time :datetime="block.endsAt">{{
-                  display(block.endsAt)
-                }}</time>
-              </p>
-              <p v-if="schedule.view !== 'history'" class="whitespace-pre-wrap">
-                {{ block.reason }}
-              </p>
+              <div class="admin-block-row__body">
+                <BlockHistory
+                  v-if="schedule.view === 'history'"
+                  :block="block"
+                />
+                <template v-else>
+                  <p class="admin-block-row__when">
+                    <time :datetime="block.startsAt">{{
+                      display(block.startsAt)
+                    }}</time>
+                    →
+                    <time :datetime="block.endsAt">{{
+                      display(block.endsAt)
+                    }}</time>
+                  </p>
+                  <p class="admin-block-row__reason">{{ block.reason }}</p>
+                </template>
+              </div>
               <a
                 v-if="
                   schedule.blockManagement.canManageBlocks &&
                   schedule.blockManagement.ready
                 "
                 :href="`/admin/room-blocks/${block.id}/edit`"
-                class="font-semibold text-[var(--admin-plum)] underline"
+                class="admin-button admin-button--compact admin-block-row__action"
                 >{{
                   tr(
                     ["future", "active"].includes(block.state)
@@ -176,7 +184,7 @@ const display = (value: string) =>
           </ol>
           <nav
             v-if="schedule.pagination.lastPage > 1"
-            class="flex flex-wrap items-center gap-4"
+            class="admin-pagination admin-pagination--pages"
             :aria-label="tr('ad.blocks.pagination')"
           >
             <a

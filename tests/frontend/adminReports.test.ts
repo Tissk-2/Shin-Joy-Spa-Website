@@ -170,13 +170,27 @@ describe("admin Reports section inside /admin", () => {
     expect(wrapper.find("[data-overview-tabs]").exists()).toBe(false);
     expect(wrapper.get("[data-report-section] h2").text()).toBe("Reports");
     expect(wrapper.find(".admin-report-bar").exists()).toBe(true);
-    expect(wrapper.find(".admin-reports-hero-row").exists()).toBe(true);
-    expect(wrapper.find(".admin-reports-secondary-row").exists()).toBe(true);
+    // One page, not two parts: the report sections continue the Today columns,
+    // the time-based ones under the requests and the breakdowns under the visits.
+    const main = wrapper.get(".admin-today__main");
+    const side = wrapper.get(".admin-today__side");
+    for (const hook of [
+      "[data-queue]",
+      "[data-report-trend]",
+      "[data-report-packages]",
+      "[data-report-hours]",
+    ])
+      expect(main.find(hook).exists()).toBe(true);
+    for (const hook of [
+      "[data-agenda]",
+      "[data-report-outcomes]",
+      "[data-report-channels]",
+    ])
+      expect(side.find(hook).exists()).toBe(true);
+    expect(wrapper.findAll("[data-report-section]")).toHaveLength(1);
     expect(wrapper.get("[data-kpi='total']").text()).toContain("12");
-    expect(wrapper.get("[data-kpi-delta='total']").text()).toBe("+20%");
-    expect(wrapper.get("[data-kpi-delta='lost']").classes()).toContain(
-      "admin-delta--good",
-    );
+    // The band shows this period's numbers without comparison chips.
+    expect(wrapper.find("[data-kpi-delta]").exists()).toBe(false);
     expect(wrapper.get("[data-kpi='value']").text()).toContain("Rp 1.590.000");
     expect(wrapper.get("[data-kpi='value']").text()).toContain("Rp 530.000");
     expect(wrapper.get("[data-report-peak-day]").text()).toContain(
@@ -187,6 +201,9 @@ describe("admin Reports section inside /admin", () => {
     );
     expect(wrapper.find("[data-trend-drilldown]").exists()).toBe(false);
     expect(wrapper.findAll(".admin-trend__col")).toHaveLength(3);
+    // One bar colour; only the busiest day stands out.
+    expect(wrapper.findAll(".admin-trend__col.is-peak")).toHaveLength(1);
+    expect(wrapper.find(".admin-report-legend").exists()).toBe(false);
 
     // Clicking a bar pins the day and reveals a drilldown link to filtered Bookings.
     await wrapper.findAll(".admin-trend__col")[1].trigger("click");
@@ -222,10 +239,15 @@ describe("admin Reports section inside /admin", () => {
       "Online website",
     );
     expect(wrapper.get("[data-report-channels]").text()).toContain("75%");
-    expect(wrapper.find("[data-completion-ring]").exists()).toBe(true);
+    // Outcomes read as two figures, not a ring.
+    expect(wrapper.find("[data-completion-ring]").exists()).toBe(false);
+    expect(wrapper.get("[data-kpi='completed'] strong").text()).toBe("6");
+    expect(wrapper.get("[data-kpi='completed']").text()).toContain(
+      "67% of decided bookings",
+    );
   });
 
-  it("elevates confirmed pipeline when nothing is completed yet, hides a 0% ring, and keeps even Y-axis ticks", () => {
+  it("elevates confirmed pipeline when nothing is completed yet and scales bars to an even ceiling", () => {
     const wrapper = mountPage(
       sampleReport({
         summary: {
@@ -255,18 +277,16 @@ describe("admin Reports section inside /admin", () => {
 
     // Value card elevates confirmed pipeline instead of shouting Rp 0.
     expect(wrapper.get("[data-kpi='value']").text()).toContain("Rp 1.786.000");
-    expect(wrapper.find("[data-completion-ring]").exists()).toBe(false);
-    // Comparing against a 0 baseline stays calm neutral text instead of screaming green/red.
-    expect(wrapper.get("[data-kpi-delta='total']").classes()).toContain(
-      "admin-delta--neutral",
+    expect(wrapper.get("[data-kpi='completed']").text()).toContain(
+      "No completed visits in this period yet.",
     );
-    expect(wrapper.get("[data-kpi-delta='lost']").classes()).toContain(
-      "admin-delta--neutral",
-    );
-    // Peak 5 -> Y-axis 6 / 3 / 0 so midpoint line at 50% is mathematically exact (3).
+    expect(wrapper.find("[data-kpi-delta]").exists()).toBe(false);
+    // Peak 5 scales against 6, so a 3 fills exactly half the chart.
     expect(
-      wrapper.findAll("[data-trend-yaxis] span").map((s) => s.text()),
-    ).toEqual(["6", "3", "0"]);
+      wrapper
+        .findAll(".admin-trend__stack")
+        .map((bar) => (bar.element as HTMLElement).style.height),
+    ).toEqual(["83.3%", "50%"]);
   });
 
   it("switches report period through Inertia and localizes cleanly into Indonesian", async () => {
@@ -336,7 +356,7 @@ describe("admin Reports section inside /admin", () => {
     expect(wrapper.find("[data-completion-ring]").exists()).toBe(false);
   });
 
-  it("shows completed count and ring even when a tiny positive completion rate rounds to 0%", async () => {
+  it("shows the completed count even when a tiny positive completion rate rounds to 0%", async () => {
     const wrapper = mountPage(
       sampleReport({
         summary: {
@@ -354,8 +374,7 @@ describe("admin Reports section inside /admin", () => {
       }),
     );
 
-    expect(wrapper.find("[data-completion-ring]").exists()).toBe(true);
-    expect(wrapper.get("[data-kpi='completed']").text()).toContain("1");
+    expect(wrapper.get("[data-kpi='completed'] strong").text()).toBe("1");
     expect(wrapper.get("[data-kpi='completed']").text()).not.toContain(
       "No completed visits",
     );

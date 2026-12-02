@@ -14,7 +14,7 @@ function intlLocale(language: Locale): string {
   return language === "id" ? "id-ID" : "en-GB";
 }
 
-type DayStyle = "long" | "medium" | "short" | "axis";
+type DayStyle = "long" | "medium" | "short" | "axis" | "weekday" | "full";
 
 function dayFormatter(language: Locale, style: DayStyle): Intl.DateTimeFormat {
   const key = `${language}:${style}`;
@@ -27,12 +27,20 @@ function dayFormatter(language: Locale, style: DayStyle): Intl.DateTimeFormat {
           ? { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }
           : style === "axis"
             ? { day: "numeric", month: "short", timeZone: "UTC" }
-            : {
-                weekday: "short",
-                day: "numeric",
-                month: "short",
-                timeZone: "UTC",
-              };
+            : style === "weekday" || style === "full"
+              ? {
+                  weekday: "long",
+                  day: "numeric",
+                  month: "long",
+                  ...(style === "full" ? { year: "numeric" as const } : {}),
+                  timeZone: "UTC",
+                }
+              : {
+                  weekday: "short",
+                  day: "numeric",
+                  month: "short",
+                  timeZone: "UTC",
+                };
     formatter = new Intl.DateTimeFormat(intlLocale(language), options);
     dayFormatters.set(key, formatter);
   }
@@ -104,4 +112,43 @@ export function timeAgo(
   if (minutes < 60 * 24)
     return format.format(-Math.floor(minutes / 60), "hour");
   return format.format(-Math.floor(minutes / (60 * 24)), "day");
+}
+
+/** The parts of a stored day for a date tile: "Kam", "3", "Des". */
+export function dayParts(
+  date: string,
+  language: Locale,
+): { weekday: string; day: string; month: string } {
+  const [year, month, day] = date.split("-").map(Number);
+  const parts = new Intl.DateTimeFormat(intlLocale(language), {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  }).formatToParts(new Date(Date.UTC(year, month - 1, day)));
+  const part = (type: Intl.DateTimeFormatPartTypes): string =>
+    (parts.find((item) => item.type === type)?.value ?? "").replace(".", "");
+  return { weekday: part("weekday"), day: part("day"), month: part("month") };
+}
+
+/** "10:00" plus 90 minutes is "11:30"; wraps past midnight. */
+export function addMinutes(time: string, minutes: number): string {
+  const [hours, mins] = time.split(":").map(Number);
+  const total = (((hours * 60 + mins + minutes) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+}
+
+/** Today's calendar day at the spa ("2026-12-02"). */
+export function spaToday(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(
+    now,
+  );
+}
+
+/** A stored calendar day moved by whole days: ("2026-12-31", 1) is "2027-01-01". */
+export function shiftDay(date: string, days: number): string {
+  const [year, month, day] = date.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day + days))
+    .toISOString()
+    .slice(0, 10);
 }

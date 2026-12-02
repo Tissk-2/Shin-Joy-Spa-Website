@@ -48,6 +48,28 @@ const treatmentGroups = computed(() => {
   for (const group of groups.values()) group.durations.sort((a, b) => a - b);
   return [...groups.values()];
 });
+// One line per package: "Reguler 60, 90, 120 menit · Dua terapis 60 menit".
+const packageLines = computed(() => {
+  const lines = new Map<
+    string,
+    { name: string; modes: typeof treatmentGroups.value; inactive: boolean }
+  >();
+  for (const group of treatmentGroups.value) {
+    const line = lines.get(group.name) ?? {
+      name: group.name,
+      modes: [],
+      inactive: false,
+    };
+    line.modes.push(group);
+    line.inactive ||= group.inactive;
+    lines.set(group.name, line);
+  }
+  for (const line of lines.values())
+    line.modes.sort(
+      (a, b) => Number(a.doubleTherapist) - Number(b.doubleTherapist),
+    );
+  return [...lines.values()];
+});
 const omitted = computed(() =>
   Math.max(
     0,
@@ -77,19 +99,25 @@ const dateTime = (value: string) =>
       {{ tr("ad.rooms.noTreatments") }}
     </p>
     <ul v-else role="list" class="admin-room-treatments">
-      <li v-for="group in treatmentGroups" :key="group.key">
-        <span class="admin-room-treatments__name">{{ group.name }}</span>
+      <li v-for="line in packageLines" :key="line.name">
+        <span class="admin-room-treatments__name">{{ line.name }}</span>
         <span class="admin-record-secondary"
-          >{{
-            tr(
-              group.doubleTherapist
-                ? "ad.rooms.doubleTherapist"
-                : "ad.rooms.regular",
-            )
-          }}
-          · {{ group.durations.join(" · ") }} {{ tr("ad.rooms.minutes") }}</span
+          ><template v-for="(group, index) in line.modes" :key="group.key"
+            ><template v-if="index > 0"> · </template
+            ><span class="admin-nowrap"
+              >{{
+                tr(
+                  group.doubleTherapist
+                    ? "ad.rooms.doubleTherapist"
+                    : "ad.rooms.regular",
+                )
+              }}
+              {{ group.durations.join(", ") }}
+              {{ tr("ad.rooms.minutes") }}</span
+            ></template
+          ></span
         >
-        <span v-if="group.inactive" class="admin-room-treatments__warning">{{
+        <span v-if="line.inactive" class="admin-room-treatments__warning">{{
           tr("ad.rooms.inactiveCatalog")
         }}</span>
       </li>

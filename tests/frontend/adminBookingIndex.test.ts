@@ -262,8 +262,10 @@ describe("admin booking console", () => {
   // Catches missing phone fields, stale independent list data, and unsafe reference interpolation.
   it("renders the same ordered records in the table and the phone list with safe, labelled detail links", () => {
     const wrapper = mountPage();
-    const rows = wrapper.findAll(".admin-booking-table tbody tr");
-    const items = wrapper.findAll(".admin-booking-list > li");
+    const rows = wrapper.findAll(
+      ".admin-booking-table tbody tr[data-booking-row]",
+    );
+    const items = wrapper.findAll(".admin-booking-list li[data-booking-row]");
     expect(rows).toHaveLength(4);
     expect(items).toHaveLength(4);
     expect(wrapper.get("caption.sr-only").text()).toBe("Bookings");
@@ -272,7 +274,7 @@ describe("admin booking console", () => {
         .findAll("thead th")
         .map((node) => [node.text(), node.attributes("scope")]),
     ).toEqual(
-      ["Guest", "Treatment", "Schedule", "Total price", "Status", "Action"].map(
+      ["Time", "Guest", "Treatment", "Total price", "Status", "Action"].map(
         (label) => [label, "col"],
       ),
     );
@@ -282,8 +284,7 @@ describe("admin booking console", () => {
           booking.customer.name,
           shortReference(booking.reference),
           "Relaxation Ritual",
-          formatDay(booking.appointment.date, "en", "short"),
-          "14:30 WIB",
+          "14:30",
           "2 guests",
           "Rp 450.000",
         ])
@@ -302,10 +303,14 @@ describe("admin booking console", () => {
         expect(record.find("script").exists()).toBe(false);
       }
     }
+    // Rows sorted by appointment sit under their day, so the day is said once, above them.
+    const day = formatDay(data[0].appointment.date, "en", "weekday");
+    expect(wrapper.get(".admin-day-row").text()).toContain(day);
+    expect(wrapper.get(".admin-booking-day__title").text()).toContain(day);
     // Staff review 2026-11-25: a phone line could start with "· Rp". Each "·" is glued to the item before it.
     for (const item of items) {
       const meta = item.get(".admin-booking-list__meta").element.textContent!;
-      expect(meta.match(/·/g)).toHaveLength(4);
+      expect(meta.match(/·/g)).toHaveLength(2);
       expect(meta).not.toMatch(/[^\u00a0]·|·\S/);
     }
     expect(rows[0].text()).toContain("Double therapist");
@@ -585,9 +590,9 @@ describe("admin booking console", () => {
       online.findAll("select option").map((node) => node.text()),
     ).toContain("Menunggu pembayaran");
     expect(wrapper.findAll("thead th").map((node) => node.text())).toEqual([
+      "Waktu",
       "Tamu",
       "Perawatan",
-      "Jadwal",
       "Total harga",
       "Status",
       "Aksi",
@@ -602,7 +607,7 @@ describe("admin booking console", () => {
       ]);
       for (const text of [
         "Ritual Relaksasi",
-        formatDay("2026-10-07", "id", "short"),
+        formatDay("2026-10-07", "id", "weekday"),
         "2 tamu",
         "Setujui",
         "Tolak",
@@ -665,8 +670,10 @@ describe("admin booking console", () => {
   // list afterwards, or offering an answer on a booking that is not waiting.
   it("answers a waiting request from its row through the confirmation and returns to the list", async () => {
     const wrapper = mountPage();
-    const rows = wrapper.findAll(".admin-booking-table tbody tr");
-    const items = wrapper.findAll(".admin-booking-list > li");
+    const rows = wrapper.findAll(
+      ".admin-booking-table tbody tr[data-booking-row]",
+    );
+    const items = wrapper.findAll(".admin-booking-list li[data-booking-row]");
     for (const record of [rows[0], items[0]])
       expect(
         record.findAll("[data-answer]").map((node) => node.text()),

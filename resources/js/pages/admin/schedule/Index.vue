@@ -188,7 +188,7 @@ function slotTitle(item: AdminScheduleBookingItem): string {
         </nav>
       </template>
       <div class="admin-content">
-        <p class="admin-loading">{{ tr("ad.schedule.timezone") }}</p>
+        <p class="admin-timezone-note">{{ tr("ad.schedule.timezone") }}</p>
 
         <template v-if="!schedule.schedulingEnabled">
           <p class="admin-callout" role="status" data-schedule-off>

@@ -276,10 +276,20 @@ describe("admin booking detail", () => {
         .findAll("[data-next-status]")
         .map((node) => node.attributes("data-next-status")),
     ).toEqual(["cancelled"]);
-    // Buttons say what they do; declining is styled as the risky choice.
+    // Buttons say what they do. Declining a request is an everyday answer, so
+    // it is a plain button; cancelling a confirmed visit stays the risky choice.
     const decline = wrapper.get("[data-next-status='cancelled']");
     expect(decline.text()).toBe("Decline");
-    expect(decline.classes()).toContain("admin-button--danger");
+    expect(decline.classes()).toContain("admin-button");
+    expect(decline.classes()).not.toContain("admin-button--danger");
+    const confirmed = mountPage({
+      ...booking,
+      status: "confirmed",
+      allowedTransitions: ["cancelled"],
+    });
+    expect(confirmed.get("[data-next-status='cancelled']").classes()).toContain(
+      "admin-button--danger",
+    );
     await open(wrapper, "cancelled");
     expect(dialog().get("h2").text()).toBe("Decline this booking?");
     expect(dialog().text()).toContain(
@@ -454,7 +464,7 @@ describe("admin booking detail", () => {
     expect(document.querySelector("[role='alertdialog']")).toBeNull();
     expect(wrapper.find("[data-next-status]").exists()).toBe(false);
     expect(document.activeElement).toBe(
-      wrapper.get("section.admin-status-actions").element,
+      wrapper.get("section.admin-decision").element,
     );
   });
 

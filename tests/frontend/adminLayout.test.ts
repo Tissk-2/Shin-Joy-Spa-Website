@@ -281,11 +281,16 @@ describe("administrator layout", () => {
     const styles = readFileSync("resources/css/admin.css", "utf8");
 
     expect(controls.length).toBeGreaterThan(0);
+    // On touch screens every button, link control and toggle is at least 44px tall.
+    const touch = styles.match(
+      /@media \(pointer: coarse\) \{\n {2}\.admin-button,[^}]*\}/,
+    )?.[0];
+    expect(touch).toBeDefined();
+    for (const selector of [".admin-nav-link", ".admin-language button"])
+      expect(touch).toContain(selector);
+    expect(touch).toMatch(/min-height:\s*2\.75rem/);
     expect(styles).toMatch(
-      /\.admin-control,\s*\n\.admin-button,\s*\n\.admin-nav-link\s*\{[^}]*min-height:\s*44px/,
-    );
-    expect(styles).toMatch(
-      /\.admin-shell :is\(a, button, input, select\):focus-visible\s*\{[^}]*outline:/,
+      /\.admin-shell\s+:is\(a, button, input, select, textarea, summary, \[tabindex\]\):focus-visible\s*\{[^}]*outline:\s*2px solid/,
     );
   });
 
@@ -443,25 +448,23 @@ describe("administrator layout", () => {
   });
 
   it("sets admin text in the UI font and keeps short values on one line", () => {
-    const css = ["resources/css/admin.css", "resources/css/admin-catalog.css"]
-      .map((file) => readFileSync(file, "utf8"))
-      .join("\n");
-    const displayFontRules = [
-      ...css.matchAll(/([^{}]+)\{[^}]*var\(--font-display\)/g),
+    const css = readFileSync("resources/css/admin.css", "utf8");
+    const serifRules = [
+      ...css.matchAll(/([^{}]+)\{[^}]*font-family:\s*var\(--sj-serif\)/g),
     ].map((match) => match[1].trim().split("\n").pop());
 
-    // The serif is the wordmark only; everything else uses the UI font.
-    expect(displayFontRules).toEqual([".admin-brand-name"]);
+    // The serif is the "Shin Joy" name and its mark only; page titles, labels,
+    // buttons, section headings and data all use the UI font.
+    expect(serifRules).toEqual([".admin-brand-mark", ".admin-brand-name"]);
     expect(css).toMatch(
-      /\.admin-shell :is\(h1, h2, h3, h4, h5, h6\)\s*\{[^}]*font-family:\s*var\(--font-body\)/,
+      /:where\(\.admin-shell\) :is\(h1, h2, h3, h4\)\s*\{[^}]*font-family:\s*var\(--sj-font\)/,
     );
-    for (const selector of [
-      ".admin-status",
-      ".admin-price",
-      ".admin-record-link",
-    ]) {
+    // Long emails must still wrap on a phone, so only short values stay whole.
+    for (const selector of [".admin-status", ".admin-price"]) {
       expect(css).toMatch(
-        new RegExp(`\\n\\${selector}\\s*\\{[^}]*white-space:\\s*nowrap`),
+        new RegExp(
+          `\\n\\${selector}(,\\s*\\n[^{]+)?\\s*\\{[^}]*white-space:\\s*nowrap`,
+        ),
       );
     }
     for (const status of [
