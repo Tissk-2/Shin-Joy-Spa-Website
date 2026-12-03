@@ -282,11 +282,17 @@ describe("administrator layout", () => {
 
     expect(controls.length).toBeGreaterThan(0);
     // On touch screens every button, link control and toggle is at least 44px tall.
+    // The .admin-shell prefix makes the rule win over base rules later in the file.
     const touch = styles.match(
-      /@media \(pointer: coarse\) \{\n {2}\.admin-button,[^}]*\}/,
+      /@media \(pointer: coarse\) \{\n {2}\.admin-shell :is\(\.admin-button,[^}]*\}/,
     )?.[0];
     expect(touch).toBeDefined();
-    for (const selector of [".admin-nav-link", ".admin-language button"])
+    for (const selector of [
+      ".admin-nav-link",
+      ".admin-back-link",
+      ".admin-tab",
+      ".admin-language button",
+    ])
       expect(touch).toContain(selector);
     expect(touch).toMatch(/min-height:\s*2\.75rem/);
     expect(styles).toMatch(
@@ -445,6 +451,32 @@ describe("administrator layout", () => {
           .exists(),
       ).toBe(true);
     });
+
+    it("leaves the bottom bar off form pages so the form keeps the screen", () => {
+      const wrapper = mount(AdminLayout, {
+        props: { title: "New booking", hideTabbar: true },
+      });
+
+      expect(wrapper.find("nav.admin-tabbar").exists()).toBe(false);
+      expect(wrapper.get(".admin-shell").classes()).toContain(
+        "admin-shell--no-tabbar",
+      );
+    });
+  });
+
+  it("gives admin fields 16px text on touch screens so iOS does not zoom in", () => {
+    const css = readFileSync("resources/css/admin.css", "utf8");
+    const coarseBlocks = css
+      .split("@media (pointer: coarse)")
+      .slice(1)
+      .map((chunk) => chunk.slice(0, chunk.indexOf("\n}\n")));
+
+    expect(
+      coarseBlocks.some(
+        (block) =>
+          block.includes("textarea") && block.includes("font-size: 1rem"),
+      ),
+    ).toBe(true);
   });
 
   it("sets admin text in the UI font and keeps short values on one line", () => {

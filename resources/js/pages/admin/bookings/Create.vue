@@ -387,6 +387,7 @@ function submit(): void {
     <AdminLayout
       :title="tr('ad.manual.title')"
       :subtitle="tr('ad.manual.subtitle')"
+      hide-tabbar
     >
       <template #back>
         <Link href="/admin/bookings" class="admin-back-link"

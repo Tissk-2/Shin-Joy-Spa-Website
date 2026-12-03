@@ -115,7 +115,11 @@ function selectVariant(id: number, checked: boolean) {
 
 <template>
   <div class="admin-shell">
-    <AdminLayout :title="title" :subtitle="tr('ad.rooms.formSubtitle')">
+    <AdminLayout
+      :title="title"
+      :subtitle="tr('ad.rooms.formSubtitle')"
+      hide-tabbar
+    >
       <template #back>
         <a href="/admin/rooms" class="admin-back-link"
           ><ChevronLeft aria-hidden="true" />{{ tr("ad.rooms.back") }}</a

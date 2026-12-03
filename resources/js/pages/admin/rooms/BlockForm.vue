@@ -134,6 +134,7 @@ function submit() {
               : 'ad.blocks.create',
         )
       "
+      hide-tabbar
     >
       <template #back>
         <a href="/admin/room-blocks" class="admin-back-link"

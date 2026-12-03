@@ -1449,7 +1449,8 @@ function confirm(): void {
   border-radius: 0.75rem;
   background: #fdfbf7;
   color: var(--ink);
-  font-size: 0.9rem;
+  /* 16px: iOS Safari zooms into a smaller field on focus. */
+  font-size: 1rem;
 }
 .bk-form .field textarea {
   min-height: 7rem;

@@ -264,6 +264,7 @@ function attest(): void {
     <AdminLayout
       :title="tr('ad.catalog.form.editPackageTitle')"
       :subtitle="tr('ad.catalog.subtitle')"
+      hide-tabbar
     >
       <template #back>
         <a href="/admin/catalog" class="admin-back-link"
@@ -596,12 +597,6 @@ function attest(): void {
             {{ tr("ad.catalog.processing") }}
           </p>
           <div class="catalog-form-actions catalog-savebar">
-            <div class="catalog-actions">
-              <CatalogLifecycleActions
-                :package="packageItem"
-                :disabled="processing"
-              />
-            </div>
             <button
               type="submit"
               class="catalog-control catalog-control--primary"
@@ -611,6 +606,14 @@ function attest(): void {
             </button>
           </div>
         </form>
+        <!-- Archive and delete live apart from the sticky save bar, so a slip
+             of the thumb on Save can't reach them. -->
+        <div class="catalog-actions catalog-lifecycle">
+          <CatalogLifecycleActions
+            :package="packageItem"
+            :disabled="processing"
+          />
+        </div>
       </section>
     </AdminLayout>
   </div>

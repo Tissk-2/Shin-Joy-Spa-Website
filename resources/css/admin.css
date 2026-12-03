@@ -713,6 +713,10 @@
     background: var(--sj-surface);
     box-shadow: var(--sj-shadow-bar);
   }
+  /* Form pages have no bottom bar: nothing reserves room for it. */
+  .admin-shell.admin-shell--no-tabbar {
+    --sj-tabbar-h: 0px;
+  }
   .admin-tabbar__item {
     display: grid;
     place-items: center;
@@ -904,28 +908,38 @@
   height: 2rem;
   min-height: 2rem;
 }
-/* Touch screens: every control is at least 44px tall. */
+/* Touch screens: every control is at least 44px tall. The .admin-shell prefix
+   lets these win over the base rules that come later in this file. */
 @media (pointer: coarse) {
-  .admin-button,
-  .catalog-control,
-  .admin-nav-link,
-  .admin-sidebar-link,
-  .admin-back-link,
-  .admin-segmented__item,
-  .admin-page-link,
-  .admin-language button {
+  .admin-shell :is(.admin-button, .catalog-control),
+  .admin-shell :is(.admin-nav-link, .admin-sidebar-link, .admin-back-link),
+  .admin-shell :is(.admin-segmented__item, .admin-page-link, .admin-tab),
+  .admin-shell :is(.admin-language button, .admin-jump a) {
     min-height: 2.75rem;
   }
-  .admin-language button {
+  .admin-shell .admin-language button {
     min-width: 2.75rem;
   }
-  .admin-icon-button,
-  .admin-icon-button--small,
-  .catalog-control--icon {
+  .admin-shell
+    :is(.admin-icon-button, .admin-icon-button--small, .catalog-control--icon) {
     width: 2.75rem;
     min-width: 2.75rem;
     height: 2.75rem;
     min-height: 2.75rem;
+  }
+  /* Text links inside rows keep their look; an invisible box around each one
+     is 44px tall for a finger. */
+  .admin-shell :is(.admin-row-link, .admin-statgroup__link) {
+    position: relative;
+  }
+  .admin-shell :is(.admin-row-link, .admin-statgroup__link)::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: 0;
+    left: 0;
+    height: 2.75rem;
+    transform: translateY(-50%);
   }
 }
 
@@ -2125,6 +2139,14 @@
   font-size: 0.6875rem;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+/* The first and last date labels are wider than their bar: keep them inside
+   the chart instead of pushing a 320px phone screen sideways. */
+.admin-trend__col:first-of-type .admin-trend__tick {
+  align-self: flex-start;
+}
+.admin-trend__col:last-of-type .admin-trend__tick {
+  align-self: flex-end;
 }
 .admin-trend__col.is-pinned .admin-trend__tick {
   color: var(--sj-ink);
@@ -3342,7 +3364,8 @@
   flex: 1;
 }
 .admin-slot__time {
-  color: var(--sj-ink-muted);
+  /* ink-muted is 4.2:1 on a slot's tint; ink-soft passes AA. */
+  color: var(--sj-ink-soft);
   font-size: var(--sj-text-xs);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
@@ -3957,14 +3980,17 @@ a.admin-slot__body:hover .admin-slot__name {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 0.75rem;
   padding: 0.875rem 0;
   border-top: 1px solid var(--sj-line);
   background: var(--sj-surface);
 }
-.catalog-savebar .catalog-actions {
+.catalog-lifecycle {
   justify-content: flex-start;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--sj-line);
 }
 @media (min-width: 761px) {
   .catalog-choice-row {
@@ -4209,4 +4235,22 @@ a.admin-slot__body:hover .admin-slot__name {
 }
 .admin-dialog-content label:has(> input[type="checkbox"]) input {
   margin-top: 0.15rem;
+}
+
+/* Touch screens: fields get 16px text, because iOS Safari zooms into a
+   smaller field on focus. Desktop keeps the compact size. */
+@media (pointer: coarse) {
+  .admin-shell
+    :is(
+      input:not(
+        [type="checkbox"],
+        [type="radio"],
+        [type="file"],
+        [type="range"]
+      ),
+      select,
+      textarea
+    ) {
+    font-size: 1rem;
+  }
 }

@@ -22,7 +22,12 @@ import { computed, nextTick, ref, watch, type Component } from "vue";
 import { useLanguage } from "@/composables/useLanguage";
 import type { AppPageProps } from "@/types";
 
-const props = defineProps<{ title: string; subtitle?: string }>();
+// hideTabbar: form pages drop the phone bottom bar so the form keeps the screen.
+const props = defineProps<{
+  title: string;
+  subtitle?: string;
+  hideTabbar?: boolean;
+}>();
 const page = usePage<AppPageProps>();
 const { language, setLanguage, tr } = useLanguage();
 const loggingOut = ref(false);
@@ -191,7 +196,10 @@ function logout(): void {
   </Head>
   <div
     class="admin-shell admin-frame"
-    :class="{ 'is-drawer-open': drawerOpen }"
+    :class="{
+      'is-drawer-open': drawerOpen,
+      'admin-shell--no-tabbar': props.hideTabbar,
+    }"
   >
     <a href="#main" class="admin-skip">{{ tr("ad.skip") }}</a>
 
@@ -373,7 +381,7 @@ function logout(): void {
     </div>
 
     <nav
-      v-if="isMobile"
+      v-if="isMobile && !props.hideTabbar"
       class="admin-tabbar"
       :aria-label="tr('ad.nav.quick')"
       :inert="drawerOpen || undefined"

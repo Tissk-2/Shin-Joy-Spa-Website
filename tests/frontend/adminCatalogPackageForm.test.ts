@@ -463,7 +463,7 @@ describe("admin package form", () => {
   });
 
   // Catches the save button scrolling out of reach, dead section links and prices read as bare numbers.
-  it("keeps save and lifecycle actions in one bar, links every section and shows rupiah prices", () => {
+  it("keeps save alone in the sticky bar, links every section and shows rupiah prices", () => {
     const wrapper = mountForm({
       ...draftPackage,
       variants: [
@@ -482,7 +482,11 @@ describe("admin package form", () => {
     });
     const bar = wrapper.get(".catalog-savebar");
     expect(bar.find('button[type="submit"]').exists()).toBe(true);
-    expect(bar.find("[data-catalog-action]").exists()).toBe(true);
+    // Archive and the other lifecycle actions stay out of the sticky save bar.
+    expect(bar.find("[data-catalog-action]").exists()).toBe(false);
+    expect(
+      wrapper.get(".catalog-lifecycle").find("[data-catalog-action]").exists(),
+    ).toBe(true);
     const targets = wrapper
       .findAll(".admin-jump a")
       .map((link) => link.attributes("href"));
