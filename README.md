@@ -10,7 +10,7 @@ problems: see the [booking operations guide](docs/booking-operations.md).
 ## Requirements
 
 - PHP 8.4.1 or later with the `pdo_sqlite` extension (`pdo_mysql` for MySQL).
-  The locked Symfony 8.1 packages need it. Ubuntu 24.04 ships PHP 8.3, so
+  The locked Symfony 8.2 packages need it. Ubuntu 24.04 ships PHP 8.3, so
   install 8.4 from another source, such as the `ondrej/php` package archive.
 - Composer
 - Node.js 20+ and npm
@@ -88,8 +88,10 @@ If a reverse proxy or load balancer terminates HTTPS in front of the app, set
   the machine connecting to the app. Then make the app reachable only through
   that load balancer.
 
-Never use `*`: it trusts every address, so a client could set its own IP and
-get past the rate limits. Without `TRUSTED_PROXIES`, behind such a proxy the app
+Don't use `*`: before Laravel 13.45 it trusted every address, so a client could
+set its own IP and get past the rate limits. It now means the same as
+`REMOTE_ADDR`; write that instead.
+Without `TRUSTED_PROXIES`, behind such a proxy the app
 sees plain HTTP, and the links in verification emails fail with "Invalid
 signature". This applies to Laravel Forge, Vapor and Cloud too: their proxies
 are no longer trusted automatically. With no proxy in front, leave it empty, so

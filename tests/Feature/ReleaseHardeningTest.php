@@ -145,7 +145,7 @@ class ReleaseHardeningTest extends TestCase
 
         $this->assertSame('10.0.0.5', $resolve([]), 'the empty default trusts no proxy');
         $this->assertSame('198.51.100.1', $resolve('REMOTE_ADDR'), 'REMOTE_ADDR keeps the address the proxy appended');
-        $this->assertSame('203.0.113.9', $resolve('*'), 'why the README forbids *: the client chooses its own address');
+        $this->assertSame('198.51.100.1', $resolve('*'), 'since Laravel 13.45, * trusts only the calling address, like REMOTE_ADDR');
     }
 
     public function test_wrong_passwords_on_the_profile_form_count_toward_the_settings_limit(): void
