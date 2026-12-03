@@ -6,6 +6,7 @@ use App\Contracts\PaymentGateway;
 use App\Http\Responses\NeutralPasswordResetLinkResponse;
 use App\Support\Payments\MidtransGateway;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Mail\Markdown;
 use Illuminate\Support\Facades\RateLimiter;
@@ -60,6 +61,10 @@ class AppServiceProvider extends ServiceProvider
         // Escapes Markdown in mail echoes, so a customer name such as
         // "[Verify here](https://…)" stays text instead of becoming a link.
         Markdown::withSecuredEncoding();
+
+        // Fails loudly in tests and local runs when a relation is loaded one
+        // query per row (N+1). Other environments keep Laravel's default.
+        Model::preventLazyLoading($this->app->environment('local', 'testing'));
 
         RateLimiter::for('booking-store', fn (Request $request): array => [
             Limit::perMinute(6)->by('user:'.$request->user()?->getAuthIdentifier()),
