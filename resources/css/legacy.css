@@ -375,6 +375,9 @@ p {
 .site-header--overlay:not(.scrolled) .brand .mark-stroke {
   stroke: var(--on-plum);
 }
+.site-header--overlay:not(.scrolled) .brand .mark-drops {
+  fill: var(--gold);
+}
 .site-header--overlay:not(.scrolled) .lang-toggle {
   border-color: color-mix(in oklch, var(--on-plum) 45%, transparent);
   color: var(--on-plum);
@@ -422,13 +425,13 @@ p {
   height: 34px;
   flex: none;
 }
-.brand .mark-fill {
-  fill: var(--gold);
-}
 .brand .mark-stroke {
   stroke: var(--rose-strong);
   fill: none;
   stroke-width: 1.5;
+}
+.brand .mark-drops {
+  fill: var(--rose);
 }
 .brand .wordmark {
   line-height: 1;
@@ -1189,6 +1192,9 @@ p {
 }
 .site-footer .brand .wordmark span {
   color: var(--gold);
+}
+.site-footer .brand .mark-drops {
+  fill: var(--gold);
 }
 .site-footer .brand .mark-stroke {
   stroke: var(--gold);

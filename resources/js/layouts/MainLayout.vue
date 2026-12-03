@@ -295,30 +295,12 @@ onUnmounted(() => {
           aria-label="Shin Joy Spa Malang"
           @click="setMenu(false, false)"
         >
-          <svg class="mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <!-- The three drops from the Shin Joy logo, traced as vectors. The same
+               path is in the footer below, AuthLayout.vue and public/img/favicon.svg. -->
+          <svg class="mark" viewBox="0 0 776 859" aria-hidden="true">
             <path
-              class="mark-fill"
-              d="M16 17C13.2 10 13.2 6 16 3.5 18.8 6 18.8 10 16 17Z"
-              transform="rotate(-40 16 17)"
-            />
-            <path
-              class="mark-fill"
-              d="M16 17C13.2 10 13.2 6 16 3.5 18.8 6 18.8 10 16 17Z"
-              transform="rotate(-20 16 17)"
-            />
-            <path
-              class="mark-fill"
-              d="M16 17C13.2 10 13.2 6 16 3.5 18.8 6 18.8 10 16 17Z"
-            />
-            <path
-              class="mark-fill"
-              d="M16 17C13.2 10 13.2 6 16 3.5 18.8 6 18.8 10 16 17Z"
-              transform="rotate(20 16 17)"
-            />
-            <path
-              class="mark-fill"
-              d="M16 17C13.2 10 13.2 6 16 3.5 18.8 6 18.8 10 16 17Z"
-              transform="rotate(40 16 17)"
+              class="mark-drops"
+              d="M276.9 125.5C449.2 132.2 505.1 4.5 607.5 0.8A161.6 161.6 0 1 1 600.3 323.4C479.7 313.7 448.6 150.5 276.9 125.5ZM1.1 368.5C173.3 375.3 229.2 247.5 331.7 243.9A161.6 161.6 0 1 1 324.4 566.4C203.8 556.7 172.7 393.6 1.1 368.5ZM1.1 659.6C108.0 663.8 170.0 616.2 226.2 578.6A195.6 195.6 0 0 0 456.5 587.3A161.6 161.6 0 0 1 324.4 857.5C203.8 847.8 172.7 684.7 1.1 659.6Z"
             />
           </svg>
           <span class="wordmark">
@@ -535,35 +517,10 @@ onUnmounted(() => {
         <div class="footer-grid">
           <div class="footer-about">
             <Link class="brand" href="/" aria-label="Shin Joy Spa Malang">
-              <svg
-                class="mark"
-                viewBox="0 0 32 32"
-                fill="none"
-                aria-hidden="true"
-              >
+              <svg class="mark" viewBox="0 0 776 859" aria-hidden="true">
                 <path
-                  class="mark-fill"
-                  d="M16 17C13.2 10 13.2 6 16 3.5 18.8 6 18.8 10 16 17Z"
-                  transform="rotate(-40 16 17)"
-                />
-                <path
-                  class="mark-fill"
-                  d="M16 17C13.2 10 13.2 6 16 3.5 18.8 6 18.8 10 16 17Z"
-                  transform="rotate(-20 16 17)"
-                />
-                <path
-                  class="mark-fill"
-                  d="M16 17C13.2 10 13.2 6 16 3.5 18.8 6 18.8 10 16 17Z"
-                />
-                <path
-                  class="mark-fill"
-                  d="M16 17C13.2 10 13.2 6 16 3.5 18.8 6 18.8 10 16 17Z"
-                  transform="rotate(20 16 17)"
-                />
-                <path
-                  class="mark-fill"
-                  d="M16 17C13.2 10 13.2 6 16 3.5 18.8 6 18.8 10 16 17Z"
-                  transform="rotate(40 16 17)"
+                  class="mark-drops"
+                  d="M276.9 125.5C449.2 132.2 505.1 4.5 607.5 0.8A161.6 161.6 0 1 1 600.3 323.4C479.7 313.7 448.6 150.5 276.9 125.5ZM1.1 368.5C173.3 375.3 229.2 247.5 331.7 243.9A161.6 161.6 0 1 1 324.4 566.4C203.8 556.7 172.7 393.6 1.1 368.5ZM1.1 659.6C108.0 663.8 170.0 616.2 226.2 578.6A195.6 195.6 0 0 0 456.5 587.3A161.6 161.6 0 0 1 324.4 857.5C203.8 847.8 172.7 684.7 1.1 659.6Z"
                 />
               </svg>
               <span class="wordmark">

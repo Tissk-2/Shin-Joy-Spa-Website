@@ -6,6 +6,10 @@
 
         <title inertia>{{ config('app.name', 'Laravel') }}</title>
 
+        {{-- Tab icon: the SVG where supported, favicon.ico (16, 32, 48 px) elsewhere. --}}
+        <link rel="icon" href="/favicon.ico" sizes="32x32">
+        <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+
         {{-- app.css asks for these only after it downloads; text then jumps when they land. --}}
         <link rel="preload" href="/fonts/marcellus-latin.woff2" as="font" type="font/woff2" crossorigin>
         <link rel="preload" href="/fonts/mulish-latin.woff2" as="font" type="font/woff2" crossorigin>
