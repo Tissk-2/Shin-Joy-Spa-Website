@@ -373,8 +373,8 @@ p {
   -webkit-backdrop-filter: blur(12px);
   box-shadow: var(--shadow-header);
   transition:
-    background-color 0.4s ease,
-    box-shadow 0.4s ease;
+    background-color 0.12s ease,
+    box-shadow 0.12s ease;
 }
 .site-header .bar {
   display: flex;
@@ -1622,7 +1622,6 @@ p {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
-  box-shadow: var(--shadow-card);
 }
 .form-success.show {
   display: block;
@@ -2007,8 +2006,8 @@ p {
   gap: 0.45rem;
   margin-top: 1rem;
   padding: 0.7rem 0.9rem;
-  border-left: 3px solid var(--rose);
-  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  border: 1px solid var(--line-wine);
+  border-radius: var(--r-sm);
   background: var(--rose-soft);
   color: var(--ink);
 }
@@ -2690,6 +2689,7 @@ p {
   margin-top: 0;
 }
 
+#menu,
 #services,
 #about,
 #contact,

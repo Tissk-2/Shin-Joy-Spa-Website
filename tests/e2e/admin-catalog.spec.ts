@@ -238,7 +238,9 @@ async function createBookingWithPublishedPrice(page: Page): Promise<void> {
     .click();
   await expect(page.getByText(bookingPrice, { exact: true })).toBeVisible();
   await page
-    .getByRole("button", { name: /konfirmasi reservasi|confirm booking/i })
+    .getByRole("button", {
+      name: /kirim permintaan reservasi|send booking request/i,
+    })
     .click();
   await expect(page).toHaveURL(/\/bookings\/SJ-/);
   await expect(page.getByText(bookingPrice, { exact: true })).toBeVisible();

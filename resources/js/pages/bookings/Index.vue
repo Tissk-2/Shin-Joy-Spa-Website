@@ -107,8 +107,19 @@ function paymentBadge(booking: BookingSummaryData): string | null {
           <span aria-hidden="true">›</span>
           <span>{{ tr("bookings.title") }}</span>
         </nav>
-        <h1>{{ tr("bookings.title") }}</h1>
-        <p class="lead">{{ tr("bookings.sub") }}</p>
+        <div class="booking-page-hero__row">
+          <div>
+            <h1>{{ tr("bookings.title") }}</h1>
+            <p class="lead">{{ tr("bookings.sub") }}</p>
+          </div>
+          <Link
+            v-if="hasAnyBookings"
+            class="btn btn--primary booking-page-hero__cta"
+            href="/booking"
+            data-bookings-new
+            >{{ tr("bookings.reserveTreatment") }}</Link
+          >
+        </div>
       </div>
     </section>
 

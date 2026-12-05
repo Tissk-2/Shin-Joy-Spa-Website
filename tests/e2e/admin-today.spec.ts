@@ -50,7 +50,9 @@ async function createBooking(
     .getByRole("button", { name: /tinjau reservasi|review booking/i })
     .click();
   await page
-    .getByRole("button", { name: /konfirmasi reservasi|confirm booking/i })
+    .getByRole("button", {
+      name: /kirim permintaan reservasi|send booking request/i,
+    })
     .click();
   await expect(page).toHaveURL(/\/bookings\/SJ-/);
   await expect(page.getByText(details.name, { exact: true })).toBeVisible();

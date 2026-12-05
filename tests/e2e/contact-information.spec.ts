@@ -125,7 +125,9 @@ test("built-in contact details reach public links, booking action, and the downl
     .getByRole("button", { name: /tinjau reservasi|review booking/i })
     .click();
   await page
-    .getByRole("button", { name: /konfirmasi reservasi|confirm booking/i })
+    .getByRole("button", {
+      name: /kirim permintaan reservasi|send booking request/i,
+    })
     .click();
 
   await expect(page).toHaveURL(/\/bookings\/SJ-/);

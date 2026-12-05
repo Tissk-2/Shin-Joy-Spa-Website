@@ -10,7 +10,9 @@ test.beforeAll(resetTestingDatabase);
 
 const bookingPageUrl = /\/booking\?(?=.*service=nezuko)/;
 const bookingReferencePattern = /^SJ-[2-9A-HJKMNP-Z]{8}$/;
-const longBookingNotes = "Focus on shoulders and upper back, please. ".repeat(7).trim();
+const longBookingNotes = "Focus on shoulders and upper back, please. "
+  .repeat(7)
+  .trim();
 
 async function chooseNezukoCard(page: Page): Promise<void> {
   await page.goto("/");
@@ -61,9 +63,7 @@ async function fillBookingDetails(page: Page): Promise<void> {
   await expect(page.locator("[data-booking-single-guest]")).toContainText(
     /1 (orang|person)/i,
   );
-  await page
-    .getByLabel(/catatan|notes/i)
-    .fill(longBookingNotes);
+  await page.getByLabel(/catatan|notes/i).fill(longBookingNotes);
 }
 
 async function waitForScrollToSettle(page: Page): Promise<void> {
@@ -103,7 +103,9 @@ async function expectFocusVisibleBelowHeader(
   const target = page.locator(selector);
   await expect(target).toBeVisible();
   await expect
-    .poll(() => target.evaluate((element) => document.activeElement === element))
+    .poll(() =>
+      target.evaluate((element) => document.activeElement === element),
+    )
     .toBe(true);
   await waitForScrollToSettle(page);
 
@@ -134,7 +136,9 @@ async function tabNaturallyUntilFocused(
 
   for (let tabCount = 0; tabCount < 80; tabCount += 1) {
     await page.keyboard.press("Tab");
-    if (await target.evaluate((element) => document.activeElement === element)) {
+    if (
+      await target.evaluate((element) => document.activeElement === element)
+    ) {
       return;
     }
   }
@@ -186,7 +190,9 @@ async function captureBookingReview(
           textAlign: getComputedStyle(value).textAlign,
         };
       });
-    expect(notesLayout.valueTop).toBeGreaterThanOrEqual(notesLayout.labelBottom);
+    expect(notesLayout.valueTop).toBeGreaterThanOrEqual(
+      notesLayout.labelBottom,
+    );
     expect(notesLayout.valueLeft).toBeCloseTo(notesLayout.labelLeft, 0);
     expect(notesLayout.valueWidth).toBeGreaterThanOrEqual(
       notesLayout.rowWidth - 2,
@@ -304,7 +310,9 @@ test("verified customers persist one booking and cannot view another customer's 
     name: /tinjau reservasi|review booking/i,
   });
   await expect
-    .poll(() => reviewAction.evaluate((element) => document.activeElement === element))
+    .poll(() =>
+      reviewAction.evaluate((element) => document.activeElement === element),
+    )
     .toBe(true);
   await page.keyboard.press("Enter");
 
@@ -334,25 +342,29 @@ test("verified customers persist one booking and cannot view another customer's 
 
   await page.getByRole("button", { name: "EN", exact: true }).click();
   await expect(initialRecap).toContainText("Number of guests");
-  await expect(initialRecap).toContainText("Focus on shoulders and upper back, please.");
+  await expect(initialRecap).toContainText(
+    "Focus on shoulders and upper back, please.",
+  );
   await expect(initialRecap).toContainText(
     "This total covers the selected treatment and any extension for one guest. This package can be booked online for one guest until the spa confirms its group pricing; for a group, please contact us.",
   );
 
-  const editButton = page.getByRole("button", { name: /edit details|ubah detail/i });
+  const editButton = page.getByRole("button", {
+    name: /edit details|ubah detail/i,
+  });
   await tabNaturallyUntilFocused(page, "[data-booking-edit]");
   await page.keyboard.press("Enter");
   await expectFocusVisibleBelowHeader(page, "#f-name");
-  await expect(page.getByLabel(/nama lengkap|full name/i)).toHaveValue("Ayu Lestari Flow");
+  await expect(page.getByLabel(/nama lengkap|full name/i)).toHaveValue(
+    "Ayu Lestari Flow",
+  );
   await expect(page.getByLabel(/nomor whatsapp|whatsapp number/i)).toHaveValue(
     "+62 812-2222-3333",
   );
   await expect(page.locator("[data-booking-single-guest]")).toContainText(
     /1 (orang|person)/i,
   );
-  await expect(page.getByLabel(/catatan|notes/i)).toHaveValue(
-    longBookingNotes,
-  );
+  await expect(page.getByLabel(/catatan|notes/i)).toHaveValue(longBookingNotes);
 
   const editedName =
     "Ayu Lestari Flow updated for a deliberately long mobile booking review 1234567890";
@@ -361,7 +373,9 @@ test("verified customers persist one booking and cannot view another customer's 
   await page.getByLabel(/catatan|notes/i).fill(editedNotes);
   await page.keyboard.press("Tab");
   await expect
-    .poll(() => reviewAction.evaluate((element) => document.activeElement === element))
+    .poll(() =>
+      reviewAction.evaluate((element) => document.activeElement === element),
+    )
     .toBe(true);
   await page.keyboard.press("Enter");
   const editedRecap = page.locator(".booking-recap");
@@ -385,22 +399,26 @@ test("verified customers persist one booking and cannot view another customer's 
       new URL(response.url()).pathname === "/bookings",
   );
   const confirmButton = page.getByRole("button", {
-    name: /konfirmasi reservasi|confirm booking/i,
+    name: /kirim permintaan reservasi|send booking request/i,
   });
 
   await page.keyboard.press("Tab");
   await expect
-    .poll(() => editButton.evaluate((element) => document.activeElement === element))
+    .poll(() =>
+      editButton.evaluate((element) => document.activeElement === element),
+    )
     .toBe(true);
   await page.keyboard.press("Tab");
   await expect
-    .poll(() => confirmButton.evaluate((element) => document.activeElement === element))
+    .poll(() =>
+      confirmButton.evaluate((element) => document.activeElement === element),
+    )
     .toBe(true);
   await expectFocusVisibleBelowHeader(page, "[data-booking-confirm]");
   await page.keyboard.press("Enter");
 
   const processingButton = page.getByRole("button", {
-    name: /mengirim reservasi|submitting booking/i,
+    name: /mengirim permintaan|sending booking request/i,
   });
   await expect(processingButton).toBeDisabled();
 

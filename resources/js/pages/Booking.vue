@@ -5,7 +5,6 @@ import {
   ArrowLeft,
   ArrowRight,
   ExternalLink,
-  ShieldCheck,
 } from "lucide-vue-next";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import PackageConfigurator from "@/components/PackageConfigurator.vue";
@@ -308,6 +307,11 @@ const paymentPreferenceLabel = computed(() =>
     ? tr("bookings.payment.onlineShort")
     : tr("bookings.payment.atSpaShort"),
 );
+const reviewPaymentLabel = computed(() =>
+  onlinePaymentsEnabled.value
+    ? paymentPreferenceLabel.value
+    : labels.value.payAtSpaReview,
+);
 const visibleMonth = ref((bookingForm.date || todayIso()).slice(0, 7));
 const availabilityQuery = computed(() => {
   const candidate = selected.value;
@@ -479,8 +483,9 @@ const labels = computed(() =>
         action: "Tinjau reservasi",
         noReservation: "Reservasi belum dikirim",
         edit: "Ubah detail",
-        confirm: "Konfirmasi reservasi",
-        pending: "Mengirim reservasi",
+        backToForm: "Kembali ke formulir",
+        confirm: "Kirim permintaan reservasi",
+        pending: "Mengirim permintaan",
         retry: "Periksa kembali detail reservasi Anda.",
         restart: "Mulai reservasi baru",
         existing: "Lihat reservasi saya",
@@ -497,6 +502,8 @@ const labels = computed(() =>
           "Total ini mencakup perawatan yang dipilih dan tambahan apa pun untuk satu tamu. Paket ini dapat dipesan online untuk satu tamu sampai spa mengonfirmasi harga rombongan; untuk rombongan, silakan hubungi kami.",
         intro:
           "Pilih perawatan dan jadwal, lalu tinjau sebelum mengirim. Staf mengonfirmasi setiap reservasi.",
+        reviewIntro:
+          "Periksa kembali detail di bawah sebelum mengirim permintaan ke staf.",
         back: "Menu perawatan",
         s1: "Paket dan perawatan",
         s1sub: "Pilih paket, jenis perawatan, durasi, dan tambahan bila perlu.",
@@ -508,11 +515,12 @@ const labels = computed(() =>
           "Staf dapat menggunakan nomor ini untuk menghubungi Anda tentang reservasi.",
         help: "Perlu bantuan reservasi?",
         concierge: "Chat di WhatsApp",
-        paymentMethod: "Metode pembayaran",
+        paymentMethod: "Pembayaran",
         payOnline: "Bayar online (QRIS via Midtrans)",
         payOnlineHint:
           "Kamar ditahan 15 menit dan reservasi langsung dikonfirmasi begitu pembayaran QRIS diterima.",
         payAtSpa: "Bayar di spa",
+        payAtSpaReview: "Bayar di spa · tanpa biaya sekarang",
         payAtSpaHint:
           "Bayar saat berkunjung, setelah staf mengonfirmasi ketersediaan terapis.",
         singleGuestPrefix: "Untuk rombongan lebih dari 1 tamu, ",
@@ -538,8 +546,9 @@ const labels = computed(() =>
         action: "Review booking",
         noReservation: "No reservation has been submitted yet",
         edit: "Edit details",
-        confirm: "Confirm booking",
-        pending: "Submitting booking",
+        backToForm: "Back to form",
+        confirm: "Send booking request",
+        pending: "Sending booking request",
         retry: "Please review your booking details.",
         restart: "Start a new booking",
         existing: "View my bookings",
@@ -556,6 +565,8 @@ const labels = computed(() =>
           "This total covers the selected treatment and any extension for one guest. This package can be booked online for one guest until the spa confirms its group pricing; for a group, please contact us.",
         intro:
           "Choose a treatment and a time, then review before sending. Staff confirm every booking.",
+        reviewIntro:
+          "Check your details below before sending your request to staff.",
         back: "Treatment menu",
         s1: "Package and treatment",
         s1sub:
@@ -567,11 +578,12 @@ const labels = computed(() =>
         s3sub: "Staff may use this number to contact you about your booking.",
         help: "Need booking help?",
         concierge: "Chat on WhatsApp",
-        paymentMethod: "Payment method",
+        paymentMethod: "Payment",
         payOnline: "Pay online (QRIS via Midtrans)",
         payOnlineHint:
           "The room is held for 15 minutes and the booking is confirmed as soon as the QRIS payment arrives.",
         payAtSpa: "Pay at the spa",
+        payAtSpaReview: "Pay at the spa · no charge now",
         payAtSpaHint: "Pay when you visit, after staff confirm the therapist.",
         singleGuestPrefix: "For groups of more than 1 guest, please ",
         singleGuestLink: "contact us",
@@ -861,11 +873,21 @@ function confirm(): void {
   <MainLayout>
     <header class="bk-head">
       <div class="container">
-        <Link class="bk-head__back" href="/services">
+        <button
+          v-if="reviewing"
+          type="button"
+          class="bk-head__back bk-head__back--button"
+          data-booking-back-edit
+          :disabled="bookingForm.processing"
+          @click="edit"
+        >
+          <ArrowLeft aria-hidden="true" />{{ labels.backToForm }}
+        </button>
+        <Link v-else class="bk-head__back" href="/services">
           <ArrowLeft aria-hidden="true" />{{ labels.back }}
         </Link>
         <h1>{{ tr("b.title") }}</h1>
-        <p>{{ labels.intro }}</p>
+        <p>{{ reviewing ? labels.reviewIntro : labels.intro }}</p>
       </div>
     </header>
 
@@ -881,10 +903,10 @@ function confirm(): void {
           <h2 ref="reviewHeading" class="h3" tabindex="-1">
             {{ labels.review }}
           </h2>
-          <p class="muted">
+          <p class="bk-review__status">
             {{ bookingForm.processing ? labels.pending : labels.noReservation }}
           </p>
-          <p class="muted" data-booking-approval-note>
+          <p class="bk-review__note" data-booking-approval-note>
             {{ labels.approvalNote }}
           </p>
           <div class="booking-recap">
@@ -918,9 +940,12 @@ function confirm(): void {
                 bookingForm.time ? `${bookingForm.time} WIB` : tr("b.sumempty")
               }}</span>
             </div>
-            <div v-if="onlinePaymentsEnabled" class="summary-row">
+            <div
+              class="summary-row summary-row--payment"
+              data-booking-review-payment
+            >
               <span>{{ labels.paymentMethod }}</span
-              ><span>{{ paymentPreferenceLabel }}</span>
+              ><span>{{ reviewPaymentLabel }}</span>
             </div>
             <div class="summary-row">
               <span>{{ tr("b.fguests") }}</span
@@ -976,11 +1001,6 @@ function confirm(): void {
               @click="confirm"
             >
               {{ bookingForm.processing ? labels.pending : labels.confirm }}
-              <ArrowRight
-                v-if="!bookingForm.processing"
-                class="bk-submit__icon"
-                aria-hidden="true"
-              />
             </button>
           </div>
           <RoomAvailability
@@ -994,10 +1014,6 @@ function confirm(): void {
             reviewing
             @refresh="refreshAvailability"
           />
-          <p class="bk-guarantee bk-guarantee--review">
-            <ShieldCheck class="bk-guarantee__icon" aria-hidden="true" />
-            <span>{{ tr("menu.hotWaterPolicy") }}</span>
-          </p>
         </section>
         <div v-else class="booking-layout">
           <form novalidate class="bk-form" @submit.prevent="submit">
@@ -1505,7 +1521,7 @@ function confirm(): void {
                 bookingForm.time ? `${bookingForm.time} WIB` : tr("b.sumempty")
               }}</span>
             </div>
-            <div v-if="onlinePaymentsEnabled" class="summary-row">
+            <div class="summary-row">
               <span>{{ labels.paymentMethod }}</span
               ><span>{{ paymentPreferenceLabel }}</span>
             </div>
@@ -1557,8 +1573,24 @@ function confirm(): void {
   font-size: 0.9rem;
   font-weight: 600;
 }
+.bk-head__back--button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+.bk-head__back--button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
 .bk-head__back:hover {
   color: var(--rose-strong);
+}
+.bk-head__back--button:focus-visible {
+  outline: 3px solid var(--rose);
+  outline-offset: 3px;
+  border-radius: 4px;
 }
 .bk-head__back svg {
   width: 1rem;
@@ -1781,29 +1813,6 @@ function confirm(): void {
 .bk-form .field textarea[aria-invalid="true"] {
   border-color: var(--rose-strong);
 }
-.bk-guarantee {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.6rem;
-  margin: 0;
-  padding: 0.85rem 0.95rem;
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
-  background: var(--surface);
-  color: var(--text-muted);
-  font-size: 0.78rem;
-  line-height: 1.6;
-}
-.bk-guarantee__icon {
-  flex: none;
-  width: 1rem;
-  height: 1rem;
-  margin-top: 0.15rem;
-  color: var(--rose);
-}
-.bk-guarantee--review {
-  margin-top: 1rem;
-}
 .bk-guest-static {
   display: flex;
   flex-wrap: wrap;
@@ -1890,7 +1899,7 @@ function confirm(): void {
     padding: 0.65rem var(--gutter) calc(0.65rem + env(safe-area-inset-bottom));
     border-top: 1px solid var(--line);
     background: var(--bg);
-    box-shadow: 0 -8px 24px -16px rgba(36, 26, 24, 0.2);
+    box-shadow: 0 -2px 8px rgba(36, 26, 24, 0.06);
     color: var(--text-muted);
     font-size: 0.8rem;
     /* Return shortly after leaving a typed field so a tap near the bottom edge lands cleanly. */
@@ -1988,9 +1997,30 @@ function confirm(): void {
 .form-success h2 {
   scroll-margin-top: 96px;
 }
+.bk-review__status {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  margin: 0.7rem 0 0.55rem;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--gold-soft);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.bk-review__note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
 .booking-recap .summary-row {
   display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 1rem;
   align-items: start;
 }
 .booking-recap .summary-row span {
@@ -2188,11 +2218,13 @@ function confirm(): void {
   }
 }
 @media (max-width: 390px) {
+  .booking-recap .summary-row--payment,
   .booking-recap .summary-row--name,
   .booking-recap .summary-row--phone {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.15rem;
   }
+  .booking-recap .summary-row--payment span:last-child,
   .booking-recap .summary-row--name span:last-child,
   .booking-recap .summary-row--phone span:last-child {
     text-align: left;

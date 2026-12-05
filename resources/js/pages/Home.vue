@@ -314,21 +314,6 @@ onUnmounted(() => {
   background: var(--surface);
   color: var(--ink);
   text-align: center;
-  text-decoration: none;
-  transition:
-    background-color 0.2s ease,
-    border-color 0.2s ease;
-}
-.map-placeholder:hover {
-  background: var(--surface-2);
-  border-color: var(--gold-deep);
-}
-.map-placeholder:active {
-  background: var(--surface-2);
-}
-.map-placeholder:focus-visible {
-  outline: 3px solid var(--rose);
-  outline-offset: 3px;
 }
 .map-placeholder--underlay {
   position: absolute;
@@ -344,13 +329,6 @@ onUnmounted(() => {
   max-width: 22rem;
   font-weight: 600;
   color: var(--ink);
-}
-.map-placeholder__cta {
-  color: var(--rose-strong);
-  font-size: 0.9rem;
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 4px;
 }
 /* Stacked under the details, an empty 4:3 box would only push the page down. */
 @media (max-width: 859px) {
@@ -593,20 +571,15 @@ onUnmounted(() => {
           </div>
         </div>
         <div class="home-visit__map reveal">
-          <a
+          <div
             class="map-placeholder map-placeholder--underlay"
-            :href="contactInformation.directionsUrl"
-            target="_blank"
-            rel="noopener"
-            :tabindex="mapFrameReady ? -1 : undefined"
-            :aria-hidden="mapFrameReady ? 'true' : undefined"
+            aria-hidden="true"
           >
             <MapPin class="map-placeholder__pin" aria-hidden="true" />
             <span class="map-placeholder__address">{{
               contactInformation.address
             }}</span>
-            <span class="map-placeholder__cta">{{ tr("loc.directions") }}</span>
-          </a>
+          </div>
           <iframe
             :title="tr('loc.title')"
             :src="contactInformation.mapEmbedUrl"

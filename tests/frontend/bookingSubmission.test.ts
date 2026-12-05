@@ -315,8 +315,15 @@ describe("reviewed booking submission", () => {
 
     expect(inertia.posts).toEqual([]);
     expect(wrapper.text()).toContain("No reservation has been submitted yet");
-    expect(wrapper.text()).toContain("Confirm booking");
+    expect(wrapper.text()).toContain("Send booking request");
+    expect(wrapper.get("[data-booking-back-edit]").text()).toContain(
+      "Back to form",
+    );
+    expect(wrapper.find(".bk-guarantee").exists()).toBe(false);
     const initialRecap = wrapper.get(".booking-recap");
+    expect(initialRecap.get("[data-booking-review-payment]").text()).toContain(
+      "Pay at the spa · no charge now",
+    );
     expect(initialRecap.text()).toContain("Number of guests");
     expect(initialRecap.text()).toContain("1 person");
     expect(initialRecap.text()).toContain("Full name");
@@ -914,7 +921,7 @@ describe("reviewed booking submission", () => {
     expect(wrapper.get("[role='status']").attributes("aria-live")).toBe(
       "polite",
     );
-    expect(wrapper.text()).toContain("Submitting booking");
+    expect(wrapper.text()).toContain("Sending booking request");
   });
 
   it("keeps review, confirm, pending, and server-error recovery copy bilingual", async () => {
@@ -926,8 +933,22 @@ describe("reviewed booking submission", () => {
     await wrapper.get("form").trigger("submit");
 
     expect(wrapper.text()).toContain("Reservasi belum dikirim");
-    expect(wrapper.text()).toContain("Konfirmasi reservasi");
+    expect(wrapper.text()).toContain("Kirim permintaan reservasi");
+    expect(wrapper.get("[data-booking-review-payment]").text()).toContain(
+      "Bayar di spa · tanpa biaya sekarang",
+    );
+    expect(wrapper.get("[data-booking-back-edit]").text()).toContain(
+      "Kembali ke formulir",
+    );
 
+    await wrapper.get("[data-booking-back-edit]").trigger("click");
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find("[data-booking-confirm]").exists()).toBe(false);
+    expect(wrapper.get<HTMLInputElement>("#f-name").element.value).toBe(
+      " Nadia Lestari ",
+    );
+
+    await wrapper.get("form").trigger("submit");
     await wrapper.get("[data-booking-confirm]").trigger("click");
     await wrapper.vm.$nextTick();
 

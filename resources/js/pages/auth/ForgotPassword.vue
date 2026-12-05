@@ -81,7 +81,7 @@ function submit(): void {
     </form>
 
     <p class="auth-alt">
-      {{ tr("auth.existingUser") }}
+      {{ tr("auth.forgot.remembered") }}
       <Link href="/login">{{ tr("auth.goLogin") }}</Link>
     </p>
   </AuthLayout>

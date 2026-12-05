@@ -593,6 +593,7 @@ export default {
     "auth.forgot.pending": "Mengirim tautan...",
     "auth.forgot.sent":
       "Jika akun dengan email tersebut tersedia, tautan pengaturan ulang kata sandi telah dikirim.",
+    "auth.forgot.remembered": "Ingat kata sandi Anda?",
     "auth.reset.title": "Atur ulang kata sandi",
     "auth.reset.sub": "Masukkan kata sandi baru untuk akun Anda.",
     "auth.reset.submit": "Atur ulang kata sandi",
@@ -1863,6 +1864,7 @@ export default {
     "auth.forgot.pending": "Sending link...",
     "auth.forgot.sent":
       "If an account exists for that email, a password reset link has been sent.",
+    "auth.forgot.remembered": "Remember your password?",
     "auth.reset.title": "Reset your password",
     "auth.reset.sub": "Enter a new password for your account.",
     "auth.reset.submit": "Reset password",

@@ -229,7 +229,6 @@ watch(
 
 // Lazy-load the arrival map on confirmed upcoming visits so initial render stays light.
 const mapLoaded = ref(false);
-const mapFrameReady = ref(false);
 const mapContainer = ref<HTMLElement | null>(null);
 let mapObserver: IntersectionObserver | null = null;
 
@@ -749,9 +748,15 @@ async function downloadCard(): Promise<void> {
               }}</span
               ><template v-if="props.booking.room"
                 >{{ " "
-                }}<span
+                }}<span data-booking-room
                   >{{ tr("bookings.room") }}: {{ props.booking.room }}</span
                 ></template
+              >{{ " "
+              }}<span class="booking-arrival__price"
+                >{{ formatPrice(props.booking.totalPriceIdr)
+                }}<template v-if="props.booking.paymentPreference === 'at_spa'">
+                  · {{ tr("bookings.payment.atSpaShort") }}</template
+                ></span
               >
             </p>
             <p class="booking-arrival__hint">
@@ -797,18 +802,17 @@ async function downloadCard(): Promise<void> {
               :class="{
                 'booking-arrival__map-placeholder--underlay': mapLoaded,
               }"
+              aria-hidden="true"
             >
               <MapPin aria-hidden="true" />
-              <p>{{ tr("loc.mapNote") }}</p>
+              <p>{{ contactInformation.address }}</p>
             </div>
             <iframe
               v-if="mapLoaded"
-              :class="{ 'is-loaded': mapFrameReady }"
               :title="tr('loc.title')"
               :src="contactInformation.mapEmbedUrl"
               loading="lazy"
               referrerpolicy="no-referrer-when-downgrade"
-              @load="mapFrameReady = true"
             ></iframe>
           </div>
         </article>
@@ -867,7 +871,10 @@ async function downloadCard(): Promise<void> {
               <dt>{{ tr("bookings.treatmentType") }}</dt>
               <dd>{{ modeLabel() }}</dd>
             </div>
-            <div v-if="props.booking.room" data-booking-room>
+            <div
+              v-if="props.booking.room && !isConfirmedUpcoming"
+              data-booking-room
+            >
               <dt>{{ tr("bookings.room") }}</dt>
               <dd>{{ props.booking.room }}</dd>
             </div>

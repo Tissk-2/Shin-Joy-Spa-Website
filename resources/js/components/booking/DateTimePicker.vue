@@ -543,7 +543,8 @@ const summary = computed(() =>
 }
 .dtp__nav:disabled {
   cursor: not-allowed;
-  color: var(--dtp-line);
+  color: color-mix(in srgb, var(--dtp-muted) 65%, var(--dtp-paper));
+  opacity: 0.72;
 }
 .dtp__grid {
   width: 100%;
