@@ -138,12 +138,16 @@ const weekdays = computed(() =>
     long: weekdayLongFormatter.value.format(date),
   })),
 );
-// Always six weeks, so the calendar keeps its height from month to month.
+// Render only the weeks the month actually spans (4, 5, or 6) so trailing next-month rows do not clutter mobile calendars.
 const days = computed(() => {
-  const startMs = toMs(view.value) - weekday(view.value) * DAY;
+  const lead = weekday(view.value);
+  const [year, month] = view.value.split("-").map(Number);
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const totalCells = Math.ceil((lead + daysInMonth) / 7) * 7;
+  const startMs = toMs(view.value) - lead * DAY;
   const viewMonth = view.value.slice(0, 7);
   const formatter = longDateFormatter.value;
-  return Array.from({ length: 42 }, (_, index) => {
+  return Array.from({ length: totalCells }, (_, index) => {
     const ms = startMs + index * DAY;
     const iso = toIso(ms);
     return {
@@ -155,11 +159,12 @@ const days = computed(() => {
     };
   });
 });
-const weeks = computed(() =>
-  Array.from({ length: 6 }, (_, week) =>
+const weeks = computed(() => {
+  const count = days.value.length / 7;
+  return Array.from({ length: count }, (_, week) =>
     days.value.slice(week * 7, week * 7 + 7),
-  ),
-);
+  );
+});
 const hasFullInView = computed(() => days.value.some((day) => isFullDay(day)));
 // One day in the grid takes Tab focus; the arrow keys move it (roving tabindex).
 const tabbable = computed(
@@ -232,7 +237,9 @@ const timeGroups = computed(() => {
   ].filter((group) => group.slots.length > 0);
 });
 const summary = computed(() =>
-  chosen.value && props.time ? `${longDate(chosen.value)}, ${props.time}` : "",
+  chosen.value && props.time
+    ? `${longDate(chosen.value)}, ${props.time} WIB`
+    : "",
 );
 </script>
 
@@ -330,11 +337,29 @@ const summary = computed(() =>
           </tr>
         </tbody>
       </table>
-      <p v-if="hasFullInView" class="dtp__legend" data-picker-full-legend>
+      <p
+        v-if="hasFullInView && showDateInput"
+        class="dtp__legend"
+        data-picker-full-legend
+      >
         <span class="dtp__legend-swatch" aria-hidden="true" />
         <span>{{ tr("dtp.full") }}</span>
       </p>
-      <div class="dtp__foot" :class="{ 'dtp__foot--compact': !showDateInput }">
+      <div
+        class="dtp__foot"
+        :class="{
+          'dtp__foot--compact': !showDateInput,
+          'dtp__foot--with-legend': !showDateInput && hasFullInView,
+        }"
+      >
+        <p
+          v-if="hasFullInView && !showDateInput"
+          class="dtp__legend dtp__legend--inline"
+          data-picker-full-legend
+        >
+          <span class="dtp__legend-swatch" aria-hidden="true" />
+          <span>{{ tr("dtp.full") }}</span>
+        </p>
         <input
           v-if="showDateInput"
           :id="dateId"
@@ -434,9 +459,9 @@ const summary = computed(() =>
   --dtp-ink: var(--ink);
   --dtp-muted: var(--text-muted);
   --dtp-line: var(--line);
-  --dtp-paper: #fdfbf7;
+  --dtp-paper: var(--paper);
   --dtp-accent: var(--rose);
-  --dtp-on-accent: #ffffff;
+  --dtp-on-accent: var(--panel);
   --dtp-soft: var(--rose-soft);
   --dtp-mark: var(--gold-deep);
 }
@@ -511,8 +536,10 @@ const summary = computed(() =>
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.dtp__nav:hover:not(:disabled) {
-  background: var(--dtp-soft);
+@media (hover: hover) {
+  .dtp__nav:hover:not(:disabled) {
+    background: var(--dtp-soft);
+  }
 }
 .dtp__nav:disabled {
   cursor: not-allowed;
@@ -549,10 +576,12 @@ const summary = computed(() =>
   font-variant-numeric: tabular-nums;
 }
 .dtp__day--other {
-  color: var(--dtp-muted);
+  color: color-mix(in srgb, var(--dtp-muted) 56%, var(--dtp-paper));
 }
-.dtp__day:hover:not(:disabled):not(.dtp__day--chosen) {
-  background: var(--dtp-soft);
+@media (hover: hover) {
+  .dtp__day:hover:not(:disabled):not(.dtp__day--chosen) {
+    background: var(--dtp-soft);
+  }
 }
 .dtp__day:active:not(:disabled) {
   box-shadow: inset 0 0 0 2px var(--dtp-accent);
@@ -617,18 +646,25 @@ const summary = computed(() =>
   background: var(--dtp-muted);
   transform: translateY(-50%);
 }
+.dtp__legend--inline {
+  margin: 0;
+}
 .dtp__foot {
   display: flex;
+  align-items: center;
   gap: 0.5rem;
-  margin-top: 0.75rem;
+  margin-top: 0.6rem;
 }
 .dtp__foot--compact {
   justify-content: flex-end;
-  margin-top: 0.5rem;
+  margin-top: 0.45rem;
+}
+.dtp__foot--with-legend {
+  justify-content: space-between;
 }
 .dtp__groups {
   display: grid;
-  gap: 0.85rem;
+  gap: 0.65rem;
 }
 .dtp__group {
   display: grid;
@@ -665,11 +701,14 @@ const summary = computed(() =>
   font: inherit;
   font-weight: 700;
 }
-.dtp__today:hover {
-  background: var(--dtp-soft);
+@media (hover: hover) {
+  .dtp__today:hover {
+    background: var(--dtp-soft);
+  }
 }
 .dtp__times {
   min-width: 0;
+  scroll-margin-top: 92px;
 }
 .dtp__times[aria-invalid="true"] .dtp__label {
   color: var(--dtp-accent);
@@ -704,8 +743,10 @@ const summary = computed(() =>
   opacity: 0;
   cursor: pointer;
 }
-.dtp__slot:hover {
-  background: var(--dtp-soft);
+@media (hover: hover) {
+  .dtp__slot:hover {
+    background: var(--dtp-soft);
+  }
 }
 .dtp__state {
   font-size: 0.75rem;
@@ -717,8 +758,10 @@ const summary = computed(() =>
   border-style: dashed;
   color: var(--dtp-muted);
 }
-.dtp__slot--full:hover {
-  background: none;
+@media (hover: hover) {
+  .dtp__slot--full:hover {
+    background: none;
+  }
 }
 .dtp__slot--full input {
   cursor: not-allowed;
@@ -740,14 +783,16 @@ const summary = computed(() =>
 }
 @media (max-width: 420px) {
   .dtp--site {
-    padding: 0.75rem 0.625rem;
+    gap: 0.75rem;
+    padding: 0.65rem 0.5rem;
   }
   .dtp--site .dtp__grid td {
-    padding: 0.0625rem;
+    padding: 0;
   }
   .dtp--site .dtp__day {
     max-width: none;
-    min-height: 2.625rem;
+    min-height: 2.75rem;
+    aspect-ratio: auto;
   }
 }
 @media (min-width: 720px) {

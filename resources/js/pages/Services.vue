@@ -15,6 +15,9 @@ const { language, tr } = useLanguage();
 const visibleCategories = computed(() =>
   props.categories.filter((category) => category.packages.length > 0),
 );
+const hasMultipleCategories = computed(
+  () => visibleCategories.value.length > 1,
+);
 </script>
 
 <template>
@@ -28,7 +31,11 @@ const visibleCategories = computed(() =>
       <div class="container">
         <header class="public-catalog__page-head">
           <h1 id="catalog-page-title">{{ tr("menu.allTitle") }}</h1>
-          <p>{{ tr("menu.allSub") }}</p>
+          <p>
+            {{
+              tr(hasMultipleCategories ? "menu.allSub" : "menu.allSubSingle")
+            }}
+          </p>
         </header>
 
         <div v-if="visibleCategories.length" class="public-catalog__categories">
@@ -39,8 +46,15 @@ const visibleCategories = computed(() =>
             :data-catalog-category="category.slug"
             :aria-labelledby="`category-${category.slug}`"
           >
-            <header class="public-catalog__category-heading">
+            <header
+              :class="
+                hasMultipleCategories
+                  ? 'public-catalog__category-heading'
+                  : 'sr-only'
+              "
+            >
               <span
+                v-if="hasMultipleCategories"
                 class="public-catalog__category-index"
                 aria-hidden="true"
               ></span>

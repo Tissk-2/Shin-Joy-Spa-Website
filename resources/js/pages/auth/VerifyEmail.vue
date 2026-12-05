@@ -94,7 +94,11 @@ function submitChange(): void {
 
   <AuthLayout
     :title="tr('auth.verify.title')"
-    :description="tr('auth.verify.sub')"
+    :description="
+      bookingContext?.slug
+        ? tr('auth.verify.bookingSub')
+        : tr('auth.verify.sub')
+    "
     :booking-context="bookingContext"
     booking-step="verify"
   >
@@ -140,6 +144,10 @@ function submitChange(): void {
       >
         {{ tr("auth.verify.wrongEmail") }}
       </button>
+    </p>
+
+    <p v-if="!sendFailed && !changing" class="verify-spam-hint">
+      {{ tr("auth.verify.spamHint") }}
     </p>
 
     <form
@@ -236,12 +244,18 @@ function submitChange(): void {
 
 <style scoped>
 .verify-address {
-  margin: 0.75rem 0 1.25rem;
+  margin: 0.75rem 0 0.5rem;
   color: var(--text-muted);
   overflow-wrap: anywhere;
 }
 .verify-address strong {
   color: var(--ink);
+}
+.verify-spam-hint {
+  margin: 0 0 1.15rem;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
 }
 .verify-hint {
   margin: 0;
@@ -268,9 +282,6 @@ function submitChange(): void {
 .auth-form .verify-link,
 .auth-form .auth-forgot {
   justify-self: center;
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
   margin-left: 0;
 }
 </style>

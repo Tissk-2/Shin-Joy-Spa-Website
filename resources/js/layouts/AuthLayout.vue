@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { Head, Link } from "@inertiajs/vue3";
 import { useMediaQuery } from "@vueuse/core";
-import { onMounted, onUnmounted } from "vue";
+import { computed, onMounted, onUnmounted } from "vue";
 import BookingAuthContext from "@/components/BookingAuthContext.vue";
 import { useLanguage } from "@/composables/useLanguage";
 import type { BookingAuthContext as BookingAuthContextData } from "@/types";
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     title?: string;
     description?: string;
@@ -17,6 +17,19 @@ withDefaults(
     bookingContext: null,
     bookingStep: "login",
   },
+);
+
+const backHref = computed(() =>
+  props.bookingContext?.returnUrl && props.bookingStep !== "verify"
+    ? props.bookingContext.returnUrl
+    : "/",
+);
+const backLabel = computed(() =>
+  tr(
+    props.bookingContext?.returnUrl && props.bookingStep !== "verify"
+      ? "auth.backToBooking"
+      : "auth.back",
+  ),
 );
 
 const { language, setLanguage, tr } = useLanguage();
@@ -46,9 +59,9 @@ onUnmounted(() => {
     </Head>
     <section class="auth__panel" :aria-labelledby="'auth-title'">
       <div class="auth-bar">
-        <Link class="auth-back" href="/">
+        <Link class="auth-back" :href="backHref">
           <span aria-hidden="true">‹</span>
-          <span>{{ tr("auth.back") }}</span>
+          <span>{{ backLabel }}</span>
         </Link>
 
         <div class="lang-toggle" :aria-label="tr('auth.language')" role="group">
@@ -88,7 +101,7 @@ onUnmounted(() => {
           </span>
         </Link>
 
-        <div style="margin-top: 2rem">
+        <div class="auth-card__head">
           <h1 id="auth-title">{{ title }}</h1>
           <p class="auth-sub">{{ description }}</p>
         </div>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from "@inertiajs/vue3";
-import { computed, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { Eye, EyeOff } from "lucide-vue-next";
 import { useLanguage } from "@/composables/useLanguage";
 import AuthLayout from "@/layouts/AuthLayout.vue";
@@ -24,7 +24,18 @@ const headingTitle = computed(() =>
 const headingDescription = computed(() =>
   tr(hasBookingIntent.value ? "auth.register.bookingSub" : "auth.register.sub"),
 );
+const nameInput = ref<HTMLInputElement | null>(null);
 const showPassword = ref(false);
+onMounted(() => {
+  if (
+    !hasBookingIntent.value &&
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(pointer: fine)").matches
+  ) {
+    nameInput.value?.focus({ preventScroll: true });
+  }
+});
 const showPasswordConfirmation = ref(false);
 const form = useForm({
   name: "",
@@ -66,12 +77,12 @@ function submit(): void {
         <label for="name">{{ tr("auth.name") }}</label>
         <input
           id="name"
+          ref="nameInput"
           v-model="form.name"
           name="name"
           type="text"
           autocomplete="name"
           required
-          autofocus
           :aria-invalid="Boolean(form.errors.name)"
           :aria-describedby="'name-error'"
         />

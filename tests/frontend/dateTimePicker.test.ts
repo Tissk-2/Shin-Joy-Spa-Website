@@ -73,6 +73,8 @@ describe("date and time picker", () => {
     expect(wrapper.emitted("update:date")?.at(-1)).toEqual(["2026-11-20"]);
     await wrapper.get("[data-picker-next]").trigger("click");
     expect(wrapper.text()).toContain("December 2026");
+    // December 2026 spans five Monday-first weeks (30 Nov – 3 Jan); no trailing empty week of January.
+    expect(wrapper.findAll("[data-date]")).toHaveLength(35);
     await wrapper.get("[data-picker-today]").trigger("click");
     expect(wrapper.emitted("update:date")?.at(-1)).toEqual(["2026-11-12"]);
     await wrapper.setProps({ date: "2027-02-03" });

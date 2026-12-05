@@ -423,6 +423,20 @@ onUnmounted(() => {
               </p>
             </div>
           </div>
+
+          <div class="nav-drawer-foot">
+            <p class="nav-drawer-foot__hours">{{ contactInformation.hours }}</p>
+            <a
+              v-if="contactInformation.whatsappUrl"
+              class="nav-drawer-foot__link"
+              :href="contactInformation.whatsappUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              @click="setMenu(false, false)"
+            >
+              {{ tr("loc.whatsapp") }}
+            </a>
+          </div>
         </nav>
 
         <div class="header-actions">

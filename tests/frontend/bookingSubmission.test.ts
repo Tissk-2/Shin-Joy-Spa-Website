@@ -771,8 +771,19 @@ describe("reviewed booking submission", () => {
     const bar = wrapper.get("[data-booking-phone-total]");
     expect(bar.text()).toContain("90 min");
     expect(bar.get("strong").text()).toBe("Rp 265.000");
+    // Before a date and time are picked, guide the phone customer to Step 2 instead of firing a validation bounce.
+    expect(bar.get("[data-booking-phone-submit]").text()).toBe("Choose time");
+    expect(bar.get("[data-booking-phone-submit]").attributes("type")).toBe(
+      "button",
+    );
+
+    await wrapper.get('[data-date="2099-09-06"]').trigger("click");
+    await wrapper.get('#f-time input[value="14:00"]').setValue(true);
     expect(bar.get("[data-booking-phone-submit]").text()).toBe(
       "Review booking",
+    );
+    expect(bar.get("[data-booking-phone-submit]").attributes("type")).toBe(
+      "submit",
     );
     // It sits right above the desktop submit button, inside the form.
     expect(bar.element.nextElementSibling).toBe(

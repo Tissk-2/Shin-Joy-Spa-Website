@@ -272,7 +272,7 @@ describe("customer booking detail", () => {
     // The visit leads: treatment as the title, then the day and time.
     expect(wrapper.get("h1").text()).toBe("Nezuko VIP");
     expect(wrapper.get(".booking-detail-title__when").text()).toBe(
-      "Wednesday, 7 October 2026 · 13:30 WIB",
+      "Wednesday, 7 October 2026 13:30 WIB",
     );
     expect(wrapper.get("[data-booking-reference]").text()).toBe(
       "SJ-01K4DR9M7JQ2ABCD3EFGHJKL11",
@@ -520,7 +520,7 @@ describe("customer booking navigation and profile handoff", () => {
 
     expect(wrapper.get("h1").text()).toBe("My Account");
     expect(wrapper.text()).toContain(
-      "Change your account name, email and password.",
+      "Change your account name, email, WhatsApp number and password.",
     );
     expect(wrapper.text()).toContain("Booking history");
     expect(wrapper.get('a[href="/bookings"]').text()).toBe("View My Bookings");
@@ -531,7 +531,7 @@ describe("customer booking navigation and profile handoff", () => {
     await switchLocale(wrapper, "id");
 
     expect(wrapper.text()).toContain(
-      "Ubah nama, email, dan kata sandi akun Anda.",
+      "Ubah nama, email, nomor WhatsApp, dan kata sandi akun Anda.",
     );
     expect(wrapper.get('a[href="/bookings"]').text()).toBe(
       "Lihat Reservasi Saya",

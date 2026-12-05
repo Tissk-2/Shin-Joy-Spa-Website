@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link } from "@inertiajs/vue3";
-import { ArrowRight, MapPin, Pause, Play } from "lucide-vue-next";
+import { MapPin, Pause, Play } from "lucide-vue-next";
 import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
 import PackageMenuCard from "@/components/PackageMenuCard.vue";
 import { useContactInformation } from "@/composables/useContactInformation";
@@ -20,16 +20,14 @@ const visibleCategories = computed(() =>
 );
 const title = computed(() => tr("meta.tagline"));
 
-// The embed pulls about 400 KB of Google Maps scripts, so wait until the visitor scrolls near it.
-const mapLoaded = ref(false);
-const mapContainer = ref<HTMLElement | null>(null);
-let mapObserver: IntersectionObserver | null = null;
+const mapFrameReady = ref(false);
 
 // Keep the tour clip off the initial load and respect reduced motion.
 const tourVideo = ref<HTMLVideoElement | null>(null);
 const tourActivated = ref(false);
 const tourPlaying = ref(false);
 const tourPausedByUser = ref(false);
+const tourSuspended = ref(false);
 let tourObserver: IntersectionObserver | null = null;
 
 function prefersReducedMotion(): boolean {
@@ -63,6 +61,7 @@ function startTourPlayback(): void {
 function toggleTourVideo(): void {
   const el = tourVideo.value;
   if (!el) return;
+  tourSuspended.value = false;
   if (tourPlaying.value) {
     tourPausedByUser.value = true;
     el.pause();
@@ -70,6 +69,20 @@ function toggleTourVideo(): void {
     return;
   }
   tourPausedByUser.value = false;
+  startTourPlayback();
+}
+
+function suspendTourLoop(): void {
+  const el = tourVideo.value;
+  if (!el || !tourPlaying.value || tourPausedByUser.value) return;
+  tourSuspended.value = true;
+  el.pause();
+}
+
+function resumeTourLoop(): void {
+  if (!tourSuspended.value || tourPausedByUser.value || prefersReducedMotion())
+    return;
+  tourSuspended.value = false;
   startTourPlayback();
 }
 
@@ -92,45 +105,29 @@ function setupTourObserver(): void {
   tourObserver.observe(el);
 }
 
-function setupMapObserver(): void {
-  const container = mapContainer.value;
-  if (!container) return;
-  if (typeof IntersectionObserver === "undefined") {
-    mapLoaded.value = true;
-    return;
-  }
-  mapObserver = new IntersectionObserver(
-    (entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return;
-      mapLoaded.value = true;
-      mapObserver?.disconnect();
-      mapObserver = null;
-    },
-    { rootMargin: "350px 0px" },
-  );
-  mapObserver.observe(container);
-}
-
 onMounted(() => {
   setupTourObserver();
-  setupMapObserver();
 });
 
 onUnmounted(() => {
   tourObserver?.disconnect();
   tourObserver = null;
-  mapObserver?.disconnect();
-  mapObserver = null;
 });
 </script>
 
 <style scoped>
+/* Hallmark · checked: 2026-12-05 · genre: editorial (inferred) · copy: verbatim
+ * floor: 0 FAIL · fixed: 15 (6a, 7a, 18, 26b, 39b, 48, 49, 50, 54, 63, 75, 81, F15, F16, F19) · structural: 6 printed (44c, 58, 59, 77, 78, 79)
+ * finish-review: subagent · 5 findings · 5 resolved · gap: 6 structural notes deferred to full redesign
+ * built: the project · redesign: polish · v2.0.0 */
 .hero-title {
   font-family: var(--font-display);
   font-weight: 400;
   font-size: clamp(1.85rem, 3.2vw, 2.65rem);
   line-height: 1.2;
   letter-spacing: 0.02em;
+  overflow-wrap: break-word;
+  min-width: 0;
 }
 .hero-title__accent {
   display: block;
@@ -193,19 +190,38 @@ onUnmounted(() => {
   place-items: center;
   width: 44px;
   height: 44px;
-  border: 1px solid rgb(255 255 255 / 0.28);
+  border: 1px solid var(--overlay-control-border);
   border-radius: 999px;
-  background: rgb(36 26 24 / 0.72);
-  color: #ffffff;
+  background: var(--overlay-control-bg);
+  color: var(--on-plum);
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    transform 0.12s var(--ease-out-expo);
 }
 .home-about__toggle:hover {
-  background: rgb(36 26 24 / 0.88);
+  background: var(--overlay-control-bg-hover);
+}
+.home-about__toggle:active {
+  transform: scale(0.96);
+}
+.home-about__toggle:disabled,
+.home-about__toggle[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
 }
 .home-about__toggle:focus-visible {
-  outline: 2px solid #ffffff;
+  outline: 2px solid var(--on-plum);
   outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-about__toggle {
+    transition: background-color 0.15s linear;
+  }
+  .home-about__toggle:active {
+    transform: none;
+  }
 }
 .home-about__toggle svg {
   width: 1.05rem;
@@ -234,6 +250,9 @@ onUnmounted(() => {
   color: var(--text-muted);
 }
 .fact-list dd a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--rose-strong);
   font-weight: 600;
   text-decoration: underline;
@@ -255,6 +274,10 @@ onUnmounted(() => {
   gap: 0.75rem;
   margin-top: 1.8rem;
 }
+.home-visit__actions .btn,
+.hero__cta .btn {
+  white-space: nowrap;
+}
 @media (max-width: 420px) {
   .home-visit__actions .btn,
   .hero__cta .btn {
@@ -266,22 +289,50 @@ onUnmounted(() => {
 }
 
 /* Same box as the map it replaces, so nothing moves when the map loads. */
+.home-visit__map {
+  position: relative;
+}
 .map-placeholder,
 .home-visit__map iframe {
+  display: block;
   width: 100%;
   aspect-ratio: 4 / 3;
   border: 1px solid var(--line);
   border-radius: var(--r-md);
 }
+.home-visit__map iframe {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+}
 .map-placeholder {
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: 1rem;
+  gap: 0.6rem;
   padding: 1.5rem;
   background: var(--surface);
-  color: var(--text-muted);
+  color: var(--ink);
   text-align: center;
+  text-decoration: none;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+.map-placeholder:hover {
+  background: var(--surface-2);
+  border-color: var(--gold-deep);
+}
+.map-placeholder:active {
+  background: var(--surface-2);
+}
+.map-placeholder:focus-visible {
+  outline: 3px solid var(--rose);
+  outline-offset: 3px;
+}
+.map-placeholder--underlay {
+  position: absolute;
+  inset: 0;
 }
 .map-placeholder__pin {
   width: 2rem;
@@ -289,13 +340,42 @@ onUnmounted(() => {
   color: var(--gold-deep);
   stroke-width: 1.5;
 }
-.map-placeholder p {
+.map-placeholder__address {
   max-width: 22rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.map-placeholder__cta {
+  color: var(--rose-strong);
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 /* Stacked under the details, an empty 4:3 box would only push the page down. */
 @media (max-width: 859px) {
-  .map-placeholder {
+  .map-placeholder:not(.map-placeholder--underlay) {
     aspect-ratio: auto;
+  }
+}
+@media (max-width: 640px) {
+  .public-catalog--home {
+    padding-bottom: 1.75rem;
+  }
+  .public-catalog--home .official-menu__header {
+    margin-bottom: 1.35rem;
+  }
+  .home-about__body {
+    gap: 1.25rem;
+  }
+  .home-visit .fact-list {
+    margin-top: 1rem;
+  }
+  .fact-list > div {
+    padding-block: 0.85rem;
+  }
+  .home-visit__actions {
+    margin-top: 1.25rem;
   }
 }
 </style>
@@ -323,7 +403,6 @@ onUnmounted(() => {
       </div>
       <div class="hero__scrim"></div>
       <div class="container hero__inner">
-        <span class="eyebrow reveal">{{ tr("hero.eyebrow") }}</span>
         <h1 class="hero-title reveal" data-delay="1">
           {{ tr("hero.heading") }}
           <span class="hero-title__accent">{{ tr("hero.headingAccent") }}</span>
@@ -385,8 +464,7 @@ onUnmounted(() => {
             href="/services"
             data-home-full-menu
           >
-            <span>{{ tr("menu.fullPriceList") }}</span>
-            <ArrowRight aria-hidden="true" />
+            {{ tr("menu.fullPriceList") }}
           </Link>
         </footer>
       </div>
@@ -415,7 +493,13 @@ onUnmounted(() => {
           </dl>
         </div>
         <div class="home-about__media reveal" data-delay="2">
-          <div class="home-about__frame">
+          <div
+            class="home-about__frame"
+            @pointerenter="suspendTourLoop"
+            @pointerleave="resumeTourLoop"
+            @focusin="suspendTourLoop"
+            @focusout="resumeTourLoop"
+          >
             <video
               ref="tourVideo"
               class="home-about__video"
@@ -508,18 +592,28 @@ onUnmounted(() => {
             </a>
           </div>
         </div>
-        <div ref="mapContainer" class="home-visit__map reveal">
+        <div class="home-visit__map reveal">
+          <a
+            class="map-placeholder map-placeholder--underlay"
+            :href="contactInformation.directionsUrl"
+            target="_blank"
+            rel="noopener"
+            :tabindex="mapFrameReady ? -1 : undefined"
+            :aria-hidden="mapFrameReady ? 'true' : undefined"
+          >
+            <MapPin class="map-placeholder__pin" aria-hidden="true" />
+            <span class="map-placeholder__address">{{
+              contactInformation.address
+            }}</span>
+            <span class="map-placeholder__cta">{{ tr("loc.directions") }}</span>
+          </a>
           <iframe
-            v-if="mapLoaded"
             :title="tr('loc.title')"
             :src="contactInformation.mapEmbedUrl"
             loading="lazy"
             referrerpolicy="no-referrer-when-downgrade"
+            @load="mapFrameReady = true"
           ></iframe>
-          <div v-else class="map-placeholder">
-            <MapPin class="map-placeholder__pin" aria-hidden="true" />
-            <p>{{ tr("loc.mapNote") }}</p>
-          </div>
         </div>
       </div>
     </section>

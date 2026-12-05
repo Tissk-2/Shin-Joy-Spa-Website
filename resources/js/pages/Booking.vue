@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm, usePage } from "@inertiajs/vue3";
 import {
+  ArrowDown,
   ArrowLeft,
   ArrowRight,
   ExternalLink,
   ShieldCheck,
 } from "lucide-vue-next";
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import PackageConfigurator from "@/components/PackageConfigurator.vue";
 import RoomAvailability from "@/components/booking/RoomAvailability.vue";
 import DateTimePicker from "@/components/booking/DateTimePicker.vue";
@@ -170,6 +171,10 @@ const bookingForm = useForm<BookingForm>({
 const localErrors = ref<BookingErrors>({});
 const reviewing = ref(false);
 const reviewHeading = ref<HTMLHeadingElement | null>(null);
+const scheduleSection = ref<HTMLElement | null>(null);
+const gateSection = ref<HTMLElement | null>(null);
+const gateVisible = ref(false);
+let gateObserver: IntersectionObserver | null = null;
 const nameInput = ref<HTMLInputElement | null>(null);
 const recoveryRegion = ref<HTMLDivElement | null>(null);
 const serverErrorSummary = ref<HTMLParagraphElement | null>(null);
@@ -510,7 +515,9 @@ const labels = computed(() =>
         payAtSpa: "Bayar di spa",
         payAtSpaHint:
           "Bayar saat berkunjung, setelah staf mengonfirmasi ketersediaan terapis.",
-        singleGuestNote: "Untuk rombongan lebih dari 1 tamu, hubungi kami.",
+        singleGuestPrefix: "Untuk rombongan lebih dari 1 tamu, ",
+        singleGuestLink: "hubungi kami",
+        chooseSchedule: "Pilih jadwal",
         guestStepTitle: "Masuk atau buat akun untuk konfirmasi",
         guestStepSub:
           "Pilihan perawatan dan jadwal Anda di atas akan tetap tersimpan. Email terverifikasi diperlukan agar reservasi dapat dikirim.",
@@ -566,7 +573,9 @@ const labels = computed(() =>
           "The room is held for 15 minutes and the booking is confirmed as soon as the QRIS payment arrives.",
         payAtSpa: "Pay at the spa",
         payAtSpaHint: "Pay when you visit, after staff confirm the therapist.",
-        singleGuestNote: "For groups of more than 1 guest, please contact us.",
+        singleGuestPrefix: "For groups of more than 1 guest, please ",
+        singleGuestLink: "contact us",
+        chooseSchedule: "Choose time",
         guestStepTitle: "Sign in or create an account to confirm",
         guestStepSub:
           "Your chosen treatment and time stay saved. A verified email address is required before sending a request.",
@@ -581,15 +590,20 @@ const labels = computed(() =>
         redirecting: "Continuing...",
       },
 );
-const scopeCopy = computed(() =>
-  pricingVerified.value
-    ? tr(
-        servicePackage.value?.pricingBasis === "per_person"
-          ? "b.scopePerPerson"
-          : "b.scopePerBooking",
-      )
-    : labels.value.estimateScope,
-);
+const scopeCopy = computed(() => {
+  if (!pricingVerified.value) return labels.value.estimateScope;
+  if (
+    servicePackage.value?.pricingBasis === "per_person" &&
+    guestOptions.value.length === 1
+  ) {
+    return tr("b.scopeSingleGuest");
+  }
+  return tr(
+    servicePackage.value?.pricingBasis === "per_person"
+      ? "b.scopePerPerson"
+      : "b.scopePerBooking",
+  );
+});
 const extensionLabel = computed(() => {
   const extension = servicePackage.value?.extensions.find(
     (item) => item.code === selected.value.extension,
@@ -640,13 +654,59 @@ function describedBy(
   return ids.length ? ids.join(" ") : undefined;
 }
 const hasExtension = computed(() => Boolean(selected.value.extension));
+const needsSchedule = computed(() => !bookingForm.date || !bookingForm.time);
+const hideStickyForGate = computed(
+  () => !isVerified.value && gateVisible.value,
+);
 const stickyActionLabel = computed(() => {
   if (bookingForm.processing) return labels.value.pending;
   if (handoffBusy.value) return labels.value.redirecting;
+  if (needsSchedule.value) return labels.value.chooseSchedule;
   if (isGuest.value) return labels.value.guestStickyAction;
   if (isUnverified.value) return labels.value.unverifiedStickyAction;
   return labels.value.action;
 });
+function setupGateObserver(): void {
+  gateObserver?.disconnect();
+  gateObserver = null;
+  if (isVerified.value || reviewing.value) {
+    gateVisible.value = false;
+    return;
+  }
+  const el = gateSection.value;
+  if (!el || typeof IntersectionObserver === "undefined") {
+    gateVisible.value = false;
+    return;
+  }
+  gateObserver = new IntersectionObserver(
+    (entries) => {
+      gateVisible.value = entries.some((entry) => entry.isIntersecting);
+    },
+    { threshold: 0.15 },
+  );
+  gateObserver.observe(el);
+}
+onMounted(setupGateObserver);
+watch([resolvedAccountState, reviewing, gateSection], () => {
+  void nextTick(setupGateObserver);
+});
+onUnmounted(() => {
+  gateObserver?.disconnect();
+  gateObserver = null;
+});
+function scrollToSchedule(): void {
+  const reduced =
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const target = bookingForm.date
+    ? (document.querySelector<HTMLElement>("#f-time") ?? scheduleSection.value)
+    : scheduleSection.value;
+  target?.scrollIntoView({
+    behavior: reduced ? "auto" : "smooth",
+    block: "start",
+  });
+}
 function collectValidationErrors(requireContact: boolean): BookingErrors {
   const nextErrors = validateBooking(
     {
@@ -781,7 +841,10 @@ function confirm(): void {
   bookingForm
     .transform(() => payload)
     .post("/bookings", {
-      preserveScroll: true,
+      preserveScroll: "errors",
+      onSuccess: () => {
+        window.scrollTo?.({ top: 0, left: 0, behavior: "instant" });
+      },
       onError: (errors) => {
         reviewing.value = false;
         if (availabilityEnabled.value && (errors.time || errors.date)) {
@@ -876,14 +939,13 @@ function confirm(): void {
               ><span>{{ reviewNotes }}</span>
             </div>
             <div class="summary-total">
-              <span
-                >{{ tr("b.total")
-                }}<template v-if="pricingVerified">
-                  · {{ pricingBasisLabel }}</template
-                ></span
-              ><span class="amt"
-                >Rp {{ idrFormatter.format(total.price) }}</span
-              >
+              <span class="summary-total__label">
+                <span>{{ tr("b.total") }}</span
+                ><template v-if="pricingVerified"
+                  >{{ " " }}<small>{{ pricingBasisLabel }}</small></template
+                >
+              </span>
+              <span class="amt">Rp {{ idrFormatter.format(total.price) }}</span>
             </div>
             <p class="estimate-scope">{{ scopeCopy }}</p>
           </div>
@@ -1073,7 +1135,11 @@ function confirm(): void {
               </div>
             </section>
 
-            <section class="bk-step">
+            <section
+              id="booking-schedule"
+              ref="scheduleSection"
+              class="bk-step"
+            >
               <header class="bk-step__head">
                 <h2>2. {{ labels.s2 }}</h2>
                 <p>{{ labels.s2sub }}</p>
@@ -1136,9 +1202,30 @@ function confirm(): void {
                   }}</span>
                   <span class="bk-guest-static__value">
                     <strong>{{ tr(`b.guest${guestOptions[0]}`) }}</strong>
-                    <span class="bk-guest-static__hint">{{
-                      labels.singleGuestNote
-                    }}</span>
+                    <span class="bk-guest-static__hint">
+                      {{ labels.singleGuestPrefix
+                      }}<a
+                        v-if="
+                          contactInformation.whatsappUrl ||
+                          contactInformation.phoneUrl
+                        "
+                        class="bk-guest-static__link"
+                        :href="
+                          contactInformation.whatsappUrl ||
+                          contactInformation.phoneUrl
+                        "
+                        :target="
+                          contactInformation.whatsappUrl ? '_blank' : undefined
+                        "
+                        :rel="
+                          contactInformation.whatsappUrl
+                            ? 'noopener noreferrer'
+                            : undefined
+                        "
+                        >{{ labels.singleGuestLink }}</a
+                      ><template v-else>{{ labels.singleGuestLink }}</template
+                      >.
+                    </span>
                   </span>
                 </div>
                 <div v-else class="field bk-fields__wide">
@@ -1275,6 +1362,7 @@ function confirm(): void {
 
             <section
               v-else-if="isGuest"
+              ref="gateSection"
               class="bk-step bk-account-gate"
               data-booking-guest-gate
             >
@@ -1311,6 +1399,7 @@ function confirm(): void {
 
             <section
               v-else
+              ref="gateSection"
               class="bk-step bk-account-gate"
               data-booking-unverified-gate
             >
@@ -1341,24 +1430,35 @@ function confirm(): void {
             <div
               v-if="total.duration"
               class="bk-phone-total"
+              :class="{ 'bk-phone-total--hidden': hideStickyForGate }"
+              :aria-hidden="hideStickyForGate ? 'true' : undefined"
               data-booking-phone-total
             >
               <div class="bk-phone-total__meta">
                 <strong>Rp {{ idrFormatter.format(total.price) }}</strong>
-                <span
-                  >{{ packageName }} · {{ total.duration }}
-                  {{ tr("d.min") }}</span
-                >
+                <span class="bk-phone-total__detail">
+                  <span>{{ packageName }}</span
+                  >{{ " " }}<span>{{ total.duration }} {{ tr("d.min") }}</span>
+                </span>
               </div>
               <button
-                type="submit"
+                :type="needsSchedule ? 'button' : 'submit'"
                 class="btn btn--primary bk-phone-total__cta"
                 data-booking-phone-submit
+                :tabindex="hideStickyForGate ? -1 : undefined"
                 :disabled="
                   bookingForm.processing || handoffBusy || recoveryRequired
                 "
+                @click="needsSchedule ? scrollToSchedule() : undefined"
               >
-                {{ stickyActionLabel }}
+                <span>{{ stickyActionLabel }}</span>
+                <ArrowDown
+                  v-if="
+                    needsSchedule && !bookingForm.processing && !handoffBusy
+                  "
+                  class="bk-submit__icon"
+                  aria-hidden="true"
+                />
               </button>
             </div>
 
@@ -1401,19 +1501,22 @@ function confirm(): void {
             </div>
             <div class="summary-row">
               <span>{{ tr("b.sumtime") }}</span
-              ><span>{{ bookingForm.time || tr("b.sumempty") }}</span>
+              ><span>{{
+                bookingForm.time ? `${bookingForm.time} WIB` : tr("b.sumempty")
+              }}</span>
             </div>
             <div v-if="onlinePaymentsEnabled" class="summary-row">
               <span>{{ labels.paymentMethod }}</span
               ><span>{{ paymentPreferenceLabel }}</span>
             </div>
             <div class="summary-total">
-              <span
-                >{{ tr("b.total")
-                }}<template v-if="pricingVerified">
-                  · {{ pricingBasisLabel }}</template
-                ></span
-              ><span class="amt">{{
+              <span class="summary-total__label">
+                <span>{{ tr("b.total") }}</span
+                ><template v-if="pricingVerified"
+                  >{{ " " }}<small>{{ pricingBasisLabel }}</small></template
+                >
+              </span>
+              <span class="amt">{{
                 total.duration ? `Rp ${idrFormatter.format(total.price)}` : "—"
               }}</span>
             </div>
@@ -1486,6 +1589,7 @@ function confirm(): void {
   display: grid;
   gap: 1.1rem;
   min-width: 0;
+  scroll-margin-top: 92px;
 }
 .bk-step + .bk-step {
   padding-top: clamp(1.5rem, 3vw, 2rem);
@@ -1549,7 +1653,7 @@ function confirm(): void {
   padding: 0.85rem 1rem;
   border: 1px solid var(--line);
   border-radius: 0.75rem;
-  background: #fdfbf7;
+  background: var(--paper);
   color: var(--ink);
   font-size: 1rem;
   font-weight: 600;
@@ -1611,7 +1715,7 @@ function confirm(): void {
   padding: 0.85rem 1rem;
   border: 1px solid var(--line);
   border-radius: 0.75rem;
-  background: #fdfbf7;
+  background: var(--paper);
   cursor: pointer;
 }
 .bk-payment__option--chosen {
@@ -1654,9 +1758,9 @@ function confirm(): void {
   width: 100%;
   min-height: 44px;
   padding: 0.7rem 0.9rem;
-  border: 1px solid #e4dcd3;
+  border: 1px solid var(--line);
   border-radius: 0.75rem;
-  background: #fdfbf7;
+  background: var(--paper);
   color: var(--ink);
   /* 16px: iOS Safari zooms into a smaller field on focus. */
   font-size: 1rem;
@@ -1727,6 +1831,21 @@ function confirm(): void {
   color: var(--text-muted);
   font-size: 0.8rem;
 }
+.bk-guest-static__link {
+  position: relative;
+  color: var(--rose-strong);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (pointer: coarse) {
+  .bk-guest-static__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-block: -0.65rem;
+  }
+}
 .bk-account-gate__actions {
   display: flex;
   flex-wrap: wrap;
@@ -1755,25 +1874,38 @@ function confirm(): void {
   .bk-submit--has-phone-bar {
     display: none;
   }
+  .bk-main {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
   .bk-phone-total {
-    position: sticky;
+    position: fixed;
+    left: 0;
+    right: 0;
     bottom: 0;
-    z-index: 10;
+    z-index: 40;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    margin: 0 calc(var(--gutter) * -1);
     padding: 0.65rem var(--gutter) calc(0.65rem + env(safe-area-inset-bottom));
     border-top: 1px solid var(--line);
     background: var(--bg);
+    box-shadow: 0 -8px 24px -16px rgba(36, 26, 24, 0.2);
     color: var(--text-muted);
     font-size: 0.8rem;
     /* Return shortly after leaving a typed field so a tap near the bottom edge lands cleanly. */
     transition:
-      opacity 0s linear 0.35s,
-      transform 0s linear 0.35s,
+      opacity 0.2s ease 0.35s,
+      transform 0.2s var(--ease-out-expo) 0.35s,
       pointer-events 0s linear 0.35s;
+  }
+  .bk-phone-total--hidden {
+    opacity: 0;
+    transform: translateY(100%);
+    pointer-events: none;
+    transition:
+      opacity 0.18s ease,
+      transform 0.2s var(--ease-out-expo);
   }
   .bk-phone-total:focus-within {
     transition: none;
@@ -1783,10 +1915,20 @@ function confirm(): void {
     gap: 0.1rem;
     min-width: 0;
   }
-  .bk-phone-total__meta span {
+  .bk-phone-total__detail {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .bk-phone-total__detail span:first-child {
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
+  }
+  .bk-phone-total__detail span:last-child {
+    flex: none;
+    font-variant-numeric: tabular-nums;
   }
   .bk-phone-total strong {
     color: var(--ink);
@@ -1865,7 +2007,23 @@ function confirm(): void {
 .booking-recap .summary-row--notes span:last-child {
   text-align: left;
 }
+.summary-total__label {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+.summary-total__label > span {
+  font-weight: 700;
+  color: var(--ink);
+}
+.summary-total__label > small {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  line-height: 1.3;
+}
 .booking-recap .summary-total {
+  align-items: center;
   gap: 0.75rem;
 }
 .booking-recap .summary-total .amt {
@@ -1930,7 +2088,7 @@ function confirm(): void {
   padding-top: 0.9rem;
   border-top: 1px solid var(--line);
 }
-.summary-card .summary-total span:first-child {
+.summary-card .summary-total .summary-total__label > span {
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--text-muted);
@@ -1957,6 +2115,7 @@ function confirm(): void {
 .summary-card__help a {
   display: inline-flex;
   align-items: center;
+  min-height: 44px;
   gap: 0.3rem;
   color: var(--ink);
   font-weight: 600;
@@ -1969,8 +2128,44 @@ function confirm(): void {
   height: 0.85rem;
 }
 @media (max-width: 620px) {
+  .bk-head {
+    padding-top: calc(78px + 0.75rem);
+  }
+  .bk-main {
+    padding-top: 1.15rem;
+  }
+  .bk-form {
+    gap: 1.25rem;
+  }
+  .bk-step {
+    gap: 0.75rem;
+  }
+  .bk-step + .bk-step {
+    padding-top: 1.1rem;
+  }
+  .bk-packages {
+    gap: 0.55rem;
+    margin-bottom: 0.7rem;
+  }
+  .bk-form .field .bk-package {
+    padding: 0.65rem 0.85rem;
+  }
+  .summary-card {
+    padding: 1.1rem 1rem;
+  }
+  .form-success {
+    padding: 1.25rem 1rem;
+  }
+  .booking-recap {
+    margin-top: 1rem;
+    padding: 0.25rem 0 0.75rem;
+    border-inline: 0;
+    border-radius: 0;
+    background: transparent;
+  }
   .bk-fields {
     grid-template-columns: 1fr;
+    gap: 0.85rem;
   }
   .bk-fields__wide {
     grid-column: auto;

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from "@inertiajs/vue3";
-import { computed } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useLanguage } from "@/composables/useLanguage";
 import AuthLayout from "@/layouts/AuthLayout.vue";
 
@@ -9,6 +9,16 @@ defineProps<{
 }>();
 
 const { tr } = useLanguage();
+const emailInput = ref<HTMLInputElement | null>(null);
+onMounted(() => {
+  if (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(pointer: fine)").matches
+  ) {
+    emailInput.value?.focus({ preventScroll: true });
+  }
+});
 const form = useForm({
   email: "",
 });
@@ -45,12 +55,12 @@ function submit(): void {
         <label for="email">{{ tr("auth.email") }}</label>
         <input
           id="email"
+          ref="emailInput"
           v-model="form.email"
           name="email"
           type="email"
           autocomplete="email"
           required
-          autofocus
           :aria-invalid="Boolean(form.errors.email)"
           :aria-describedby="'email-error'"
         />

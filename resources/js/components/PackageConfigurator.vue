@@ -218,8 +218,10 @@ const labels = computed(() =>
         @click="chooseDuration(variant.duration)"
         @keydown="nextRadio($event, selectDurationFromKeyboard)"
       >
-        {{ variant.duration }} {{ tr("d.min") }} ·
-        <span class="price-amount"
+        <span class="package-configurator__dur"
+          >{{ variant.duration }} {{ tr("d.min") }}</span
+        >{{ " "
+        }}<span class="price-amount"
           >Rp {{ variant.price.toLocaleString("id-ID") }}</span
         >
       </button>

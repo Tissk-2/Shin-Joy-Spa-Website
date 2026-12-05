@@ -6,6 +6,8 @@ import DateTimePicker from "@/components/booking/DateTimePicker.vue";
 import RoomAvailability from "@/components/booking/RoomAvailability.vue";
 import { buildBookingIcs } from "@/lib/calendar";
 import Booking from "@/pages/Booking.vue";
+import Register from "@/pages/auth/Register.vue";
+import Index from "@/pages/bookings/Index.vue";
 import Show from "@/pages/bookings/Show.vue";
 import type {
   BookingDetailData,
@@ -34,6 +36,10 @@ const inertia = vi.hoisted(() => ({
     },
   },
   routerPosts: [] as Array<{ url: string; data: Record<string, unknown> }>,
+  formPosts: [] as Array<{
+    url: string;
+    options?: Record<string, unknown>;
+  }>,
   reloads: [] as Array<{
     only?: string[];
     onFinish?: () => void;
@@ -74,7 +80,9 @@ vi.mock("@inertiajs/vue3", async () => {
           void fn;
           return form;
         },
-        post: vi.fn(),
+        post: vi.fn((url: string, options?: Record<string, unknown>) => {
+          inertia.formPosts.push({ url, options });
+        }),
         clearErrors: vi.fn(),
       });
       return form;
@@ -198,6 +206,7 @@ describe("buildBookingIcs", () => {
 describe("Booking page guest & mobile UX", () => {
   beforeEach(() => {
     inertia.routerPosts = [];
+    inertia.formPosts = [];
     inertia.page.props.locale = "en";
     inertia.page.props.auth.user = null;
     Element.prototype.scrollIntoView = vi.fn();
@@ -573,5 +582,156 @@ describe("Booking detail pending states, 60s polling, and confirmed arrival lead
     clickSpy.mockRestore();
     createObjectUrl.mockRestore();
     revokeObjectUrl.mockRestore();
+  });
+
+  it("submits with preserveScroll: 'errors', hides sticky bar at guest gate, and links single-guest contact", async () => {
+    let triggerGate: ((visible: boolean) => void) | null = null;
+    class GateObserver {
+      callback: IntersectionObserverCallback;
+      constructor(cb: IntersectionObserverCallback) {
+        this.callback = cb;
+      }
+      observe() {
+        triggerGate = (visible) =>
+          this.callback(
+            [{ isIntersecting: visible } as IntersectionObserverEntry],
+            this as unknown as IntersectionObserver,
+          );
+      }
+      disconnect = vi.fn();
+    }
+    vi.stubGlobal("IntersectionObserver", GateObserver);
+
+    const singleGuestPkg: PackageData[] = [
+      { ...packages[0], minGuests: 1, maxGuests: 1 },
+    ];
+    inertia.page.props.auth.user = null;
+    const guestWrapper = mount(Booking, {
+      props: {
+        packages: singleGuestPkg,
+        selection: {
+          service: "nezuko",
+          mode: "regular",
+          duration: 60,
+          extension: "",
+        },
+        submissionKey: "",
+        accountState: "guest",
+      },
+    });
+    expect(guestWrapper.get(".estimate-scope").text()).toContain("for 1 guest");
+    expect(guestWrapper.get(".estimate-scope").text()).not.toContain(
+      "multiplies",
+    );
+    expect(
+      guestWrapper.get("[data-booking-single-guest] a").attributes("href"),
+    ).toMatch(/^https:\/\/wa\.me\/|^tel:/);
+
+    expect(
+      guestWrapper
+        .get("[data-booking-phone-total]")
+        .classes("bk-phone-total--hidden"),
+    ).toBe(false);
+    triggerGate?.(true);
+    await nextTick();
+    expect(
+      guestWrapper
+        .get("[data-booking-phone-total]")
+        .classes("bk-phone-total--hidden"),
+    ).toBe(true);
+    guestWrapper.unmount();
+
+    inertia.formPosts = [];
+    inertia.page.props.auth.user = {
+      id: 7,
+      name: "Nadia",
+      email: "nadia@example.test",
+      phone: "+6281234567890",
+      email_verified_at: "2099-09-01",
+    };
+    const verifiedWrapper = mount(Booking, {
+      props: {
+        packages: singleGuestPkg,
+        selection: {
+          service: "nezuko",
+          mode: "regular",
+          duration: 60,
+          extension: "",
+        },
+        submissionKey: "018f2f7c-9d0a-7b1b-9a45-3c1f9d0b5a10",
+        accountState: "verified",
+      },
+    });
+    await verifiedWrapper.get('[data-date="2099-09-06"]').trigger("click");
+    await verifiedWrapper.get('#f-time input[value="14:00"]').setValue(true);
+    await verifiedWrapper.get("form").trigger("submit");
+    await verifiedWrapper.get("[data-booking-confirm]").trigger("click");
+    expect(inertia.formPosts.at(-1)?.options?.preserveScroll).toBe("errors");
+    verifiedWrapper.unmount();
+  });
+
+  it("places cancelled rebook CTA in the top banner, merges single-service total, avoids duplicate VIP pill, and skips mobile register autofocus", () => {
+    const cancelled = mount(Show, {
+      props: { booking: { ...baseDetail, status: "cancelled" } },
+    });
+    expect(
+      cancelled
+        .find("[data-booking-cancelled-banner] [data-booking-again]")
+        .exists(),
+    ).toBe(true);
+    expect(cancelled.findAll("[data-booking-again]")).toHaveLength(1);
+    expect(cancelled.find(".booking-treatment-breakdown").exists()).toBe(false);
+    expect(cancelled.find(".booking-total-panel--merged").exists()).toBe(true);
+    cancelled.unmount();
+
+    const list = mount(Index, {
+      props: {
+        upcoming: [
+          {
+            reference: "SJ-VIP1",
+            status: "pending",
+            package: {
+              slug: "nezuko-vip",
+              nameId: "Nezuko VIP",
+              nameEn: "Nezuko VIP",
+              isVip: true,
+            },
+            treatmentMode: "regular",
+            appointment: baseDetail.appointment,
+            guests: 1,
+            totalDurationMinutes: 60,
+            totalPriceIdr: 299000,
+          },
+        ],
+        past: [],
+      },
+    });
+    expect(list.find(".booking-vip").exists()).toBe(false);
+    expect(list.find(".booking-row__chevron").exists()).toBe(true);
+    list.unmount();
+
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(pointer: fine)",
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    const reg = mount(Register, {
+      attachTo: document.body,
+      props: {
+        bookingContext: {
+          slug: "nezuko",
+          nameId: "Nezuko",
+          nameEn: "Nezuko",
+          hasBookingIntent: true,
+          returnUrl: "/booking?service=nezuko",
+        },
+      },
+    });
+    expect(document.activeElement?.id).not.toBe("name");
+    expect(reg.get("a.auth-back").attributes("href")).toBe(
+      "/booking?service=nezuko",
+    );
+    reg.unmount();
   });
 });

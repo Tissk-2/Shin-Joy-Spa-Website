@@ -79,7 +79,7 @@
   padding: clamp(1rem, 2vw, 1.75rem);
   border: 1px solid var(--line);
   border-radius: 1rem;
-  background: #fff;
+  background: var(--panel);
 }
 
 .package-menu-card--vip {
@@ -133,6 +133,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.package-menu-card--compact .package-menu-card__type {
+  font-size: inherit;
+}
+
 .package-menu-card__booking-link--compact {
   min-height: 44px;
   padding: 0.6rem 1.1rem;
@@ -148,7 +152,6 @@
 .home-menu-footer__link {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
   min-height: 44px;
   padding: 0.5rem 0.75rem;
   color: var(--rose-strong);
@@ -156,12 +159,15 @@
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 4px;
+  transition: color 160ms ease;
 }
 
-.home-menu-footer__link svg {
-  width: 1rem;
-  height: 1rem;
-  flex: none;
+.home-menu-footer__link:hover {
+  color: var(--rose-deep);
+}
+
+.home-menu-footer__link:active {
+  color: var(--ink);
 }
 
 @media (max-width: 480px) {
@@ -235,6 +241,11 @@
   font-weight: 600;
 }
 
+.package-menu-card__comparison thead th:last-child,
+.package-menu-card__comparison tbody td:last-child {
+  text-align: right;
+}
+
 .package-menu-card__comparison tbody td:last-child {
   font-weight: 700;
   white-space: nowrap;
@@ -260,20 +271,35 @@
   border-radius: 999px;
   background: var(--rose);
   padding: 0.7rem 1rem;
-  color: #fff;
+  color: var(--paper);
   font-size: 0.95rem;
   font-weight: 600;
   text-align: center;
   text-decoration: none;
   transition:
     background-color 160ms ease,
-    border-color 160ms ease;
+    border-color 160ms ease,
+    transform 120ms ease;
 }
 
 .package-menu-card__booking-link:hover {
-  border-color: var(--rose-dark, #6e242d);
-  background: var(--rose-dark, #6e242d);
-  color: #fff;
+  border-color: var(--rose-strong);
+  background: var(--rose-strong);
+  color: var(--paper);
+}
+
+.package-menu-card__booking-link:active {
+  border-color: var(--rose-deep);
+  background: var(--rose-deep);
+  transform: scale(0.985);
+}
+
+.package-menu-card__booking-link:disabled,
+.package-menu-card__booking-link[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  pointer-events: none;
+  transform: none;
 }
 
 .package-menu-card__booking-link svg {
@@ -473,8 +499,12 @@
 }
 
 @media (max-width: 639px) {
+  .public-catalog__page-head {
+    margin-bottom: 1.35rem;
+  }
+
   .public-catalog__categories {
-    gap: 3rem;
+    gap: 2rem;
   }
 
   .public-catalog__category-heading {

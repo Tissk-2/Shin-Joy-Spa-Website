@@ -208,7 +208,7 @@ export default {
     "about.body":
       "Shin Joy Spa berdiri karena alasan yang sederhana: kadang tubuh butuh jeda. Terapis kami sudah terlatih, produk yang kami pakai lembut di kulit, dan ruangannya ditata supaya Anda bisa benar-benar rileks.",
     "about.f1t": "Terapis bersertifikat",
-    "about.f1d": "Terapis kami punya sertifikat dan pengalaman praktek.",
+    "about.f1d": "Terapis kami punya sertifikat dan pengalaman praktik.",
     "about.f2t": "Bahan alami",
     "about.f2d":
       "Minyak dan produk yang kami pakai dipilih karena lembut di kulit.",
@@ -234,6 +234,8 @@ export default {
     "menu.allTitle": "Semua perawatan",
     "menu.allSub":
       "Jelajahi menu resmi kami berdasarkan kategori, lalu pilih paket dan durasi yang paling sesuai.",
+    "menu.allSubSingle":
+      "Jelajahi menu resmi kami dan pilih paket serta durasi yang paling sesuai.",
     "menu.from": "Mulai dari",
     "menu.viewDetails": "Lihat detail",
     "menu.cardCta": "Reservasi",
@@ -320,12 +322,15 @@ export default {
     "menu.pricesPerPersonExact": "Harga per orang · {count} tamu",
     "menu.pricesPerBooking": "Harga per reservasi · {min}–{max} tamu",
     "menu.pricesPerBookingExact": "Harga per reservasi · {count} tamu",
+    "b.scopeSingleGuest":
+      "Total ini mencakup perawatan yang dipilih dan tambahan apa pun untuk 1 tamu.",
     "b.scopePerPerson":
       "Total ini mengalikan harga per tamu dengan jumlah tamu dan mencakup perawatan yang dipilih serta tambahan apa pun.",
     "b.scopePerBooking":
       "Total ini mencakup perawatan yang dipilih dan tambahan apa pun untuk seluruh reservasi; jumlah tamu tidak mengalikannya.",
     "profile.title": "Akun Saya",
-    "profile.sub": "Ubah nama, email, dan kata sandi akun Anda.",
+    "profile.sub":
+      "Ubah nama, email, nomor WhatsApp, dan kata sandi akun Anda.",
     "profile.details": "Data akun",
     "profile.name": "Nama lengkap",
     "profile.currentPassword": "Kata sandi saat ini",
@@ -376,7 +381,7 @@ export default {
     "bookings.pendingTitle": "Menunggu konfirmasi staf",
     "bookings.stepsLabel": "Tahap reservasi",
     "bookings.step.sent": "Terkirim",
-    "bookings.step.review": "Menunggu staf",
+    "bookings.step.review": "Ditinjau staf",
     "bookings.step.confirmed": "Terkonfirmasi",
     "bookings.expect.inHours":
       "Staf biasanya mengonfirmasi dalam sekitar {minutes} menit ({hours}).",
@@ -446,7 +451,7 @@ export default {
     "bookings.noNotes": "Tidak ada catatan",
     "bookings.noPhone": "Tidak ada nomor WhatsApp",
     "bookings.statusNote.pending":
-      "Menunggu persetujuan staf. Permintaan ini belum memesan ruangan. Staf memeriksa ketersediaan ruangan dan terapis sebelum mengonfirmasi.",
+      "Permintaan ini belum memesan ruangan. Staf memeriksa ketersediaan ruangan dan terapis sebelum mengonfirmasi.",
     "bookings.statusNote.confirmed":
       "Disetujui staf. Janji Anda sudah terkonfirmasi.",
     "bookings.statusNote.cancelled":
@@ -554,6 +559,7 @@ export default {
     "auth.booking.estimatedTotal": "Perkiraan total",
     "auth.booking.total": "Total",
     "auth.booking.changeSelection": "Ubah pilihan",
+    "auth.booking.changeShort": "Ubah",
     "auth.booking.login.existing":
       "Sudah punya akun? Masuk untuk melanjutkan pilihan ini dan memilih jadwal.",
     "auth.booking.login.new":
@@ -599,6 +605,10 @@ export default {
     "auth.verify.title": "Verifikasi email Anda",
     "auth.verify.sub":
       "Periksa email Anda dan buka tautan verifikasi untuk mengakses akun.",
+    "auth.verify.bookingSub":
+      "Buka tautan verifikasi di email Anda; setelah itu jadwal ini siap dikirim.",
+    "auth.verify.spamHint":
+      "Belum masuk? Periksa folder Spam atau Promosi di email Anda.",
     "auth.verify.sent": "Tautan verifikasi baru telah dikirim ke email Anda.",
     "auth.verify.sendFailed":
       "Email Anda telah diperbarui, tetapi tautan verifikasi belum berhasil dikirim saat ini. Gunakan tombol di bawah untuk mengirim ulang.",
@@ -625,6 +635,7 @@ export default {
     "auth.showPassword": "Tampilkan kata sandi",
     "auth.hidePassword": "Sembunyikan kata sandi",
     "auth.back": "Kembali ke beranda",
+    "auth.backToBooking": "Kembali ke reservasi",
     "auth.newUser": "Baru di Shin Joy?",
     "auth.existingUser": "Sudah punya akun?",
     "auth.goRegister": "Buat akun",
@@ -1494,6 +1505,8 @@ export default {
     "menu.allTitle": "All treatments",
     "menu.allSub":
       "Explore our official menu by category, then choose the package and duration that suit you best.",
+    "menu.allSubSingle":
+      "Explore our official menu and choose the package and duration that suit you best.",
     "menu.from": "From",
     "menu.viewDetails": "View details",
     "menu.cardCta": "Book",
@@ -1581,12 +1594,15 @@ export default {
     "menu.pricesPerBooking": "Prices per booking · {min}–{max} guests",
     "menu.pricesPerBookingExact":
       "Prices per booking · {count} guest|Prices per booking · {count} guests",
+    "b.scopeSingleGuest":
+      "This total covers the selected treatment and any extension for 1 guest.",
     "b.scopePerPerson":
       "This total multiplies the per-guest price by the number of guests and covers the selected treatment and any extension.",
     "b.scopePerBooking":
       "This total covers the selected treatment and any extension for the whole booking; it does not multiply by guest count.",
     "profile.title": "My Account",
-    "profile.sub": "Change your account name, email and password.",
+    "profile.sub":
+      "Change your account name, email, WhatsApp number and password.",
     "profile.details": "Account details",
     "profile.name": "Full name",
     "profile.currentPassword": "Current password",
@@ -1814,6 +1830,7 @@ export default {
     "auth.booking.estimatedTotal": "Estimated total",
     "auth.booking.total": "Total",
     "auth.booking.changeSelection": "Change selection",
+    "auth.booking.changeShort": "Change",
     "auth.booking.login.existing":
       "Already have an account? Sign in to continue with this selection and choose an appointment time.",
     "auth.booking.login.new":
@@ -1858,6 +1875,10 @@ export default {
     "auth.verify.title": "Verify your email",
     "auth.verify.sub":
       "Check your email and open the verification link to access your account.",
+    "auth.verify.bookingSub":
+      "Open the verification link in your email; once verified, this schedule is ready to send.",
+    "auth.verify.spamHint":
+      "Not seeing it? Check your Spam or Promotions folder.",
     "auth.verify.sent": "A new verification link has been sent to your email.",
     "auth.verify.sendFailed":
       "Your email was updated, but we couldn't send the verification link right now. Use the button below to resend it.",
@@ -1884,6 +1905,7 @@ export default {
     "auth.showPassword": "Show password",
     "auth.hidePassword": "Hide password",
     "auth.back": "Return home",
+    "auth.backToBooking": "Back to booking",
     "auth.newUser": "New to Shin Joy?",
     "auth.existingUser": "Already have an account?",
     "auth.goRegister": "Create an account",

@@ -177,9 +177,6 @@ function keepFocusedDisclosureVisible(event: FocusEvent): void {
 
     <template v-if="isCompact">
       <header class="package-menu-card__header">
-        <p class="package-menu-card__type">
-          {{ isVip ? tr("menu.packageVip") : tr("menu.packageRegular") }}
-        </p>
         <h3>{{ name }}</h3>
         <p class="package-menu-card__description">{{ description }}</p>
       </header>
@@ -195,8 +192,12 @@ function keepFocusedDisclosureVisible(event: FocusEvent): void {
             }}</template>
             <span class="price-amount">{{ formattedStartingPrice }}</span>
           </p>
-          <p v-if="durationRangeLabel" class="package-menu-card__durations">
-            {{ durationRangeLabel }}
+          <p class="package-menu-card__durations">
+            <template v-if="durationRangeLabel"
+              >{{ durationRangeLabel }} · </template
+            ><span class="package-menu-card__type">{{
+              isVip ? tr("menu.packageVip") : tr("menu.packageRegular")
+            }}</span>
           </p>
         </div>
 

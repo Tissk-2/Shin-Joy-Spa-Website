@@ -116,8 +116,14 @@ const canStillChange = computed(
     ["pending", "awaiting_payment", "confirmed"].includes(props.booking.status),
 );
 const isPending = computed(() => props.booking.status === "pending");
+const isCancelled = computed(() => props.booking.status === "cancelled");
 const isConfirmedUpcoming = computed(
   () => props.booking.status === "confirmed" && visitAhead.value,
+);
+const hasExtension = computed(() => Boolean(props.booking.extension));
+const showVipBadge = computed(
+  () =>
+    props.booking.package.isVip && !/\bvip\b/i.test(localizedPackageName.value),
 );
 const showBookAgain = computed(
   () =>
@@ -223,6 +229,7 @@ watch(
 
 // Lazy-load the arrival map on confirmed upcoming visits so initial render stays light.
 const mapLoaded = ref(false);
+const mapFrameReady = ref(false);
 const mapContainer = ref<HTMLElement | null>(null);
 let mapObserver: IntersectionObserver | null = null;
 
@@ -608,9 +615,14 @@ async function downloadCard(): Promise<void> {
           <div>
             <h1>{{ localizedPackageName }}</h1>
             <p class="booking-detail-title__when">
-              {{ formatDate(props.booking.appointment.date) }} ·
-              {{ props.booking.appointment.time }}
-              {{ timezoneLabel(props.booking.appointment.timezone) }}
+              <span class="booking-detail-title__date">{{
+                formatDate(props.booking.appointment.date)
+              }}</span
+              >{{ " "
+              }}<span class="booking-detail-title__time"
+                >{{ props.booking.appointment.time }}
+                {{ timezoneLabel(props.booking.appointment.timezone) }}</span
+              >
             </p>
             <p class="booking-reference">
               <span>{{ tr("bookings.reference") }}</span>
@@ -731,15 +743,15 @@ async function downloadCard(): Promise<void> {
               {{ tr("bookings.arrival.eyebrow") }}
             </p>
             <h2>{{ tr("bookings.arrival.title") }}</h2>
-            <p class="booking-arrival__when">
-              {{ formatDate(props.booking.appointment.date) }} ·
-              {{ props.booking.appointment.time }}
-              {{ timezoneLabel(props.booking.appointment.timezone) }}
-            </p>
             <p class="booking-arrival__meta">
-              {{ formatDuration(props.booking.totalDurationMinutes) }}
-              <template v-if="props.booking.room">
-                · {{ tr("bookings.room") }}: {{ props.booking.room }}</template
+              <span>{{
+                formatDuration(props.booking.totalDurationMinutes)
+              }}</span
+              ><template v-if="props.booking.room"
+                >{{ " "
+                }}<span
+                  >{{ tr("bookings.room") }}: {{ props.booking.room }}</span
+                ></template
               >
             </p>
             <p class="booking-arrival__hint">
@@ -780,18 +792,53 @@ async function downloadCard(): Promise<void> {
             </div>
           </div>
           <div ref="mapContainer" class="booking-arrival__map">
+            <div
+              class="booking-arrival__map-placeholder"
+              :class="{
+                'booking-arrival__map-placeholder--underlay': mapLoaded,
+              }"
+            >
+              <MapPin aria-hidden="true" />
+              <p>{{ tr("loc.mapNote") }}</p>
+            </div>
             <iframe
               v-if="mapLoaded"
+              :class="{ 'is-loaded': mapFrameReady }"
               :title="tr('loc.title')"
               :src="contactInformation.mapEmbedUrl"
               loading="lazy"
               referrerpolicy="no-referrer-when-downgrade"
+              @load="mapFrameReady = true"
             ></iframe>
-            <div v-else class="booking-arrival__map-placeholder">
-              <MapPin aria-hidden="true" />
-              <p>{{ tr("loc.mapNote") }}</p>
-            </div>
           </div>
+        </article>
+
+        <article
+          v-else-if="isCancelled"
+          class="booking-cancelled-banner"
+          data-booking-cancelled-banner
+        >
+          <p
+            v-if="statusNote"
+            class="booking-status-note"
+            data-booking-status-note
+          >
+            {{ statusNote }}
+          </p>
+          <p
+            v-if="props.booking.cancellationReason"
+            class="booking-cancel-reason"
+            data-booking-cancel-reason
+          >
+            <span>{{ tr("bookings.cancelReason") }}</span>
+            {{ props.booking.cancellationReason }}
+          </p>
+          <Link
+            class="btn btn--primary booking-cancelled-banner__cta"
+            :href="bookAgainUrl"
+            data-booking-again
+            >{{ tr("bookings.bookAgain") }}</Link
+          >
         </article>
 
         <p
@@ -802,7 +849,7 @@ async function downloadCard(): Promise<void> {
           {{ statusNote }}
         </p>
         <p
-          v-if="props.booking.cancellationReason"
+          v-if="!isCancelled && props.booking.cancellationReason"
           class="booking-cancel-reason"
           data-booking-cancel-reason
         >
@@ -828,12 +875,15 @@ async function downloadCard(): Promise<void> {
         </div>
 
         <div class="booking-detail-grid">
-          <article class="booking-panel booking-treatment-breakdown">
+          <article
+            v-if="hasExtension"
+            class="booking-panel booking-treatment-breakdown"
+          >
             <div class="booking-panel__header">
               <h2>{{ tr("bookings.treatmentBreakdown") }}</h2>
               <p>
                 {{ localizedPackageName }}
-                <span v-if="props.booking.package.isVip" class="booking-vip">{{
+                <span v-if="showVipBadge" class="booking-vip">{{
                   tr("bookings.vip")
                 }}</span>
               </p>
@@ -849,14 +899,35 @@ async function downloadCard(): Promise<void> {
                 <dd v-if="props.booking.extension">
                   {{ choiceMeta(props.booking.extension) }}
                 </dd>
-                <dd v-else>{{ tr("bookings.noExtension") }}</dd>
               </div>
             </dl>
           </article>
 
-          <aside class="booking-panel booking-total-panel">
-            <h2>{{ tr("bookings.total") }}</h2>
-            <dl>
+          <aside
+            class="booking-panel booking-total-panel"
+            :class="{ 'booking-total-panel--merged': !hasExtension }"
+          >
+            <div v-if="!hasExtension" class="booking-panel__header">
+              <h2>{{ tr("bookings.total") }}</h2>
+              <p>
+                {{ localizedPackageName }}
+                <span v-if="showVipBadge" class="booking-vip">{{
+                  tr("bookings.vip")
+                }}</span>
+              </p>
+            </div>
+            <h2 v-else>{{ tr("bookings.total") }}</h2>
+            <dl v-if="!hasExtension" class="booking-total-panel__summary">
+              <div>
+                <dt>{{ tr("bookings.baseTreatment") }}</dt>
+                <dd>{{ choiceMeta(props.booking.base) }}</dd>
+              </div>
+              <div>
+                <dt>{{ tr("bookings.extension") }}</dt>
+                <dd>{{ tr("bookings.noExtension") }}</dd>
+              </div>
+            </dl>
+            <dl :class="{ 'booking-total-panel__totals': !hasExtension }">
               <div>
                 <dt>{{ tr("bookings.totalDuration") }}</dt>
                 <dd>
@@ -1062,7 +1133,7 @@ async function downloadCard(): Promise<void> {
 
         <div class="booking-actions">
           <Link
-            v-if="showBookAgain"
+            v-if="showBookAgain && !isCancelled"
             class="btn btn--primary"
             :href="bookAgainUrl"
             data-booking-again
@@ -1077,7 +1148,7 @@ async function downloadCard(): Promise<void> {
           >
             {{ tr("bookings.downloadCard") }}
           </button>
-          <Link class="btn btn--ghost" href="/bookings">{{
+          <Link class="booking-actions__back" href="/bookings">{{
             tr("bookings.backToBookings")
           }}</Link>
         </div>

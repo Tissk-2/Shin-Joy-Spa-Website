@@ -242,8 +242,11 @@ const compactVisible = computed(
           guestSummary
         }}</span>
         <template v-else>{{ message }}</template>
-        <span v-if="guestSummary && checkedAt" class="room-availability__note">
-          · {{ copy.updated }}: {{ checkedAt.time }} WIB
+        <span
+          v-if="guestSummary && checkedAt"
+          class="room-availability__checked room-availability__note"
+        >
+          {{ copy.updated }} {{ checkedAt.time }} WIB
         </span>
       </p>
       <a
@@ -467,10 +470,18 @@ const compactVisible = computed(
   justify-self: start;
 }
 .room-availability__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1rem 0.55rem;
   font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.5;
   color: var(--ink);
+}
+.room-availability__checked {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 .room-availability__note {
   color: color-mix(in oklch, currentColor 72%, transparent);

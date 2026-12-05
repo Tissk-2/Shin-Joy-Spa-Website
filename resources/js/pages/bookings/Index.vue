@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head, Link } from "@inertiajs/vue3";
+import { ChevronRight } from "lucide-vue-next";
 import { computed } from "vue";
 import { useLanguage } from "@/composables/useLanguage";
 import MainLayout from "@/layouts/MainLayout.vue";
@@ -40,6 +41,10 @@ function packageName(booking: BookingSummaryData): string {
   return language.value === "id"
     ? booking.package.nameId
     : booking.package.nameEn;
+}
+
+function showVipBadge(booking: BookingSummaryData): boolean {
+  return booking.package.isVip && !/\bvip\b/i.test(packageName(booking));
 }
 
 // The day leads each row, so it carries the weekday as well.
@@ -151,16 +156,17 @@ function paymentBadge(booking: BookingSummaryData): string | null {
                 <span class="booking-row__main">
                   <span class="booking-row__package">
                     {{ packageName(booking) }}
-                    <span v-if="booking.package.isVip" class="booking-vip">{{
+                    <span v-if="showVipBadge(booking)" class="booking-vip">{{
                       tr("bookings.vip")
                     }}</span>
                   </span>
                   <span class="booking-row__meta">
-                    {{ modeLabel(booking) }}
-                    <span aria-hidden="true">·</span>
-                    {{ formatGuests(booking.guests) }}
-                    <span aria-hidden="true">·</span>
-                    {{ formatDuration(booking.totalDurationMinutes) }}
+                    <span>{{ modeLabel(booking) }}</span
+                    >{{ " " }}<span>{{ formatGuests(booking.guests) }}</span
+                    >{{ " "
+                    }}<span>{{
+                      formatDuration(booking.totalDurationMinutes)
+                    }}</span>
                   </span>
                   <span class="booking-row__reference">{{
                     booking.reference
@@ -180,6 +186,7 @@ function paymentBadge(booking: BookingSummaryData): string | null {
                   >
                   <strong>{{ formatPrice(booking.totalPriceIdr) }}</strong>
                 </span>
+                <ChevronRight class="booking-row__chevron" aria-hidden="true" />
               </Link>
             </li>
           </ul>

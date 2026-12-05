@@ -22,43 +22,42 @@ const hasSchedule = computed(() =>
   Boolean(props.bookingContext.date && props.bookingContext.time),
 );
 
-const scheduleText = computed(() => {
-  const { date, time } = props.bookingContext;
-  if (!date && !time) return null;
-  const parts: string[] = [];
-  if (date) {
-    const parsed = new Date(`${date}T00:00:00Z`);
-    if (!Number.isNaN(parsed.getTime())) {
-      parts.push(
-        new Intl.DateTimeFormat(language.value === "id" ? "id-ID" : "en-GB", {
-          timeZone: "UTC",
-          weekday: "short",
-          day: "numeric",
-          month: "long",
-          year: "numeric",
-        }).format(parsed),
-      );
-    } else {
-      parts.push(date);
-    }
+const scheduleDateText = computed(() => {
+  const { date } = props.bookingContext;
+  if (!date) return null;
+  const parsed = new Date(`${date}T00:00:00Z`);
+  if (!Number.isNaN(parsed.getTime())) {
+    return new Intl.DateTimeFormat(
+      language.value === "id" ? "id-ID" : "en-GB",
+      {
+        timeZone: "UTC",
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      },
+    ).format(parsed);
   }
-  if (time) parts.push(`${time} WIB`);
-  return parts.join(" · ");
+  return date;
 });
 
-const durationText = computed(() => {
+const scheduleTimeText = computed(() =>
+  props.bookingContext.time ? `${props.bookingContext.time} WIB` : null,
+);
+
+const modeText = computed(() =>
+  props.bookingContext.mode === "double_therapist"
+    ? tr("bookings.treatmentMode.double_therapist")
+    : props.bookingContext.mode === "regular"
+      ? tr("bookings.treatmentMode.regular")
+      : null,
+);
+
+const minutesText = computed(() => {
   const minutes =
     props.bookingContext.totalDurationMinutes ??
     props.bookingContext.durationMinutes;
-  if (!minutes) return null;
-  const mode =
-    props.bookingContext.mode === "double_therapist"
-      ? tr("bookings.treatmentMode.double_therapist")
-      : props.bookingContext.mode === "regular"
-        ? tr("bookings.treatmentMode.regular")
-        : null;
-  const duration = `${minutes} ${tr("bookings.minutes")}`;
-  return mode ? `${mode} · ${duration}` : duration;
+  return minutes ? `${minutes} ${tr("bookings.minutes")}` : null;
 });
 
 const priceLabel = computed(() => {
@@ -87,47 +86,47 @@ const formattedPrice = computed(() => {
     :aria-label="tr('auth.booking.selection')"
   >
     <div class="auth-booking-context__head">
-      <p class="auth-booking-context__eyebrow">
-        {{ tr("auth.booking.selection") }}
-      </p>
+      <div class="auth-booking-context__title">
+        <h2>{{ treatmentName }}</h2>
+        <p v-if="modeText || minutesText" class="auth-booking-context__meta">
+          <span v-if="modeText">{{ modeText }}</span
+          ><template v-if="modeText && minutesText">{{ " " }}</template
+          ><span v-if="minutesText">{{ minutesText }}</span>
+        </p>
+      </div>
       <Link
         v-if="bookingContext.returnUrl && step !== 'verify'"
         :href="bookingContext.returnUrl"
         class="auth-booking-context__change"
+        :aria-label="tr('auth.booking.changeSelection')"
         data-booking-auth-change
       >
-        {{ tr("auth.booking.changeSelection") }}
+        {{ tr("auth.booking.changeShort") }}
       </Link>
     </div>
-    <h2>{{ treatmentName }}</h2>
-    <p v-if="durationText" class="auth-booking-context__meta">
-      {{ durationText }}
-    </p>
-    <p
-      v-if="scheduleText"
-      class="auth-booking-context__schedule"
-      data-booking-auth-schedule
+    <div
+      v-if="scheduleDateText || scheduleTimeText || formattedPrice"
+      class="auth-booking-context__facts"
     >
-      <span>{{ tr("auth.booking.schedule") }}</span>
-      <strong>{{ scheduleText }}</strong>
-    </p>
-    <p v-if="formattedPrice" class="auth-booking-context__price">
-      <span>{{ priceLabel }}</span>
-      <strong>{{ formattedPrice }}</strong>
-    </p>
+      <p
+        v-if="scheduleDateText || scheduleTimeText"
+        class="auth-booking-context__schedule"
+        data-booking-auth-schedule
+      >
+        <span class="sr-only">{{ tr("auth.booking.schedule") }}</span>
+        <strong v-if="scheduleDateText">{{ scheduleDateText }}</strong
+        ><template v-if="scheduleDateText && scheduleTimeText">{{
+          " "
+        }}</template
+        ><strong v-if="scheduleTimeText">{{ scheduleTimeText }}</strong>
+      </p>
+      <p v-if="formattedPrice" class="auth-booking-context__price">
+        <span>{{ priceLabel }}</span
+        >{{ " " }}<strong>{{ formattedPrice }}</strong>
+      </p>
+    </div>
 
-    <template v-if="hasSchedule">
-      <p v-if="step === 'login'" class="auth-booking-context__steps">
-        {{ tr("auth.booking.login.withSchedule") }}
-      </p>
-      <p v-else-if="step === 'register'" class="auth-booking-context__steps">
-        {{ tr("auth.booking.register.withSchedule") }}
-      </p>
-      <p v-else class="auth-booking-context__steps">
-        {{ tr("auth.booking.verify.withSchedule") }}
-      </p>
-    </template>
-    <template v-else>
+    <template v-if="!hasSchedule">
       <div v-if="step === 'login'" class="auth-booking-context__steps">
         <p>{{ tr("auth.booking.login.existing") }}</p>
         <p>{{ tr("auth.booking.login.new") }}</p>

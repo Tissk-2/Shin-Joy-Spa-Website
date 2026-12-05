@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from "@inertiajs/vue3";
-import { computed, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { Eye, EyeOff } from "lucide-vue-next";
 import { useLanguage } from "@/composables/useLanguage";
 import AuthLayout from "@/layouts/AuthLayout.vue";
@@ -22,7 +22,18 @@ const headingTitle = computed(() =>
 const headingDescription = computed(() =>
   tr(hasBookingIntent.value ? "auth.login.bookingSub" : "auth.login.sub"),
 );
+const emailInput = ref<HTMLInputElement | null>(null);
 const showPassword = ref(false);
+onMounted(() => {
+  if (
+    !hasBookingIntent.value &&
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(pointer: fine)").matches
+  ) {
+    emailInput.value?.focus({ preventScroll: true });
+  }
+});
 const form = useForm({
   email: "",
   password: "",
@@ -68,12 +79,12 @@ function submit(): void {
         <label for="email">{{ tr("auth.email") }}</label>
         <input
           id="email"
+          ref="emailInput"
           v-model="form.email"
           name="email"
           type="email"
           autocomplete="email"
           required
-          autofocus
           :aria-invalid="Boolean(form.errors.email)"
           :aria-describedby="'email-error'"
         />
