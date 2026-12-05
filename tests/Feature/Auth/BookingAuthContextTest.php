@@ -26,22 +26,27 @@ class BookingAuthContextTest extends TestCase
             'nezuko' => ['nameId' => 'Nezuko', 'nameEn' => 'Nezuko', 'startingPriceIdr' => 199000],
             'nezuko-vip' => ['nameId' => 'Nezuko VIP', 'nameEn' => 'Nezuko VIP', 'startingPriceIdr' => 299000],
         ] as $slug => $catalogData) {
-            $this->get('/booking?service='.$slug.'&name=Forged%20treatment&starting_price=1')
-                ->assertRedirect('/login');
+            $this->post('/booking/handoff', [
+                'intent' => 'login',
+                'service' => $slug,
+                'name' => 'Forged treatment',
+                'starting_price' => 1,
+            ])->assertRedirect('/login');
 
             foreach (['login', 'register'] as $page) {
                 $this->get('/'.$page)
                     ->assertOk()
                     ->assertInertia(fn (Assert $inertia) => $inertia
                         ->component('auth/'.ucfirst($page))
-                        ->where('bookingContext', [
-                            'slug' => $slug,
-                            ...$catalogData,
-                        ]));
+                        ->where('bookingContext.hasBookingIntent', true)
+                        ->where('bookingContext.slug', $slug)
+                        ->where('bookingContext.nameId', $catalogData['nameId'])
+                        ->where('bookingContext.nameEn', $catalogData['nameEn'])
+                        ->where('bookingContext.startingPriceIdr', $catalogData['startingPriceIdr'])
+                        ->where('bookingContext.returnUrl', '/booking?service='.$slug));
             }
 
-            $this->assertNotNull(session('url.intended'));
-            $this->assertStringContainsString('service='.$slug, (string) session('url.intended'));
+            $this->assertSame('/booking?service='.$slug, session('url.intended'));
         }
     }
 
@@ -56,12 +61,12 @@ class BookingAuthContextTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('auth/VerifyEmail')
-                ->where('bookingContext', [
-                    'slug' => 'nezuko-vip',
-                    'nameId' => 'Nezuko VIP',
-                    'nameEn' => 'Nezuko VIP',
-                    'startingPriceIdr' => 299000,
-                ]));
+                ->where('bookingContext.hasBookingIntent', true)
+                ->where('bookingContext.slug', 'nezuko-vip')
+                ->where('bookingContext.nameId', 'Nezuko VIP')
+                ->where('bookingContext.nameEn', 'Nezuko VIP')
+                ->where('bookingContext.startingPriceIdr', 299000)
+                ->where('bookingContext.returnUrl', '/booking?service=nezuko-vip'));
 
         $this->assertSame($intended, session('url.intended'));
     }

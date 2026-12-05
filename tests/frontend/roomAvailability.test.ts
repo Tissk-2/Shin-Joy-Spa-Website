@@ -545,6 +545,84 @@ describe("slotTimeStates", () => {
   it("returns nothing for no slots", () => {
     expect(slotTimeStates([])).toEqual({ times: [], states: {} });
   });
+
+  it("parses and classifies redacted aggregate customer availability slots without room names", () => {
+    const parsed = parseAvailability({
+      generated_at: "2099-09-05T18:00:00Z",
+      slots: [
+        {
+          start_at: "2099-09-06T08:00:00Z",
+          available_rooms: 0,
+          total_rooms: 2,
+          has_waiting_requests: false,
+        },
+        {
+          start_at: "2099-09-06T08:30:00Z",
+          available_rooms: 1,
+          total_rooms: 2,
+          has_waiting_requests: true,
+        },
+        {
+          start_at: "2099-09-06T09:00:00Z",
+          available_rooms: 2,
+          total_rooms: 2,
+          has_waiting_requests: false,
+        },
+        {
+          start_at: "2099-09-06T09:30:00Z",
+          available_rooms: 0,
+          total_rooms: 0,
+          has_waiting_requests: false,
+        },
+      ],
+    });
+    expect(parsed).not.toBeNull();
+    expect(parsed!.slots[0].rooms).toEqual([]);
+    expect(parsed!.slots[0].available_rooms).toBe(0);
+    expect(parsed!.slots[0].total_rooms).toBe(2);
+    expect(slotTimeStates(parsed!.slots)).toEqual({
+      times: ["15:00", "15:30", "16:00"],
+      states: { "15:00": "full", "15:30": "last" },
+    });
+
+    // Reject impossible or non-integer aggregate counts.
+    expect(
+      parseAvailability({
+        generated_at: "2099-09-05T18:00:00Z",
+        slots: [
+          {
+            start_at: "2099-09-06T08:00:00Z",
+            available_rooms: 3,
+            total_rooms: 2,
+          },
+        ],
+      }),
+    ).toBeNull();
+    expect(
+      parseAvailability({
+        generated_at: "2099-09-05T18:00:00Z",
+        slots: [
+          {
+            start_at: "2099-09-06T08:00:00Z",
+            available_rooms: -1,
+            total_rooms: 2,
+          },
+        ],
+      }),
+    ).toBeNull();
+    expect(
+      parseAvailability({
+        generated_at: "2099-09-05T18:00:00Z",
+        slots: [
+          {
+            start_at: "2099-09-06T08:00:00Z",
+            available_rooms: 1.5,
+            total_rooms: 2,
+          },
+        ],
+      }),
+    ).toBeNull();
+  });
 });
 
 describe("month availability", () => {

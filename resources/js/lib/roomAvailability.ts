@@ -8,6 +8,8 @@ export interface AvailabilityRoom {
 export interface AvailabilitySlot {
   start_at: string;
   rooms: AvailabilityRoom[];
+  available_rooms?: number;
+  total_rooms?: number;
   has_waiting_requests?: boolean;
   waiting_requests_count?: number;
 }
@@ -87,25 +89,36 @@ export function jakartaAppointment(timestamp: string): {
 }
 export type TimeState = "last" | "full";
 // The forms hold slots read-only, so only the fields this reads are required.
-type ReadonlySlot = {
+export type ReadonlyAvailabilitySlot = {
   readonly start_at: string;
-  readonly rooms: readonly { readonly available: boolean }[];
+  readonly rooms?: readonly { readonly available: boolean }[];
+  readonly available_rooms?: number;
+  readonly total_rooms?: number;
 };
-export function slotTimeStates(slots: readonly ReadonlySlot[]): {
+export function slotTotalRooms(slot: ReadonlyAvailabilitySlot): number {
+  if (typeof slot.total_rooms === "number") return slot.total_rooms;
+  return slot.rooms?.length ?? 0;
+}
+export function slotFreeRooms(slot: ReadonlyAvailabilitySlot): number {
+  if (typeof slot.available_rooms === "number") return slot.available_rooms;
+  return slot.rooms?.filter((room) => room.available).length ?? 0;
+}
+export function slotTimeStates(slots: readonly ReadonlyAvailabilitySlot[]): {
   times: string[];
   states: Record<string, TimeState>;
 } {
   const times: string[] = [];
   const states: Record<string, TimeState> = {};
   for (const slot of slots) {
+    const total = slotTotalRooms(slot);
     // No suitable room at all is not "full": the form explains that case itself.
-    if (!slot.rooms.length) continue;
+    if (total === 0) continue;
     const time = jakartaAppointment(slot.start_at).time;
-    const free = slot.rooms.filter((room) => room.available).length;
+    const free = slotFreeRooms(slot);
     times.push(time);
     if (free === 0) states[time] = "full";
     // "last" only when more rooms exist: with one suitable room every open time would say it.
-    else if (free === 1 && slot.rooms.length > 1) states[time] = "last";
+    else if (free === 1 && total > 1) states[time] = "last";
   }
   return { times, states };
 }
@@ -121,7 +134,6 @@ export function parseAvailability(value: unknown): AvailabilityResult | null {
     if (
       !record(slot) ||
       !utcTimestamp(slot.start_at) ||
-      !Array.isArray(slot.rooms) ||
       (slot.has_waiting_requests !== undefined &&
         typeof slot.has_waiting_requests !== "boolean") ||
       (slot.waiting_requests_count !== undefined &&
@@ -129,31 +141,64 @@ export function parseAvailability(value: unknown): AvailabilityResult | null {
           Number(slot.waiting_requests_count) < 0))
     )
       return null;
+    const hasRoomsArray = Array.isArray(slot.rooms);
+    const hasCounts =
+      Number.isInteger(slot.available_rooms) &&
+      Number.isInteger(slot.total_rooms);
+    if (!hasRoomsArray && !hasCounts) return null;
+
     const rooms: AvailabilityRoom[] = [];
-    for (const room of slot.rooms) {
-      if (
-        !record(room) ||
-        typeof room.code !== "string" ||
-        !room.code ||
-        typeof room.name !== "string" ||
-        !room.name ||
-        (room.type !== null && typeof room.type !== "string") ||
-        !Number.isInteger(room.capacity) ||
-        Number(room.capacity) < 1 ||
-        typeof room.available !== "boolean"
-      )
+    if (hasRoomsArray) {
+      for (const room of slot.rooms as unknown[]) {
+        if (
+          !record(room) ||
+          typeof room.code !== "string" ||
+          !room.code ||
+          typeof room.name !== "string" ||
+          !room.name ||
+          (room.type !== null && typeof room.type !== "string") ||
+          !Number.isInteger(room.capacity) ||
+          Number(room.capacity) < 1 ||
+          typeof room.available !== "boolean"
+        )
+          return null;
+        rooms.push({
+          code: room.code,
+          name: room.name,
+          type: room.type,
+          capacity: Number(room.capacity),
+          available: room.available,
+        });
+      }
+      if (new Set(rooms.map((room) => room.code)).size !== rooms.length)
         return null;
-      rooms.push({
-        code: room.code,
-        name: room.name,
-        type: room.type,
-        capacity: Number(room.capacity),
-        available: room.available,
-      });
     }
-    if (new Set(rooms.map((room) => room.code)).size !== rooms.length)
-      return null;
-    const parsed: AvailabilitySlot = { start_at: slot.start_at, rooms };
+
+    let availableRooms = rooms.filter((room) => room.available).length;
+    let totalRooms = rooms.length;
+    if (hasCounts) {
+      availableRooms = Number(slot.available_rooms);
+      totalRooms = Number(slot.total_rooms);
+      if (availableRooms < 0 || totalRooms < 0 || availableRooms > totalRooms) {
+        return null;
+      }
+      if (
+        hasRoomsArray &&
+        (totalRooms !== rooms.length ||
+          availableRooms !== rooms.filter((room) => room.available).length)
+      ) {
+        return null;
+      }
+    }
+
+    const parsed: AvailabilitySlot = {
+      start_at: slot.start_at,
+      rooms,
+    };
+    if (hasCounts) {
+      parsed.available_rooms = availableRooms;
+      parsed.total_rooms = totalRooms;
+    }
     if (typeof slot.has_waiting_requests === "boolean")
       parsed.has_waiting_requests = slot.has_waiting_requests;
     if (typeof slot.waiting_requests_count === "number")

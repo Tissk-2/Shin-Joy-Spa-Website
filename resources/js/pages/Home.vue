@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { Head, Link } from "@inertiajs/vue3";
-import { MapPin, Pause, Play } from "lucide-vue-next";
+import { ArrowRight, MapPin, Pause, Play } from "lucide-vue-next";
 import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
-import CatalogMenuFooter from "@/components/CatalogMenuFooter.vue";
 import PackageMenuCard from "@/components/PackageMenuCard.vue";
 import { useContactInformation } from "@/composables/useContactInformation";
 import { useLanguage } from "@/composables/useLanguage";
@@ -364,11 +363,14 @@ onUnmounted(() => {
                 {{ language === "id" ? category.nameId : category.nameEn }}
               </h3>
             </header>
-            <div class="official-menu__grid public-catalog__grid">
+            <div
+              class="official-menu__grid public-catalog__grid public-catalog__grid--compact"
+            >
               <PackageMenuCard
                 v-for="servicePackage in category.packages"
                 :key="servicePackage.slug"
                 :service-package="servicePackage"
+                variant="compact"
               />
             </div>
           </section>
@@ -377,7 +379,16 @@ onUnmounted(() => {
           <h3>{{ tr("menu.emptyTitle") }}</h3>
           <p>{{ tr("menu.emptyBody") }}</p>
         </div>
-        <CatalogMenuFooter />
+        <footer v-if="visibleCategories.length" class="home-menu-footer">
+          <Link
+            class="home-menu-footer__link"
+            href="/services"
+            data-home-full-menu
+          >
+            <span>{{ tr("menu.fullPriceList") }}</span>
+            <ArrowRight aria-hidden="true" />
+          </Link>
+        </footer>
       </div>
     </section>
 

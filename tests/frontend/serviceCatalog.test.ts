@@ -218,8 +218,16 @@ describe("official menu homepage", () => {
     expect(wrapper.find(".cat-grid").exists()).toBe(false);
     expect(wrapper.text()).toContain("Jalan Terusan Batubara No. 12, Lantai 2");
     expect(wrapper.text()).toMatch(/hot[- ]water/i);
-    expect(wrapper.findAll("address")).toHaveLength(1);
+    expect(wrapper.find("[data-home-full-menu]").attributes("href")).toBe(
+      "/services",
+    );
     const cards = wrapper.findAll("[data-package-card]");
+    expect(
+      cards.every(
+        (card) => card.attributes("data-package-variant") === "compact",
+      ),
+    ).toBe(true);
+    expect(wrapper.find("#menu table").exists()).toBe(false);
     expect(wrapper.find(".package-configurator").exists()).toBe(false);
     expect(cards[0].text()).toContain("Rp 199.000");
     expect(cards[1].text()).toContain("Rp 299.000");
@@ -371,7 +379,7 @@ describe("authenticated package booking", () => {
     await wrapper.get('button[data-mode="regular"]').trigger("click");
     await wrapper.get('button[data-duration="90"]').trigger("click");
     await wrapper.get('input[value="nezuko-regular-extra-60"]').setValue(true);
-    await wrapper.get<HTMLInputElement>("#f-date").setValue("2099-09-06");
+    await wrapper.get('[data-date="2099-09-06"]').trigger("click");
     await wrapper.get('#f-time input[value="09:00"]').setValue(true);
     await wrapper.get("form").trigger("submit");
     expect(wrapper.text()).toContain("No reservation has been submitted yet");

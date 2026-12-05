@@ -3,6 +3,8 @@ import { computed } from "vue";
 import type { AvailabilityStatus } from "@/composables/useRoomAvailability";
 import {
   jakartaAppointment,
+  slotFreeRooms,
+  slotTotalRooms,
   type AvailabilitySlot,
 } from "@/lib/roomAvailability";
 
@@ -11,7 +13,9 @@ const props = defineProps<{
   status: AvailabilityStatus;
   slots: readonly {
     readonly start_at: string;
-    readonly rooms: Readonly<AvailabilitySlot["rooms"]>;
+    readonly rooms?: Readonly<AvailabilitySlot["rooms"]>;
+    readonly available_rooms?: number;
+    readonly total_rooms?: number;
     readonly has_waiting_requests?: boolean;
     readonly waiting_requests_count?: number;
   }[];
@@ -21,8 +25,12 @@ const props = defineProps<{
   reviewing?: boolean;
   // Staff see individual rooms; guests only need a plain-language summary.
   showRooms?: boolean;
+  // Single concise status line under the time picker on the customer booking form.
+  compact?: boolean;
   // What is still missing, so the prompt does not ask for a choice already made.
   needs?: "treatment" | "date";
+  // Time restored after sign-in/verification that became full before the customer returned.
+  restoredTimeLost?: string;
 }>();
 defineEmits<{ refresh: [] }>();
 const copy = computed(() =>
@@ -31,6 +39,7 @@ const copy = computed(() =>
         title: "Ketersediaan ruangan",
         rooms: "Ruangan",
         refresh: "Muat ulang ketersediaan",
+        refreshShort: "Muat ulang",
         incomplete:
           "Pilih perawatan, tanggal, dan jumlah tamu untuk melihat ketersediaan.",
         treatment: "Pilih perawatan dan durasinya untuk melihat ketersediaan.",
@@ -51,6 +60,8 @@ const copy = computed(() =>
           "Semua ruangan yang sesuai sudah terisi untuk waktu yang ditampilkan. Pilih tanggal atau perawatan lain, atau muat ulang.",
         slotUnavailable:
           "Jam {time} WIB sudah tidak tersedia. Pilih waktu lain atau muat ulang.",
+        restoredLost:
+          "Jam {time} WIB baru saja terisi saat Anda masuk atau memverifikasi akun. Pilih waktu lain atau muat ulang.",
         chooseRooms: "Pilih waktu untuk melihat ruangan yang sesuai.",
         chooseSummary: "Pilih waktu untuk memeriksa ketersediaan.",
         summaryAvailable: "Jam {time} WIB tersedia.",
@@ -76,6 +87,7 @@ const copy = computed(() =>
         title: "Room availability",
         rooms: "Rooms",
         refresh: "Refresh availability",
+        refreshShort: "Refresh",
         incomplete:
           "Choose treatment, date and guest count to see availability.",
         treatment: "Choose a treatment and its length to see availability.",
@@ -93,6 +105,8 @@ const copy = computed(() =>
           "Suitable rooms are fully occupied for the displayed times. Choose another date or treatment, or refresh.",
         slotUnavailable:
           "{time} WIB is no longer available. Choose another time or refresh.",
+        restoredLost:
+          "{time} WIB filled up while you signed in or verified your email. Choose another time or refresh.",
         chooseRooms: "Choose a time to see suitable rooms.",
         chooseSummary: "Choose a time to check availability.",
         summaryAvailable: "{time} WIB is available.",
@@ -120,11 +134,20 @@ const selected = computed(() =>
     (slot) => jakartaAppointment(slot.start_at).time === props.selectedTime,
   ),
 );
-const freeRoomCount = computed(
-  () => selected.value?.rooms.filter((room) => room.available).length ?? 0,
+const freeRoomCount = computed(() =>
+  selected.value ? slotFreeRooms(selected.value) : 0,
+);
+const totalRoomCount = computed(() =>
+  selected.value ? slotTotalRooms(selected.value) : 0,
 );
 const isLastRoom = computed(
-  () => freeRoomCount.value === 1 && (selected.value?.rooms.length ?? 0) > 1,
+  () => freeRoomCount.value === 1 && totalRoomCount.value > 1,
+);
+const selectedAvailable = computed(() => freeRoomCount.value > 0);
+const restoredLostMessage = computed(() =>
+  props.status === "success" && props.restoredTimeLost && !props.selectedTime
+    ? copy.value.restoredLost.replace("{time}", props.restoredTimeLost)
+    : "",
 );
 const message = computed(() => {
   if (props.status === "incomplete" && props.needs)
@@ -132,12 +155,15 @@ const message = computed(() => {
   if (props.status !== "success")
     return props.status === "disabled" ? "" : copy.value[props.status];
   if (!props.slots.length) return copy.value.empty;
-  if (!props.slots.some((slot) => slot.rooms.length))
+  if (!props.slots.some((slot) => slotTotalRooms(slot) > 0))
     return copy.value.incompatible;
-  if (!props.slots.some((slot) => slot.rooms.some((room) => room.available)))
+  if (!props.slots.some((slot) => slotFreeRooms(slot) > 0))
     return copy.value.occupied;
   if (selected.value && !selectedAvailable.value) {
     return copy.value.slotUnavailable.replace("{time}", props.selectedTime);
+  }
+  if (restoredLostMessage.value) {
+    return restoredLostMessage.value;
   }
   return selected.value
     ? ""
@@ -145,7 +171,6 @@ const message = computed(() => {
       ? copy.value.chooseRooms
       : copy.value.chooseSummary;
 });
-const selectedAvailable = computed(() => freeRoomCount.value > 0);
 const waitingNote = computed(() => {
   if (
     props.status !== "success" ||
@@ -181,10 +206,118 @@ const guestSummary = computed(() => {
 const checkedAt = computed(() =>
   props.generatedAt ? jakartaAppointment(props.generatedAt) : null,
 );
+const compactVisible = computed(
+  () =>
+    props.status !== "disabled" &&
+    (props.status !== "incomplete" || Boolean(props.reviewing)),
+);
 </script>
 
 <template>
+  <div
+    v-if="compact"
+    v-show="compactVisible"
+    data-room-availability
+    data-room-availability-compact
+    class="room-availability room-availability--compact"
+    :class="{ 'room-availability--review': reviewing }"
+    :aria-busy="status === 'loading'"
+  >
+    <div v-if="!reviewing" class="room-availability__line">
+      <p
+        v-if="guestSummary || message"
+        id="room-availability-status"
+        :data-availability-restored-lost="restoredLostMessage ? '' : undefined"
+        :class="
+          restoredLostMessage
+            ? 'room-availability__waiting'
+            : guestSummary
+              ? 'room-availability__summary'
+              : 'room-availability__note'
+        "
+        role="status"
+        aria-live="polite"
+      >
+        <span v-if="guestSummary" data-availability-summary>{{
+          guestSummary
+        }}</span>
+        <template v-else>{{ message }}</template>
+        <span v-if="guestSummary && checkedAt" class="room-availability__note">
+          · {{ copy.updated }}: {{ checkedAt.time }} WIB
+        </span>
+      </p>
+      <a
+        v-if="status === 'auth'"
+        href="/login"
+        class="room-availability__refresh room-availability__login"
+        data-availability-login
+      >
+        {{ copy.signIn }}
+      </a>
+      <button
+        v-if="status !== 'incomplete'"
+        type="button"
+        class="room-availability__refresh"
+        data-availability-refresh
+        :disabled="status === 'loading'"
+        @click="$emit('refresh')"
+      >
+        {{ copy.refreshShort }}
+      </button>
+    </div>
+    <p
+      v-if="reviewing && guestSummary"
+      data-availability-summary
+      class="room-availability__summary"
+      role="status"
+      aria-live="polite"
+    >
+      {{ guestSummary }}
+    </p>
+    <p
+      v-if="waitingNote"
+      id="room-availability-waiting"
+      data-availability-waiting
+      class="room-availability__waiting"
+      role="status"
+      aria-live="polite"
+    >
+      {{ waitingNote }}
+    </p>
+    <p
+      v-if="reviewing && status !== 'loading' && !selectedAvailable"
+      id="room-availability-status"
+      class="room-availability__waiting"
+      role="status"
+      aria-live="polite"
+    >
+      {{ message || copy.blocked }}
+    </p>
+    <div v-if="reviewing" class="room-availability__line">
+      <p
+        v-if="status === 'success'"
+        id="room-availability-caveat"
+        class="room-availability__note"
+      >
+        {{ copy.caveat }}
+        <template v-if="checkedAt">
+          {{ copy.updated }}: {{ checkedAt.time }} WIB.</template
+        >
+      </p>
+      <button
+        v-if="status !== 'incomplete'"
+        type="button"
+        class="room-availability__refresh"
+        data-availability-refresh
+        :disabled="status === 'loading'"
+        @click="$emit('refresh')"
+      >
+        {{ copy.refresh }}
+      </button>
+    </div>
+  </div>
   <section
+    v-else
     data-room-availability
     class="bk-step__block room-availability"
     aria-labelledby="room-availability-heading"
@@ -240,7 +373,7 @@ const checkedAt = computed(() =>
       {{ waitingNote }}
     </p>
     <ul
-      v-if="showRooms && selected"
+      v-if="showRooms && selected?.rooms?.length"
       class="availability-rooms"
       :aria-label="copy.rooms"
     >
@@ -277,6 +410,22 @@ const checkedAt = computed(() =>
   display: grid;
   gap: 0.5rem;
 }
+.room-availability--compact {
+  margin-top: 0.35rem;
+  gap: 0.45rem;
+}
+.room-availability--review {
+  margin-top: 1.25rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+}
+.room-availability__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.85rem;
+}
 .room-availability p {
   margin: 0;
 }
@@ -294,13 +443,15 @@ const checkedAt = computed(() =>
   font-weight: 700;
 }
 .room-availability__refresh {
+  display: inline-flex;
+  align-items: center;
   min-height: 44px;
   padding: 0;
   border: 0;
   background: none;
   color: inherit;
   font: inherit;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -316,9 +467,10 @@ const checkedAt = computed(() =>
   justify-self: start;
 }
 .room-availability__summary {
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.5;
+  color: var(--ink);
 }
 .room-availability__note {
   color: color-mix(in oklch, currentColor 72%, transparent);
@@ -336,7 +488,7 @@ const checkedAt = computed(() =>
   border-radius: var(--admin-radius, 0.625rem);
   background: var(--admin-warning-bg, var(--gold-soft, transparent));
   color: var(--admin-warning, var(--ink, currentColor));
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   font-weight: 600;
   line-height: 1.5;
 }

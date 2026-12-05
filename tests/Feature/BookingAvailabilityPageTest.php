@@ -25,11 +25,19 @@ class BookingAvailabilityPageTest extends TestCase
         }
     }
 
-    public function test_booking_page_still_requires_a_verified_customer(): void
+    public function test_booking_page_is_browsable_by_guests_and_unverified_accounts_while_submission_stays_gated(): void
     {
         config(['booking.scheduling_enabled' => true]);
-        $this->get('/booking')->assertRedirect('/login');
+        $this->get('/booking')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('Booking', false)
+            ->where('availabilityEnabled', true)
+            ->where('accountState', 'guest'));
         $this->actingAs(User::factory()->unverified()->create())->get('/booking')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Booking', false)
+                ->where('accountState', 'unverified'));
+        $this->actingAs(User::factory()->unverified()->create())->post('/bookings', [])
             ->assertRedirect(route('verification.notice', absolute: false));
     }
 }

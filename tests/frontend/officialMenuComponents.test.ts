@@ -339,13 +339,7 @@ describe("PackageConfigurator", () => {
     expect(wrapper.get("details summary").element.tagName).toBe("SUMMARY");
     expect(wrapper.get("details").text()).toContain("Rp 250.000");
     expect(wrapper.findAll("details")).toHaveLength(2);
-    expect(
-      wrapper
-        .get("[data-booking-auth-note]")
-        .element.compareDocumentPosition(
-          wrapper.get('a[href="/booking?service=nezuko"]').element,
-        ) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    expect(wrapper.find("[data-booking-auth-note]").exists()).toBe(false);
     expect(
       wrapper
         .get('a[href="/booking?service=nezuko"]')
@@ -359,6 +353,25 @@ describe("PackageConfigurator", () => {
     await wrapper.get("img").trigger("error");
     expect(wrapper.get("img").attributes("src")).toContain("/img/massage.jpg");
     expect(nezuko).toEqual(original);
+  });
+
+  it("renders the compact homepage menu variant without full price tables or accordions", () => {
+    inertia.props.locale = "id";
+    const wrapper = mount(PackageMenuCard, {
+      props: { servicePackage: nezuko, variant: "compact" },
+    });
+
+    expect(
+      wrapper.get("[data-package-card]").attributes("data-package-variant"),
+    ).toBe("compact");
+    expect(wrapper.get("[data-starting-price]").text()).toContain("Rp 199.000");
+    expect(wrapper.text()).toContain("60–120 menit");
+    expect(wrapper.get('a[href="/booking?service=nezuko"]').text()).toContain(
+      "Pilih jadwal",
+    );
+    expect(wrapper.find("table").exists()).toBe(false);
+    expect(wrapper.find("details").exists()).toBe(false);
+    expect(wrapper.find("[data-booking-auth-note]").exists()).toBe(false);
   });
 
   it("derives the starting price from unsorted variants and handles no variants safely", () => {

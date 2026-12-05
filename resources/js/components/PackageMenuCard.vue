@@ -6,10 +6,17 @@ import { useLanguage } from "@/composables/useLanguage";
 import { applyImageFallback } from "@/lib/media";
 import type { AppPageProps, PackageData, PackageVariantData } from "@/types";
 
-const props = defineProps<{ servicePackage: PackageData }>();
+const props = withDefaults(
+  defineProps<{
+    servicePackage: PackageData;
+    variant?: "full" | "compact";
+  }>(),
+  { variant: "full" },
+);
 const page = usePage<AppPageProps>();
 const { tr } = useLanguage();
 const isId = computed(() => (page.props.locale ?? "id") === "id");
+const isCompact = computed(() => props.variant === "compact");
 
 const name = computed(() =>
   isId.value ? props.servicePackage.nameId : props.servicePackage.nameEn,
@@ -24,10 +31,23 @@ const benefit = computed(() => {
   return value?.trim() || null;
 });
 const isVip = computed(() => Boolean(props.servicePackage.isVip));
-const showBookingRequirement = computed(() => page.props.auth?.user === null);
 const detailUrl = computed(
   () => `/booking?service=${props.servicePackage.slug}`,
 );
+const durationRangeLabel = computed(() => {
+  const durations = [
+    ...new Set(
+      props.servicePackage.variants
+        .map((variant) => variant.duration)
+        .filter((duration) => Number.isFinite(duration) && duration > 0),
+    ),
+  ].sort((left, right) => left - right);
+  if (!durations.length) return null;
+  const unit = isId.value ? "menit" : "min";
+  const first = durations[0];
+  const last = durations[durations.length - 1];
+  return first === last ? `${first} ${unit}` : `${first}–${last} ${unit}`;
+});
 
 const startingPrice = computed(() => {
   const prices = props.servicePackage.variants
@@ -128,9 +148,13 @@ function keepFocusedDisclosureVisible(event: FocusEvent): void {
 <template>
   <article
     class="package-menu-card"
-    :class="isVip ? 'package-menu-card--vip' : 'package-menu-card--regular'"
+    :class="[
+      isVip ? 'package-menu-card--vip' : 'package-menu-card--regular',
+      isCompact ? 'package-menu-card--compact' : '',
+    ]"
     :aria-label="name"
     data-package-card
+    :data-package-variant="variant"
   >
     <img
       v-if="servicePackage.image"
@@ -140,117 +164,153 @@ function keepFocusedDisclosureVisible(event: FocusEvent): void {
       loading="lazy"
       @error="applyImageFallback"
     />
-    <p class="package-menu-card__starting-price sr-only" data-starting-price>
+    <p
+      v-if="!isCompact"
+      class="package-menu-card__starting-price sr-only"
+      data-starting-price
+    >
       <template v-if="startingPrice !== null">{{
         `${tr("menu.from")} `
       }}</template>
       <span class="price-amount">{{ formattedStartingPrice }}</span>
     </p>
 
-    <header class="package-menu-card__header">
-      <p class="package-menu-card__type">
-        {{ isVip ? tr("menu.packageVip") : tr("menu.packageRegular") }}
-      </p>
-      <h3>{{ name }}</h3>
-      <p class="package-menu-card__description">{{ description }}</p>
-      <p v-if="benefit" class="package-menu-card__benefit">{{ benefit }}</p>
-      <p
-        v-if="servicePackage.pricingVerified"
-        class="package-menu-card__booking-note"
-        data-pricing-scope
-      >
-        {{ pricingScopeLabel }}
-      </p>
-    </header>
+    <template v-if="isCompact">
+      <header class="package-menu-card__header">
+        <p class="package-menu-card__type">
+          {{ isVip ? tr("menu.packageVip") : tr("menu.packageRegular") }}
+        </p>
+        <h3>{{ name }}</h3>
+        <p class="package-menu-card__description">{{ description }}</p>
+      </header>
 
-    <table
-      v-if="primaryVariants.length"
-      class="package-menu-card__comparison"
-      :aria-label="`${tr('menu.duration')} & ${tr('menu.price')} — ${name}`"
-    >
-      <thead>
-        <tr>
-          <th v-if="!regularVariants.length" scope="col">
-            {{ tr("menu.mode") }}
-          </th>
-          <th scope="col">{{ tr("menu.duration") }}</th>
-          <th scope="col">{{ tr("menu.price") }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="variant in primaryVariants" :key="variant.code">
-          <td v-if="!regularVariants.length">{{ modeLabel(variant.mode) }}</td>
-          <th scope="row">{{ durationLabel(variant.duration) }}</th>
-          <td>{{ formatPriceFull(variant.price) }}</td>
-        </tr>
-      </tbody>
-    </table>
-    <p v-else class="package-menu-card__unavailable">
-      {{ tr("menu.unavailable") }}
-    </p>
+      <div class="package-menu-card__compact-foot">
+        <div class="package-menu-card__compact-meta">
+          <p
+            class="package-menu-card__starting-price package-menu-card__starting-price--visible"
+            data-starting-price
+          >
+            <template v-if="startingPrice !== null">{{
+              `${tr("menu.from")} `
+            }}</template>
+            <span class="price-amount">{{ formattedStartingPrice }}</span>
+          </p>
+          <p v-if="durationRangeLabel" class="package-menu-card__durations">
+            {{ durationRangeLabel }}
+          </p>
+        </div>
 
-    <div class="package-menu-card__action">
-      <p
-        v-if="showBookingRequirement"
-        class="package-menu-card__booking-note"
-        data-booking-auth-note
-        role="note"
-      >
-        {{ tr("menu.bookingAuthRequired") }}
-      </p>
-      <Link
-        class="package-menu-card__booking-link"
-        :href="detailUrl"
-        :aria-label="`${tr('menu.cardCta')}: ${name}`"
-      >
-        <Calendar aria-hidden="true" />
-        {{ `${tr("menu.cardCta")} ${name}` }}
-      </Link>
-    </div>
+        <Link
+          class="package-menu-card__booking-link package-menu-card__booking-link--compact"
+          :href="detailUrl"
+          :aria-label="`${tr('menu.pickTime')}: ${name}`"
+        >
+          <Calendar aria-hidden="true" />
+          {{ tr("menu.pickTime") }}
+        </Link>
+      </div>
+    </template>
 
-    <details
-      v-if="regularVariants.length && doubleTherapistVariants.length"
-      class="package-menu-card__optional"
-    >
-      <summary @focus="keepFocusedDisclosureVisible">
-        {{ tr("menu.doubleTherapist") }}
-      </summary>
-      <table class="package-menu-card__comparison">
+    <template v-else>
+      <header class="package-menu-card__header">
+        <p class="package-menu-card__type">
+          {{ isVip ? tr("menu.packageVip") : tr("menu.packageRegular") }}
+        </p>
+        <h3>{{ name }}</h3>
+        <p class="package-menu-card__description">{{ description }}</p>
+        <p v-if="benefit" class="package-menu-card__benefit">{{ benefit }}</p>
+        <p
+          v-if="servicePackage.pricingVerified"
+          class="package-menu-card__booking-note"
+          data-pricing-scope
+        >
+          {{ pricingScopeLabel }}
+        </p>
+      </header>
+
+      <table
+        v-if="primaryVariants.length"
+        class="package-menu-card__comparison"
+        :aria-label="`${tr('menu.duration')} & ${tr('menu.price')} — ${name}`"
+      >
         <thead>
           <tr>
+            <th v-if="!regularVariants.length" scope="col">
+              {{ tr("menu.mode") }}
+            </th>
             <th scope="col">{{ tr("menu.duration") }}</th>
             <th scope="col">{{ tr("menu.price") }}</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="variant in doubleTherapistVariants" :key="variant.code">
+          <tr v-for="variant in primaryVariants" :key="variant.code">
+            <td v-if="!regularVariants.length">
+              {{ modeLabel(variant.mode) }}
+            </td>
             <th scope="row">{{ durationLabel(variant.duration) }}</th>
             <td>{{ formatPriceFull(variant.price) }}</td>
           </tr>
         </tbody>
       </table>
-    </details>
+      <p v-else class="package-menu-card__unavailable">
+        {{ tr("menu.unavailable") }}
+      </p>
 
-    <details v-if="extensions.length" class="package-menu-card__optional">
-      <summary @focus="keepFocusedDisclosureVisible">
-        {{ tr("menu.extension") }}
-      </summary>
-      <table class="package-menu-card__comparison">
-        <thead>
-          <tr>
-            <th scope="col">{{ tr("menu.mode") }}</th>
-            <th scope="col">{{ tr("menu.extension") }}</th>
-            <th scope="col">{{ tr("menu.extensionPrice") }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="extension in extensions" :key="extension.code">
-            <td>{{ modeLabel(extension.mode) }}</td>
-            <th scope="row">{{ durationLabel(extension.duration) }}</th>
-            <td>{{ formatPriceFull(extension.price) }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </details>
+      <div class="package-menu-card__action">
+        <Link
+          class="package-menu-card__booking-link"
+          :href="detailUrl"
+          :aria-label="`${tr('menu.cardCta')}: ${name}`"
+        >
+          <Calendar aria-hidden="true" />
+          {{ `${tr("menu.cardCta")} ${name}` }}
+        </Link>
+      </div>
+
+      <details
+        v-if="regularVariants.length && doubleTherapistVariants.length"
+        class="package-menu-card__optional"
+      >
+        <summary @focus="keepFocusedDisclosureVisible">
+          {{ tr("menu.doubleTherapist") }}
+        </summary>
+        <table class="package-menu-card__comparison">
+          <thead>
+            <tr>
+              <th scope="col">{{ tr("menu.duration") }}</th>
+              <th scope="col">{{ tr("menu.price") }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="variant in doubleTherapistVariants" :key="variant.code">
+              <th scope="row">{{ durationLabel(variant.duration) }}</th>
+              <td>{{ formatPriceFull(variant.price) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </details>
+
+      <details v-if="extensions.length" class="package-menu-card__optional">
+        <summary @focus="keepFocusedDisclosureVisible">
+          {{ tr("menu.extension") }}
+        </summary>
+        <table class="package-menu-card__comparison">
+          <thead>
+            <tr>
+              <th scope="col">{{ tr("menu.mode") }}</th>
+              <th scope="col">{{ tr("menu.extension") }}</th>
+              <th scope="col">{{ tr("menu.extensionPrice") }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="extension in extensions" :key="extension.code">
+              <td>{{ modeLabel(extension.mode) }}</td>
+              <th scope="row">{{ durationLabel(extension.duration) }}</th>
+              <td>{{ formatPriceFull(extension.price) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </details>
+    </template>
   </article>
 </template>

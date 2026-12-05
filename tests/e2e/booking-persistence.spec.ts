@@ -3,7 +3,7 @@ import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
 import { registerCustomer, verifyCustomer } from "./helpers/auth";
-import { futureDate } from "./helpers/dates";
+import { futureDate, pickCalendarDate } from "./helpers/dates";
 import { projectRoot, resetTestingDatabase } from "./testing-environment";
 
 test.beforeAll(resetTestingDatabase);
@@ -16,8 +16,10 @@ async function chooseNezukoCard(page: Page): Promise<void> {
   await page.goto("/");
   const nezuko = page.getByRole("article", { name: "Nezuko", exact: true });
 
-  await nezuko.getByRole("link", { name: /reservasi|book/i }).click();
-  await expect(page).toHaveURL(/\/login$/);
+  await nezuko
+    .getByRole("link", { name: /pilih jadwal|choose time|reservasi|book/i })
+    .click();
+  await expect(page).toHaveURL(bookingPageUrl);
 }
 
 async function configureNezukoRegularWithExtension(page: Page): Promise<void> {
@@ -31,10 +33,15 @@ async function registerAndVerifyFromBookingRedirect(
   page: Page,
   email: string,
 ): Promise<void> {
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(bookingPageUrl);
+  await configureNezukoRegularWithExtension(page);
+  await pickCalendarDate(page, futureDate(20));
   await page
-    .getByRole("link", { name: /create an account|buat akun/i })
-    .click();
+    .getByRole("radiogroup", { name: /^waktu$|^time$/i })
+    .getByRole("radio", { name: "10:30" })
+    .check();
+  await page.locator("[data-booking-handoff-register]").click();
+  await expect(page).toHaveURL(/\/register$/);
   await registerCustomer(page, email, { navigate: false });
   await verifyCustomer(page, email, bookingPageUrl);
 }
@@ -45,14 +52,14 @@ async function fillBookingDetails(page: Page): Promise<void> {
     .getByLabel(/nomor whatsapp|whatsapp number/i)
     .fill("+62 812-2222-3333");
   // Keep this flow's date separate from the admin booking fixture.
-  await page.getByLabel(/^tanggal$|^date$/i).fill(futureDate(20));
+  await pickCalendarDate(page, futureDate(20));
   await page
     .getByRole("radiogroup", { name: /^waktu$|^time$/i })
     .getByRole("radio", { name: "10:30" })
     .check();
-  // Unconfirmed package pricing books one guest only.
-  await expect(page.getByLabel(/jumlah tamu|number of guests/i)).toHaveValue(
-    "1",
+  // Unconfirmed package pricing books one guest only (static single-guest row).
+  await expect(page.locator("[data-booking-single-guest]")).toContainText(
+    /1 (orang|person)/i,
   );
   await page
     .getByLabel(/catatan|notes/i)
@@ -287,7 +294,9 @@ test("verified customers persist one booking and cannot view another customer's 
 
   await expect(page).toHaveURL(bookingPageUrl);
   await configureNezukoRegularWithExtension(page);
-  await expect(page.getByText("Rp 365.000", { exact: true })).toBeVisible();
+  await expect(page.locator(".summary-card .summary-total .amt")).toHaveText(
+    "Rp 365.000",
+  );
 
   await fillBookingDetails(page);
   await page.keyboard.press("Tab");
@@ -338,7 +347,9 @@ test("verified customers persist one booking and cannot view another customer's 
   await expect(page.getByLabel(/nomor whatsapp|whatsapp number/i)).toHaveValue(
     "+62 812-2222-3333",
   );
-  await expect(page.getByLabel(/jumlah tamu|number of guests/i)).toHaveValue("1");
+  await expect(page.locator("[data-booking-single-guest]")).toContainText(
+    /1 (orang|person)/i,
+  );
   await expect(page.getByLabel(/catatan|notes/i)).toHaveValue(
     longBookingNotes,
   );
@@ -419,8 +430,11 @@ test("verified customers persist one booking and cannot view another customer's 
     page.getByRole("heading", { level: 1, name: "Nezuko", exact: true }),
   ).toBeVisible();
   await expect(page.locator("[data-booking-reference]")).toHaveText(reference);
-  await expect(page.getByText(/menunggu|pending/i)).toBeVisible();
-  await expect(page.getByText(/150 (menit|min)/i)).toBeVisible();
+  await expect(page.locator(".booking-status")).toHaveText(/menunggu|pending/i);
+  await expect(page.locator("[data-booking-pending-banner]")).toBeVisible();
+  await expect(page.locator("[data-booking-steps] li")).toHaveCount(3);
+  await expect(page.locator("[data-booking-again]")).toHaveCount(0);
+  await expect(page.getByText(/150 (menit|min)/i).first()).toBeVisible();
   await expect(page.getByText("Rp 365.000", { exact: true })).toBeVisible();
 
   const downloadPromise = page.waitForEvent("download");

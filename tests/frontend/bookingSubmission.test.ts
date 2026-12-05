@@ -200,10 +200,13 @@ async function completeDetails(
 ) {
   await wrapper.get<HTMLInputElement>("#f-name").setValue(" Nadia Lestari ");
   await wrapper.get<HTMLInputElement>("#f-phone").setValue("+62 812-3456-7890");
-  await wrapper.get<HTMLInputElement>("#f-date").setValue("2099-09-06");
+  await wrapper.get('[data-date="2099-09-06"]').trigger("click");
   await wrapper.get('#f-time input[value="09:00"]').setValue(true);
-  // Unconfirmed pricing offers one guest only; verified packages pass a group size.
-  await wrapper.get<HTMLSelectElement>("#f-guests").setValue(guests);
+  // Unconfirmed pricing renders a static single-guest line; verified multi-guest packages render a select.
+  const guestSelect = wrapper.find<HTMLSelectElement>("#f-guests");
+  if (guestSelect.exists()) {
+    await guestSelect.setValue(guests);
+  }
   await wrapper
     .get<HTMLTextAreaElement>("#f-notes")
     .setValue(" Prefer quiet room. ");
@@ -333,7 +336,9 @@ describe("reviewed booking submission", () => {
     expect(wrapper.get<HTMLInputElement>("#f-phone").element.value).toBe(
       "+62 812-3456-7890",
     );
-    expect(wrapper.get<HTMLSelectElement>("#f-guests").element.value).toBe("1");
+    expect(wrapper.get("[data-booking-single-guest]").text()).toContain(
+      "1 person",
+    );
     expect(wrapper.get<HTMLTextAreaElement>("#f-notes").element.value).toBe(
       " Prefer quiet room. ",
     );
@@ -470,7 +475,9 @@ describe("reviewed booking submission", () => {
     const wrapper = mountBooking();
 
     await completeDetails(wrapper);
-    await wrapper.get<HTMLSelectElement>("#f-guests").setValue("1");
+    expect(wrapper.get("[data-booking-single-guest]").text()).toContain(
+      "1 orang",
+    );
     await wrapper.get<HTMLTextAreaElement>("#f-notes").setValue("");
     await wrapper.get("form").trigger("submit");
 
@@ -518,9 +525,11 @@ describe("reviewed booking submission", () => {
       },
     });
 
-    expect(wrapper.get<HTMLInputElement>("#f-date").element.value).toBe(
-      "2099-09-06",
-    );
+    expect(
+      wrapper
+        .find('td[aria-selected="true"] [data-date="2099-09-06"]')
+        .exists(),
+    ).toBe(true);
     expect(
       wrapper.get<HTMLInputElement>('#f-time input[value="09:00"]').element
         .checked,
@@ -528,7 +537,9 @@ describe("reviewed booking submission", () => {
     expect(wrapper.get<HTMLTextAreaElement>("#f-notes").element.value).toBe(
       "Quiet room",
     );
-    expect(wrapper.get<HTMLSelectElement>("#f-guests").element.value).toBe("1");
+    expect(wrapper.get("[data-booking-single-guest]").text()).toContain(
+      "1 person",
+    );
   });
 
   // Flow review F7: the review step and summary showed the date as 2099-09-06.
@@ -592,15 +603,15 @@ describe("reviewed booking submission", () => {
     await wrapper.vm.$nextTick();
 
     expect(wrapper.find("[data-booking-confirm]").exists()).toBe(false);
-    expect(wrapper.get<HTMLInputElement>("#f-date").element.value).toBe(
-      "2099-09-06",
+    expect(
+      wrapper
+        .find('td[aria-selected="true"] [data-date="2099-09-06"]')
+        .exists(),
+    ).toBe(true);
+    expect(wrapper.get("#f-date").attributes("aria-invalid")).toBe("true");
+    expect(wrapper.get("#f-date").attributes("aria-describedby")).toContain(
+      "f-date-error",
     );
-    expect(
-      wrapper.get<HTMLInputElement>("#f-date").attributes("aria-invalid"),
-    ).toBe("true");
-    expect(
-      wrapper.get<HTMLInputElement>("#f-date").attributes("aria-describedby"),
-    ).toContain("f-date-error");
     expect(wrapper.get("#f-date-error").text()).toBe(
       "Please choose a future appointment date.",
     );
@@ -759,10 +770,13 @@ describe("reviewed booking submission", () => {
 
     const bar = wrapper.get("[data-booking-phone-total]");
     expect(bar.text()).toContain("90 min");
-    expect(bar.get("strong").text()).toBe("Estimated total: Rp 265.000");
-    // It sits right above the submit button, inside the form.
+    expect(bar.get("strong").text()).toBe("Rp 265.000");
+    expect(bar.get("[data-booking-phone-submit]").text()).toBe(
+      "Review booking",
+    );
+    // It sits right above the desktop submit button, inside the form.
     expect(bar.element.nextElementSibling).toBe(
-      wrapper.get('form button[type="submit"]').element,
+      wrapper.get("form button.bk-submit").element,
     );
   });
 
@@ -783,7 +797,7 @@ describe("reviewed booking submission", () => {
     ).toHaveLength(1);
   });
 
-  it("leaves the extension row empty until a length is chosen", async () => {
+  it("omits base duration and extension breakdown rows until an extension is chosen", async () => {
     const wrapper = mount(Booking, {
       props: {
         packages,
@@ -799,11 +813,21 @@ describe("reviewed booking submission", () => {
     const extensionRow = () =>
       wrapper
         .findAll(".summary-card .summary-row")
-        .find((row) => row.text().startsWith("Extension"))!;
-    expect(extensionRow().text()).toBe("Extension—");
+        .find((row) => row.text().startsWith("Extension"));
+    const baseDurationRow = () =>
+      wrapper
+        .findAll(".summary-card .summary-row")
+        .find((row) => row.text().startsWith("Base duration"));
+    expect(extensionRow()).toBeUndefined();
+    expect(baseDurationRow()).toBeUndefined();
 
     await wrapper.get('button[data-duration="90"]').trigger("click");
-    expect(extensionRow().text()).toBe("ExtensionNo extension");
+    expect(extensionRow()).toBeUndefined();
+    expect(baseDurationRow()).toBeUndefined();
+
+    await wrapper.get('input[value="nezuko-regular-extra-60"]').setValue(true);
+    expect(baseDurationRow()?.text()).toContain("90 min");
+    expect(extensionRow()?.text()).toContain("60 min");
   });
 
   it("shows every distinct server selection error in the associated configuration group", async () => {
@@ -841,7 +865,7 @@ describe("reviewed booking submission", () => {
 
     await wrapper.get<HTMLInputElement>("#f-name").setValue("Ayu Lestari");
     await wrapper.get<HTMLInputElement>("#f-phone").setValue("  ");
-    await wrapper.get<HTMLInputElement>("#f-date").setValue("2099-09-06");
+    await wrapper.get('[data-date="2099-09-06"]').trigger("click");
     await wrapper.get('#f-time input[value="09:00"]').setValue(true);
 
     await wrapper.get("form").trigger("submit");

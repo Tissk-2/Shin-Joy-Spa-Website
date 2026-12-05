@@ -13,7 +13,6 @@ const viewports = [
 ] as const;
 
 const menuRoutes = [
-  { path: "/", section: "#menu", name: "home-menu" },
   {
     path: "/services",
     section: ".public-catalog--page",
@@ -130,7 +129,7 @@ test("treatment menus compare published prices, disclose extras accessibly, and 
         `/booking?service=${expected.slug}`,
       );
       expect((await bookingLink.boundingBox())?.height).toBeGreaterThanOrEqual(48);
-      await expect(card.getByRole("note")).toContainText(/akun|account/i);
+      await expect(card.locator("[data-booking-auth-note]")).toHaveCount(0);
 
       const optionalPrice = expected.optionalPrice;
       const doubleDetails = card.locator("details").first();
@@ -270,11 +269,13 @@ test("treatment menus compare published prices, disclose extras accessibly, and 
             exact: true,
           }),
         });
-      await card.getByRole("link", { name: /reservasi|book/i }).click();
-      await expect(page).toHaveURL(/\/login$/);
-      await expect(page.locator("[data-booking-auth-context]")).toContainText(
-        slug === "nezuko" ? "Nezuko" : "Nezuko VIP",
+      await card
+        .getByRole("link", { name: /reservasi|book|pilih jadwal|choose time/i })
+        .click();
+      await expect(page).toHaveURL(
+        new RegExp(`/booking\\?(?=.*service=${slug})`),
       );
+      await expect(page.locator("[data-booking-guest-gate]")).toBeVisible();
       await page.context().clearCookies();
     }
   }
@@ -354,9 +355,7 @@ test("optional treatment sections show stateful indicators across locales and vi
             `/booking?service=${expected.slug}`,
           );
           expect((await bookingLink.boundingBox())?.height).toBeGreaterThanOrEqual(48);
-          await expect(card.getByRole("note")).toContainText(
-            locale === "id" ? /akun|verifikasi/i : /account|verify/i,
-          );
+          await expect(card.locator("[data-booking-auth-note]")).toHaveCount(0);
 
           const disclosures = card.locator("details");
           await expect(disclosures).toHaveCount(2);

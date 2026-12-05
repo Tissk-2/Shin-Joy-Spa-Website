@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { registerCustomer, verifyCustomer } from "./helpers/auth";
+import { futureDate, pickCalendarDate } from "./helpers/dates";
 import { resetTestingDatabase } from "./testing-environment";
 
 test.beforeAll(resetTestingDatabase);
@@ -10,12 +11,32 @@ test("Nezuko card goes straight to booking and regular 90 plus extension survive
 }) => {
   await page.goto("/");
   const card = page.getByRole("article", { name: "Nezuko", exact: true });
-  await card.getByRole("link", { name: /reservasi|book/i }).click();
-  await expect(page).toHaveURL(/\/login$/);
-
-  await page
-    .getByRole("link", { name: /create an account|buat akun/i })
+  await expect(card).toHaveAttribute("data-package-variant", "compact");
+  await expect(page.locator("#menu table")).toHaveCount(0);
+  await expect(page.locator("[data-home-full-menu]")).toHaveAttribute(
+    "href",
+    "/services",
+  );
+  await card
+    .getByRole("link", { name: /pilih jadwal|choose time|reservasi|book/i })
     .click();
+  await expect(page).toHaveURL(/\/booking\?(?=.*service=nezuko)/);
+
+  const configurator = page.locator(".package-configurator");
+  await configurator.getByRole("radio", { name: /regular|reguler/i }).click();
+  await configurator.getByRole("radio", { name: /90/ }).click();
+  await configurator.getByRole("checkbox", { name: /60/ }).check();
+  await expect(page.locator(".summary-card .summary-total .amt")).toHaveText(
+    "Rp 365.000",
+  );
+  await pickCalendarDate(page, futureDate(20));
+  await page
+    .getByRole("radiogroup", { name: /^waktu$|^time$/i })
+    .getByRole("radio", { name: "10:30" })
+    .check();
+  await page.locator("[data-booking-handoff-register]").click();
+  await expect(page).toHaveURL(/\/register$/);
+
   await registerCustomer(page, "menu-direct@example.com", {
     navigate: false,
   });
@@ -27,12 +48,9 @@ test("Nezuko card goes straight to booking and regular 90 plus extension survive
 
   await expect(page).toHaveURL(/\/booking\?(?=.*service=nezuko)/);
   expect(new URL(page.url()).searchParams.get("service")).toBe("nezuko");
-
-  const configurator = page.locator(".package-configurator");
-  await configurator.getByRole("radio", { name: /regular|reguler/i }).click();
-  await configurator.getByRole("radio", { name: /90/ }).click();
-  await configurator.getByRole("checkbox", { name: /60/ }).check();
-  await expect(page.getByText("Rp 365.000", { exact: true })).toBeVisible();
+  await expect(page.locator(".summary-card .summary-total .amt")).toHaveText(
+    "Rp 365.000",
+  );
 });
 
 test("Nezuko VIP double therapist plus 30 minutes totals 90 minutes and Rp450.000", async ({
@@ -101,7 +119,9 @@ test("About anchor and booking round trip keep browsing cards and lower content 
   for (const card of await cards.all()) {
     await expect(card.getByRole("link")).toHaveCount(1);
     await expect(
-      card.getByRole("link", { name: /reservasi|book/i }),
+      card.getByRole("link", {
+        name: /pilih jadwal|choose time|reservasi|book/i,
+      }),
     ).toHaveAttribute("href", /^\/booking\?service=[a-z0-9-]+$/);
     await expect(card.getByRole("radio")).toHaveCount(0);
     await expect(card.getByRole("checkbox")).toHaveCount(0);
@@ -130,7 +150,7 @@ test("About anchor and booking round trip keep browsing cards and lower content 
 
   await page
     .getByRole("article", { name: "Nezuko", exact: true })
-    .getByRole("link", { name: /reservasi|book/i })
+    .getByRole("link", { name: /pilih jadwal|choose time|reservasi|book/i })
     .click();
   await expect(page).toHaveURL(/\/booking\?(?=.*service=nezuko)/);
   await expect(page.locator(".package-configurator")).toBeVisible();
@@ -155,7 +175,9 @@ test("hostile booking query values clear selection and cannot alter official tot
   await page.goto(
     "/booking?service=nezuko&mode=regular&duration=90&extension=nezuko-regular-extra-60",
   );
-  await expect(page.getByText("Rp 365.000", { exact: true })).toBeVisible();
+  await expect(page.locator(".summary-card .summary-total .amt")).toHaveText(
+    "Rp 365.000",
+  );
 
   await page.goto(
     "/booking?service=nezuko&mode=regular&duration=999&extension=nezuko-vip-double-extra-30",

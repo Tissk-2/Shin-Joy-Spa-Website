@@ -2,6 +2,7 @@ import { mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import Home from "@/pages/Home.vue";
+import Services from "@/pages/Services.vue";
 import Booking from "@/pages/Booking.vue";
 import Show from "@/pages/bookings/Show.vue";
 import {
@@ -236,9 +237,15 @@ describe("public contact information", () => {
 
     expect(wrapper.get("#contact").text()).toContain(address);
     expect(wrapper.get("#contact").text()).toContain(phone);
-    expect(wrapper.get(".catalog-menu-footer").text()).toContain(address);
+    expect(wrapper.find(".catalog-menu-footer").exists()).toBe(false);
     expect(wrapper.get(".footer-contact").text()).toContain(address);
     expect(wrapper.get(".footer-contact").text()).toContain(phone);
+
+    const servicesWrapper = mount(Services, { props: { categories: [] } });
+    expect(servicesWrapper.get(".catalog-menu-footer").text()).toContain(
+      address,
+    );
+    servicesWrapper.unmount();
 
     const embed = new URL(wrapper.get("#contact iframe").attributes("src")!);
     const directions = new URL(

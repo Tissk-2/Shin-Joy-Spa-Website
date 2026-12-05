@@ -69,14 +69,16 @@ class BookingAvailabilityTest extends TestCase
         return '/booking/availability?'.http_build_query($this->selection($selection));
     }
 
-    public function test_auth_verification_and_disabled_requests_never_read_schedule_or_catalog(): void
+    public function test_disabled_requests_never_read_schedule_or_catalog_for_guests_or_customers(): void
     {
-        $this->getJson($this->url())->assertUnauthorized();
-        $this->actingAs(User::factory()->unverified()->create())->getJson($this->url())->assertForbidden();
         $user = User::factory()->create();
         Schema::drop('booking_settings');
         DB::enableQueryLog();
         DB::flushQueryLog();
+        $this->getJson($this->url())->assertStatus(503)
+            ->assertJsonPath('code', 'availability_unavailable')->assertHeader('Cache-Control', 'no-store, private');
+        $this->actingAs(User::factory()->unverified()->create())->getJson($this->url())->assertStatus(503)
+            ->assertJsonPath('code', 'availability_unavailable')->assertHeader('Cache-Control', 'no-store, private');
         $this->actingAs($user)->getJson($this->url())->assertStatus(503)
             ->assertJsonPath('code', 'availability_unavailable')->assertHeader('Cache-Control', 'no-store, private');
         foreach (DB::getQueryLog() as $query) {
@@ -94,25 +96,28 @@ class BookingAvailabilityTest extends TestCase
         app(RoomAvailabilityQuery::class)->forSelection($this->selection());
     }
 
-    public function test_success_has_exact_private_projection_23_starts_and_preserves_occupied_slots(): void
+    public function test_success_has_redacted_aggregate_projection_23_starts_and_preserves_occupied_slots(): void
     {
         $room = $this->fixture();
         RoomBlock::create(['room_id' => $room->id, 'starts_at' => '2026-10-26 02:00:00', 'ends_at' => '2026-10-26 03:00:00', 'reason' => 'Secret maintenance']);
         $this->room('small', 2);
-        $response = $this->actingAs(User::factory()->create())->getJson($this->url());
+        $response = $this->getJson($this->url());
         $response->assertOk()->assertHeader('Cache-Control', 'no-store, private')->assertJsonCount(23, 'slots');
         $data = $response->json();
         $this->assertSame(['generated_at', 'slots'], array_keys($data));
         $this->assertSame('2026-10-25T23:00:00.123456Z', $data['generated_at']);
-        $this->assertSame(['start_at', 'rooms', 'has_waiting_requests'], array_keys($data['slots'][0]));
-        $this->assertFalse($data['slots'][0]['has_waiting_requests']);
+        $this->assertSame(['start_at', 'available_rooms', 'total_rooms', 'has_waiting_requests'], array_keys($data['slots'][0]));
+        $this->assertArrayNotHasKey('rooms', $data['slots'][0]);
         $this->assertArrayNotHasKey('waiting_requests_count', $data['slots'][0]);
+        $this->assertFalse($data['slots'][0]['has_waiting_requests']);
         $this->assertSame('2026-10-26T02:00:00.000000Z', $data['slots'][0]['start_at']);
         $this->assertSame('2026-10-26T13:00:00.000000Z', $data['slots'][22]['start_at']);
-        $this->assertSame(['small', 'room'], array_column($data['slots'][0]['rooms'], 'code'));
-        $this->assertSame(['code', 'name', 'type', 'capacity', 'available'], array_keys($data['slots'][0]['rooms'][0]));
-        $this->assertFalse($data['slots'][0]['rooms'][1]['available']);
-        $this->assertTrue($data['slots'][2]['rooms'][1]['available']);
+        $this->assertSame(1, $data['slots'][0]['available_rooms']);
+        $this->assertSame(2, $data['slots'][0]['total_rooms']);
+        $this->assertSame(2, $data['slots'][2]['available_rooms']);
+        $this->assertSame(2, $data['slots'][2]['total_rooms']);
+        $this->assertStringNotContainsString('small', $response->getContent() ?: '');
+        $this->assertStringNotContainsString('Secret maintenance', $response->getContent() ?: '');
     }
 
     public function test_strict_inputs_and_direct_callers_reject_noncanonical_values_before_database(): void
@@ -186,7 +191,7 @@ class BookingAvailabilityTest extends TestCase
         $this->assertSame(['upper'], array_column($query->forSelection($this->selection(['room_type' => 'VIP']))['slots'][0]['rooms'], 'code'));
         $this->assertSame([], $query->forSelection($this->selection(['room_type' => 'ViP']))['slots'][0]['rooms']);
         $this->actingAs(User::factory()->create())->getJson($this->url(['room_type' => 'vip']))
-            ->assertOk()->assertJsonPath('slots.0.rooms.0.code', 'lower-first')->assertJsonCount(2, 'slots.0.rooms');
+            ->assertOk()->assertJsonPath('slots.0.total_rooms', 2)->assertJsonPath('slots.0.available_rooms', 2);
     }
 
     public function test_catalog_extension_total_controls_closing_and_rejects_wrong_or_hidden_choices(): void
@@ -318,15 +323,17 @@ class BookingAvailabilityTest extends TestCase
         $this->withServerVariables(['REMOTE_ADDR' => '10.2.0.1'])->getJson($this->url(['extra' => 'rejected before validation']))->assertStatus(429);
     }
 
-    public function test_ip_rate_limit_counts_independent_users_and_auth_precedes_throttle(): void
+    public function test_ip_rate_limit_counts_independent_users_and_guests(): void
     {
         $users = User::factory()->count(3)->create();
         for ($request = 0; $request < 120; $request++) {
             $this->actingAs($users[$request % 3])->withServerVariables(['REMOTE_ADDR' => '10.3.0.1'])
                 ->getJson($this->url())->assertStatus(503);
         }
-        $this->actingAs($users[0])->getJson($this->url(['extra' => 'rejected before validation']))->assertStatus(429);
-        $this->actingAs(User::factory()->unverified()->create())->getJson($this->url())->assertForbidden();
+        $this->actingAs($users[0])->withServerVariables(['REMOTE_ADDR' => '10.3.0.1'])
+            ->getJson($this->url(['extra' => 'rejected before validation']))->assertStatus(429);
+        $this->actingAs(User::factory()->unverified()->create())->withServerVariables(['REMOTE_ADDR' => '10.3.0.1'])
+            ->getJson($this->url())->assertStatus(429);
     }
 
     public function test_unexpected_database_failure_propagates_instead_of_becoming_unavailable(): void
@@ -618,10 +625,10 @@ class BookingAvailabilityTest extends TestCase
         ];
         $user = User::factory()->create();
 
-        // Auth & validation guards.
-        $this->getJson('/booking/availability/month?'.http_build_query($monthParams))->assertUnauthorized();
+        // Guests and unverified accounts can observe full dates read-only; malformed inputs return 422.
+        $this->getJson('/booking/availability/month?'.http_build_query($monthParams))->assertOk();
         $this->actingAs(User::factory()->unverified()->create())
-            ->getJson('/booking/availability/month?'.http_build_query($monthParams))->assertForbidden();
+            ->getJson('/booking/availability/month?'.http_build_query($monthParams))->assertOk();
         $this->actingAs($user)
             ->getJson('/booking/availability/month?'.http_build_query([...$monthParams, 'month' => '2026-13']))
             ->assertUnprocessable()->assertJsonValidationErrors('month');

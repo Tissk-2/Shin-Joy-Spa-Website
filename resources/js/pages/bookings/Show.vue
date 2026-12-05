@@ -1,15 +1,24 @@
 <script setup lang="ts">
 import { Head, Link, router } from "@inertiajs/vue3";
-import { ArrowLeft } from "lucide-vue-next";
+import {
+  ArrowLeft,
+  CalendarPlus,
+  CheckCircle2,
+  Clock,
+  MapPin,
+  Navigation,
+} from "lucide-vue-next";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { useContactInformation } from "@/composables/useContactInformation";
 import { useLanguage } from "@/composables/useLanguage";
 import MainLayout from "@/layouts/MainLayout.vue";
 import { downloadBookingCard } from "@/lib/bookingCard";
+import { downloadBookingIcs } from "@/lib/calendar";
 import { bookingUrl } from "@/lib/serviceSelection";
 import type {
   BookingChoiceData,
   BookingDetailData,
+  BookingReviewExpectationData,
   BookingStatus,
   MidtransConfigData,
 } from "@/types";
@@ -32,6 +41,8 @@ declare global {
 
 const props = defineProps<{
   booking: BookingDetailData;
+  justSubmitted?: boolean;
+  reviewExpectation?: BookingReviewExpectationData | null;
   midtrans?: MidtransConfigData | null;
 }>();
 
@@ -104,6 +115,170 @@ const canStillChange = computed(
     visitAhead.value &&
     ["pending", "awaiting_payment", "confirmed"].includes(props.booking.status),
 );
+const isPending = computed(() => props.booking.status === "pending");
+const isConfirmedUpcoming = computed(
+  () => props.booking.status === "confirmed" && visitAhead.value,
+);
+const showBookAgain = computed(
+  () =>
+    !isPending.value &&
+    !isConfirmedUpcoming.value &&
+    props.booking.status !== "awaiting_payment",
+);
+const hasNotes = computed(() => Boolean(props.booking.notes?.trim()));
+const expectationText = computed(() => {
+  const info = props.reviewExpectation;
+  if (!info) return tr("bookings.expect.fallback");
+  if (info.withinHours === true) {
+    if (info.targetMinutes && info.hoursLabel) {
+      return tr("bookings.expect.inHours", {
+        minutes: info.targetMinutes,
+        hours: info.hoursLabel,
+      });
+    }
+    if (info.hoursLabel) {
+      return tr("bookings.expect.inHoursNoTarget", { hours: info.hoursLabel });
+    }
+    return tr("bookings.expect.fallback");
+  }
+  if (info.withinHours === false && info.nextOpenLabel) {
+    return tr("bookings.expect.outOfHours", { nextOpen: info.nextOpenLabel });
+  }
+  return tr("bookings.expect.fallback");
+});
+const channelText = computed(() => {
+  const hasPhone = Boolean(props.booking.customer.phone?.trim());
+  const emailsOn = props.reviewExpectation?.customerEmailsEnabled === true;
+  if (hasPhone) {
+    return tr(
+      emailsOn ? "bookings.expect.channelWaEmail" : "bookings.expect.channelWa",
+    );
+  }
+  return tr(
+    emailsOn
+      ? "bookings.expect.channelNoPhoneEmail"
+      : "bookings.expect.channelNoPhone",
+  );
+});
+
+// Pending requests poll every 60 seconds while the tab is visible.
+const POLL_INTERVAL_MS = 60_000;
+const checkingStatus = ref(false);
+const lastCheckedAt = ref(Date.now());
+const lastCheckedTime = computed(() =>
+  new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Jakarta",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date(lastCheckedAt.value)),
+);
+let pollTimer: number | null = null;
+
+function checkStatusNow(): void {
+  if (checkingStatus.value || !isPending.value) return;
+  checkingStatus.value = true;
+  router.reload({
+    only: ["booking", "reviewExpectation"],
+    onFinish: () => {
+      lastCheckedAt.value = Date.now();
+      checkingStatus.value = false;
+    },
+  });
+}
+
+function startPolling(): void {
+  if (typeof window === "undefined" || pollTimer !== null) return;
+  pollTimer = window.setInterval(() => {
+    if (document.visibilityState === "visible") {
+      checkStatusNow();
+    }
+  }, POLL_INTERVAL_MS);
+}
+
+function stopPolling(): void {
+  if (pollTimer === null) return;
+  window.clearInterval(pollTimer);
+  pollTimer = null;
+}
+
+function handleVisibilityChange(): void {
+  if (
+    isPending.value &&
+    document.visibilityState === "visible" &&
+    Date.now() - lastCheckedAt.value >= POLL_INTERVAL_MS
+  ) {
+    checkStatusNow();
+  }
+}
+
+watch(
+  isPending,
+  (pending) => {
+    if (pending) startPolling();
+    else stopPolling();
+  },
+  { immediate: true },
+);
+
+// Lazy-load the arrival map on confirmed upcoming visits so initial render stays light.
+const mapLoaded = ref(false);
+const mapContainer = ref<HTMLElement | null>(null);
+let mapObserver: IntersectionObserver | null = null;
+
+function setupMapObserver(): void {
+  if (!isConfirmedUpcoming.value || mapLoaded.value) return;
+  const container = mapContainer.value;
+  if (!container) return;
+  if (typeof IntersectionObserver === "undefined") {
+    mapLoaded.value = true;
+    return;
+  }
+  mapObserver?.disconnect();
+  mapObserver = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      mapLoaded.value = true;
+      mapObserver?.disconnect();
+      mapObserver = null;
+    },
+    { rootMargin: "250px 0px" },
+  );
+  mapObserver.observe(container);
+}
+
+onMounted(() => {
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+  }
+  setupMapObserver();
+});
+
+watch(isConfirmedUpcoming, (active) => {
+  if (active) {
+    void nextTick(setupMapObserver);
+  } else {
+    mapObserver?.disconnect();
+    mapObserver = null;
+  }
+});
+
+onUnmounted(() => {
+  stopPolling();
+  if (typeof document !== "undefined") {
+    document.removeEventListener("visibilitychange", handleVisibilityChange);
+  }
+  mapObserver?.disconnect();
+  mapObserver = null;
+});
+
+function addToCalendar(): void {
+  downloadBookingIcs(
+    props.booking,
+    language.value,
+    contactInformation.value.address,
+  );
+}
 // Opens the booking form on the same treatment; the form checks it against
 // today's menu and lets the customer change any part of it.
 const bookAgainUrl = computed(() =>
@@ -466,8 +641,161 @@ async function downloadCard(): Promise<void> {
 
     <section class="section booking-detail-section">
       <div class="container booking-detail">
+        <article
+          v-if="isPending"
+          class="booking-pending-banner"
+          data-booking-pending-banner
+          :data-booking-just-submitted="justSubmitted ? '' : undefined"
+        >
+          <div class="booking-pending-banner__head">
+            <CheckCircle2
+              v-if="justSubmitted"
+              class="booking-pending-banner__icon booking-pending-banner__icon--sent"
+              aria-hidden="true"
+            />
+            <Clock
+              v-else
+              class="booking-pending-banner__icon"
+              aria-hidden="true"
+            />
+            <h2>
+              {{
+                justSubmitted
+                  ? tr("bookings.sentTitle")
+                  : tr("bookings.pendingTitle")
+              }}
+            </h2>
+          </div>
+
+          <ol
+            class="booking-steps"
+            :aria-label="tr('bookings.stepsLabel')"
+            data-booking-steps
+          >
+            <li class="booking-step booking-step--done">
+              <span class="booking-step__dot" aria-hidden="true"></span>
+              <span>{{ tr("bookings.step.sent") }}</span>
+            </li>
+            <li class="booking-step booking-step--current" aria-current="step">
+              <span class="booking-step__dot" aria-hidden="true"></span>
+              <span>{{ tr("bookings.step.review") }}</span>
+            </li>
+            <li class="booking-step booking-step--upcoming">
+              <span class="booking-step__dot" aria-hidden="true"></span>
+              <span>{{ tr("bookings.step.confirmed") }}</span>
+            </li>
+          </ol>
+
+          <p class="booking-pending-banner__expect" data-booking-expectation>
+            {{ expectationText }}
+          </p>
+          <p class="booking-pending-banner__channel" data-booking-channel-note>
+            {{ channelText }}
+          </p>
+          <p
+            v-if="statusNote"
+            class="booking-status-note booking-status-note--quiet"
+            data-booking-status-note
+          >
+            {{ statusNote }}
+          </p>
+
+          <div class="booking-poll">
+            <span>
+              {{ tr("bookings.poll.auto") }}
+              {{ tr("bookings.poll.checkedAt", { time: lastCheckedTime }) }}
+            </span>
+            <button
+              type="button"
+              class="booking-poll__button"
+              data-booking-check-now
+              :disabled="checkingStatus"
+              @click="checkStatusNow"
+            >
+              {{
+                checkingStatus
+                  ? tr("bookings.poll.checking")
+                  : tr("bookings.poll.checkNow")
+              }}
+            </button>
+          </div>
+        </article>
+
+        <article
+          v-else-if="isConfirmedUpcoming"
+          class="booking-arrival"
+          data-booking-arrival
+        >
+          <div class="booking-arrival__body">
+            <p class="booking-arrival__eyebrow">
+              {{ tr("bookings.arrival.eyebrow") }}
+            </p>
+            <h2>{{ tr("bookings.arrival.title") }}</h2>
+            <p class="booking-arrival__when">
+              {{ formatDate(props.booking.appointment.date) }} ·
+              {{ props.booking.appointment.time }}
+              {{ timezoneLabel(props.booking.appointment.timezone) }}
+            </p>
+            <p class="booking-arrival__meta">
+              {{ formatDuration(props.booking.totalDurationMinutes) }}
+              <template v-if="props.booking.room">
+                · {{ tr("bookings.room") }}: {{ props.booking.room }}</template
+              >
+            </p>
+            <p class="booking-arrival__hint">
+              {{ tr("bookings.arrival.hint") }}
+            </p>
+            <p
+              v-if="statusNote"
+              class="booking-status-note booking-status-note--quiet"
+              data-booking-status-note
+            >
+              {{ statusNote }}
+            </p>
+            <address class="booking-arrival__address">
+              <strong>{{ tr("bookings.arrival.addressLabel") }}</strong>
+              <span>{{ contactInformation.address }}</span>
+            </address>
+            <div class="booking-arrival__actions">
+              <a
+                class="btn btn--primary"
+                :href="contactInformation.directionsUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-booking-directions
+              >
+                <Navigation aria-hidden="true" />
+                <span>{{ tr("bookings.arrival.directions") }}</span>
+                <span class="sr-only">{{ tr("bookings.newTab") }}</span>
+              </a>
+              <button
+                type="button"
+                class="btn btn--ghost"
+                data-booking-calendar
+                @click="addToCalendar"
+              >
+                <CalendarPlus aria-hidden="true" />
+                <span>{{ tr("bookings.arrival.addCalendar") }}</span>
+              </button>
+            </div>
+          </div>
+          <div ref="mapContainer" class="booking-arrival__map">
+            <iframe
+              v-if="mapLoaded"
+              :title="tr('loc.title')"
+              :src="contactInformation.mapEmbedUrl"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+            ></iframe>
+            <div v-else class="booking-arrival__map-placeholder">
+              <MapPin aria-hidden="true" />
+              <p>{{ tr("loc.mapNote") }}</p>
+            </div>
+          </div>
+        </article>
+
         <p
-          v-if="statusNote"
+          v-else-if="statusNote"
           class="booking-status-note"
           data-booking-status-note
         >
@@ -677,9 +1005,13 @@ async function downloadCard(): Promise<void> {
             </dl>
           </article>
 
-          <article class="booking-panel booking-notes-panel">
+          <article
+            v-if="hasNotes"
+            class="booking-panel booking-notes-panel"
+            data-booking-notes
+          >
             <h2>{{ tr("bookings.notes") }}</h2>
-            <p>{{ props.booking.notes || tr("bookings.noNotes") }}</p>
+            <p>{{ props.booking.notes }}</p>
           </article>
 
           <article
@@ -729,6 +1061,13 @@ async function downloadCard(): Promise<void> {
         </div>
 
         <div class="booking-actions">
+          <Link
+            v-if="showBookAgain"
+            class="btn btn--primary"
+            :href="bookAgainUrl"
+            data-booking-again
+            >{{ tr("bookings.bookAgain") }}</Link
+          >
           <button
             type="button"
             class="btn btn--ghost"
@@ -741,12 +1080,6 @@ async function downloadCard(): Promise<void> {
           <Link class="btn btn--ghost" href="/bookings">{{
             tr("bookings.backToBookings")
           }}</Link>
-          <Link
-            class="btn btn--primary"
-            :href="bookAgainUrl"
-            data-booking-again
-            >{{ tr("bookings.bookAgain") }}</Link
-          >
         </div>
         <p v-if="downloadError" class="booking-download-error" role="alert">
           {{ tr("bookings.downloadError") }}

@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
 
 import { registerCustomer, verifyCustomer } from "./helpers/auth";
-import { futureDate } from "./helpers/dates";
+import { futureDate, pickCalendarDate } from "./helpers/dates";
 import {
   projectRoot,
   resetTestingDatabase,
@@ -43,7 +43,7 @@ async function requestNezuko(
   await page
     .getByLabel(/nomor whatsapp|whatsapp number/i)
     .fill("+6281234567890");
-  await page.getByLabel(/^tanggal$|^date$/i).fill(date);
+  await pickCalendarDate(page, date);
   await page
     .getByRole("radiogroup", { name: /^waktu$|^time$/i })
     .getByRole("radio", { name: time })
@@ -132,6 +132,10 @@ test("a pay-at-spa request reaches staff, and every decision reaches the custome
   await expect(customer.locator(".booking-status")).toHaveText(
     /terkonfirmasi|confirmed/i,
   );
+  await expect(customer.locator("[data-booking-arrival]")).toBeVisible();
+  await expect(customer.locator("[data-booking-directions]")).toBeVisible();
+  await expect(customer.locator("[data-booking-calendar]")).toBeVisible();
+  await expect(customer.locator("[data-booking-again]")).toHaveCount(0);
   await expect(customer.locator("[data-booking-pay-at-spa]")).toBeVisible();
   await expect(customer.locator("[data-booking-changes]")).toBeVisible();
 
@@ -139,6 +143,8 @@ test("a pay-at-spa request reaches staff, and every decision reaches the custome
   await expect(customer.locator(".booking-status")).toHaveText(
     /dibatalkan|cancelled/i,
   );
+  await expect(customer.locator("[data-booking-arrival]")).toHaveCount(0);
+  await expect(customer.locator("[data-booking-again]")).toBeVisible();
   await expect(customer.locator("[data-booking-status-note]")).toBeVisible();
   await expect(customer.locator("[data-booking-pay-at-spa]")).toHaveCount(0);
   await expect(customer.locator("[data-booking-changes]")).toHaveCount(0);

@@ -1,0 +1,577 @@
+import { flushPromises, mount } from "@vue/test-utils";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
+
+import DateTimePicker from "@/components/booking/DateTimePicker.vue";
+import RoomAvailability from "@/components/booking/RoomAvailability.vue";
+import { buildBookingIcs } from "@/lib/calendar";
+import Booking from "@/pages/Booking.vue";
+import Show from "@/pages/bookings/Show.vue";
+import type {
+  BookingDetailData,
+  BookingReviewExpectationData,
+  Locale,
+  PackageData,
+} from "@/types";
+
+const inertia = vi.hoisted(() => ({
+  page: {
+    url: "/booking",
+    props: {
+      auth: {
+        user: null as null | {
+          id: number;
+          name: string;
+          email: string;
+          phone: string;
+          email_verified_at: string | null;
+        },
+        canAccessAdmin: false,
+      },
+      locale: "en" as Locale,
+      flash: {},
+      catalog: { packages: [] },
+    },
+  },
+  routerPosts: [] as Array<{ url: string; data: Record<string, unknown> }>,
+  reloads: [] as Array<{
+    only?: string[];
+    onFinish?: () => void;
+  }>,
+}));
+
+vi.mock("@inertiajs/vue3", async () => {
+  const { reactive } = await import("vue");
+  const page = reactive(inertia.page);
+  inertia.page = page;
+
+  return {
+    Head: "span",
+    Link: "a",
+    router: {
+      post: vi.fn(
+        (
+          url: string,
+          data: Record<string, unknown>,
+          options?: { onFinish?: () => void },
+        ) => {
+          inertia.routerPosts.push({ url, data });
+          options?.onFinish?.();
+        },
+      ),
+      reload: vi.fn((options?: { only?: string[]; onFinish?: () => void }) => {
+        inertia.reloads.push(options ?? {});
+        options?.onFinish?.();
+      }),
+    },
+    usePage: () => inertia.page,
+    useForm: (initial: Record<string, unknown>) => {
+      const form = reactive({
+        ...initial,
+        errors: {} as Record<string, string>,
+        processing: false,
+        transform: (fn: (data: Record<string, unknown>) => unknown) => {
+          void fn;
+          return form;
+        },
+        post: vi.fn(),
+        clearErrors: vi.fn(),
+      });
+      return form;
+    },
+  };
+});
+
+const packages: PackageData[] = [
+  {
+    slug: "nezuko",
+    nameId: "Nezuko",
+    nameEn: "Nezuko",
+    isVip: false,
+    descId: "Pijat lembut.",
+    descEn: "Gentle massage.",
+    longId: "",
+    longEn: "",
+    benefitId: null,
+    benefitEn: null,
+    image: "/img/nezuko.jpg",
+    gallery: [],
+    variants: [
+      { code: "n60", mode: "regular", duration: 60, price: 199000 },
+      { code: "n90", mode: "regular", duration: 90, price: 265000 },
+    ],
+    extensions: [],
+    pricingBasis: "per_person",
+    minGuests: 1,
+    maxGuests: 3,
+    pricingVerified: true,
+  },
+];
+
+const baseDetail: BookingDetailData = {
+  reference: "SJ-AB23CD45",
+  status: "pending",
+  package: {
+    slug: "nezuko",
+    nameId: "Nezuko Tenang",
+    nameEn: "Calm Nezuko",
+    isVip: false,
+  },
+  treatmentMode: "regular",
+  appointment: {
+    date: "2099-09-06",
+    time: "14:30",
+    timezone: "Asia/Jakarta",
+  },
+  guests: 1,
+  totalDurationMinutes: 90,
+  totalPriceIdr: 265000,
+  customer: {
+    name: "Nadia Lestari",
+    email: "nadia@example.test",
+    phone: "+62 812-3456-7890",
+  },
+  base: {
+    choiceCode: "n90",
+    durationMinutes: 90,
+    priceIdr: 265000,
+  },
+  extension: null,
+  notes: null,
+  room: "Anggrek Suite",
+  paymentPreference: "at_spa",
+  pricingVerified: true,
+};
+
+describe("buildBookingIcs", () => {
+  it("converts Asia/Jakarta appointment times to UTC, escapes RFC 5545 text, and uses CRLF endings", () => {
+    const ics = buildBookingIcs(
+      {
+        ...baseDetail,
+        package: {
+          ...baseDetail.package,
+          nameId: "Nezuko, VIP; Tenang\\1",
+        },
+        room: "Ruang 2, Lantai\\2",
+      },
+      "id",
+      "Jl. Terusan Batubara No. 12, Malang; Jawa Timur\nLantai 2",
+      new Date("2099-09-01T00:00:00Z"),
+    );
+
+    expect(ics.endsWith("\r\n")).toBe(true);
+    expect(ics.replaceAll("\r\n", "")).not.toContain("\n");
+    expect(ics).toContain("BEGIN:VCALENDAR\r\n");
+    expect(ics).toContain("UID:SJ-AB23CD45@shinjoyspa.web.id\r\n");
+    expect(ics).toContain("DTSTAMP:20990901T000000Z\r\n");
+    // 14:30 WIB (+07:00) -> 07:30 UTC; +90 min -> 09:00 UTC.
+    expect(ics).toContain("DTSTART:20990906T073000Z\r\n");
+    expect(ics).toContain("DTEND:20990906T090000Z\r\n");
+    expect(ics).toContain(
+      "SUMMARY:Shin Joy Spa — Nezuko\\, VIP\\; Tenang\\\\1\r\n",
+    );
+    expect(ics).toContain(
+      "LOCATION:Jl. Terusan Batubara No. 12\\, Malang\\; Jawa Timur\\nLantai 2\r\n",
+    );
+    expect(ics).toContain(
+      "DESCRIPTION:Kode reservasi: SJ-AB23CD45\\nDurasi: 90 menit\\nRuangan: Ruang 2\\, Lantai\\\\2\r\n",
+    );
+    expect(ics).toContain("END:VCALENDAR\r\n");
+  });
+
+  it("omits the room line when unassigned and localizes English output", () => {
+    const ics = buildBookingIcs(
+      { ...baseDetail, room: null },
+      "en",
+      "Malang",
+      new Date("2099-09-01T00:00:00Z"),
+    );
+
+    expect(ics).toContain("SUMMARY:Shin Joy Spa — Calm Nezuko\r\n");
+    expect(ics).toContain(
+      "DESCRIPTION:Booking code: SJ-AB23CD45\\nDuration: 90 min\r\n",
+    );
+    expect(ics).not.toContain("Room:");
+  });
+});
+
+describe("Booking page guest & mobile UX", () => {
+  beforeEach(() => {
+    inertia.routerPosts = [];
+    inertia.page.props.locale = "en";
+    inertia.page.props.auth.user = null;
+    Element.prototype.scrollIntoView = vi.fn();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2099-09-01T00:00:00Z"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("lets guests choose a schedule and hand off to register or login without PII fields", async () => {
+    const wrapper = mount(Booking, {
+      props: {
+        packages,
+        selection: {
+          service: "nezuko",
+          mode: "regular",
+          duration: 90,
+          extension: "",
+        },
+        submissionKey: "",
+        accountState: "guest",
+      },
+    });
+
+    expect(wrapper.find("#f-name").exists()).toBe(false);
+    expect(wrapper.find("[data-booking-guest-gate]").exists()).toBe(true);
+    expect(wrapper.find("input[type='date']").exists()).toBe(false);
+
+    await wrapper.get('[data-date="2099-09-06"]').trigger("click");
+    await wrapper.get('#f-time input[value="14:00"]').setValue(true);
+    await wrapper.get("#f-guests").setValue("2");
+
+    await wrapper.get("[data-booking-handoff-register]").trigger("click");
+    expect(inertia.routerPosts).toHaveLength(1);
+    expect(inertia.routerPosts[0]).toEqual({
+      url: "/booking/handoff",
+      data: {
+        intent: "register",
+        service: "nezuko",
+        mode: "regular",
+        duration: 90,
+        extension: "",
+        date: "2099-09-06",
+        time: "14:00",
+        guests: 2,
+      },
+    });
+    expect(inertia.routerPosts[0].data).not.toHaveProperty("notes");
+    expect(inertia.routerPosts[0].data).not.toHaveProperty("name");
+
+    await wrapper.get("[data-booking-handoff-login]").trigger("click");
+    expect(inertia.routerPosts[1]?.data.intent).toBe("login");
+  });
+
+  it("shows the unverified gate for signed-in unverified accounts", () => {
+    inertia.page.props.auth.user = {
+      id: 9,
+      name: "Unverified",
+      email: "unverified@example.test",
+      phone: "",
+      email_verified_at: null,
+    };
+    const wrapper = mount(Booking, {
+      props: {
+        packages,
+        selection: {
+          service: "nezuko",
+          mode: "regular",
+          duration: 60,
+          extension: "",
+        },
+        submissionKey: "",
+        accountState: "unverified",
+      },
+    });
+
+    expect(wrapper.find("[data-booking-unverified-gate]").exists()).toBe(true);
+    expect(wrapper.find("[data-booking-guest-gate]").exists()).toBe(false);
+    expect(wrapper.find("#f-name").exists()).toBe(false);
+  });
+
+  it("explains when a schedule time restored after auth has filled up", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          generated_at: "2099-09-05T12:00:00Z",
+          slots: [
+            {
+              start_at: "2099-09-06T07:00:00Z", // 14:00 WIB (full)
+              available_rooms: 0,
+              total_rooms: 2,
+              has_waiting_requests: false,
+            },
+            {
+              start_at: "2099-09-06T08:00:00Z", // 15:00 WIB (open)
+              available_rooms: 1,
+              total_rooms: 2,
+              has_waiting_requests: false,
+            },
+          ],
+        }),
+      })),
+    );
+    inertia.page.props.auth.user = {
+      id: 7,
+      name: "Nadia",
+      email: "nadia@example.test",
+      phone: "",
+      email_verified_at: "2099-09-01",
+    };
+
+    const wrapper = mount(Booking, {
+      props: {
+        packages,
+        selection: {
+          service: "nezuko",
+          mode: "regular",
+          duration: 60,
+          extension: "",
+        },
+        draft: {
+          date: "2099-09-06",
+          time: "14:00",
+          guests: 1,
+          notes: null,
+        },
+        submissionKey: "018f2f7c-9d0a-7b1b-9a45-3c1f9d0b5a10",
+        accountState: "verified",
+        availabilityEnabled: true,
+      },
+    });
+
+    await flushPromises();
+    const notice = wrapper.get("[data-availability-restored-lost]");
+    expect(notice.text()).toContain("14:00 WIB filled up");
+  });
+
+  it("groups times into Morning/Afternoon/Evening, omits empty groups, and keeps admin defaults intact", () => {
+    const grouped = mount(DateTimePicker, {
+      props: {
+        date: "2099-09-06",
+        time: "",
+        times: ["09:00", "11:30", "16:30"],
+        dateId: "c-date",
+        timeId: "c-time",
+        dateLabel: "Date",
+        timeLabel: "Time",
+        showDateInput: false,
+        groupTimes: true,
+      },
+    });
+    expect(grouped.find("input[type='date']").exists()).toBe(false);
+    expect(grouped.find("#c-date").element.tagName).toBe("DIV");
+    expect(
+      grouped
+        .findAll("[data-picker-group]")
+        .map((node) => node.attributes("data-picker-group")),
+    ).toEqual(["morning", "evening"]);
+
+    const adminDefault = mount(DateTimePicker, {
+      props: {
+        date: "2099-09-06",
+        time: "",
+        times: ["09:00", "14:00", "16:30"],
+        dateId: "staff-date",
+        timeId: "staff-time",
+        dateLabel: "Date",
+        timeLabel: "Time",
+      },
+    });
+    expect(adminDefault.find("input#staff-date[type='date']").exists()).toBe(
+      true,
+    );
+    expect(adminDefault.find("[data-picker-time-groups]").exists()).toBe(false);
+
+    const adminAvailability = mount(RoomAvailability, {
+      props: {
+        language: "en",
+        status: "incomplete",
+        slots: [],
+        selectedTime: "",
+        generatedAt: null,
+      },
+    });
+    expect(
+      adminAvailability.find("[data-room-availability-compact]").exists(),
+    ).toBe(false);
+  });
+});
+
+describe("Booking detail pending states, 60s polling, and confirmed arrival lead", () => {
+  beforeEach(() => {
+    inertia.reloads = [];
+    inertia.page.props.locale = "en";
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2099-09-01T03:00:00Z"));
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      get: () => "visible",
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("renders calm pending banner, 3-step strip, and truthful review expectation variants", () => {
+    const inHours: BookingReviewExpectationData = {
+      targetMinutes: 45,
+      hoursLabel: "09:00–21:00 WIB",
+      withinHours: true,
+      nextOpenLabel: null,
+      customerEmailsEnabled: true,
+    };
+    const justSent = mount(Show, {
+      props: {
+        booking: baseDetail,
+        justSubmitted: true,
+        reviewExpectation: inHours,
+      },
+    });
+    expect(justSent.get("[data-booking-pending-banner] h2").text()).toBe(
+      "Request sent",
+    );
+    expect(justSent.findAll("[data-booking-steps] li")).toHaveLength(3);
+    expect(justSent.get("[data-booking-expectation]").text()).toContain("45");
+    expect(justSent.get("[data-booking-expectation]").text()).toContain(
+      "09:00–21:00 WIB",
+    );
+    expect(justSent.get("[data-booking-channel-note]").text()).toMatch(
+      /WhatsApp.*email/i,
+    );
+    expect(justSent.find("[data-booking-again]").exists()).toBe(false);
+    justSent.unmount();
+
+    const outOfHours = mount(Show, {
+      props: {
+        booking: {
+          ...baseDetail,
+          customer: { ...baseDetail.customer, phone: "" },
+        },
+        justSubmitted: false,
+        reviewExpectation: {
+          targetMinutes: 60,
+          hoursLabel: null,
+          withinHours: false,
+          nextOpenLabel: "Wednesday at 09:00 WIB",
+          customerEmailsEnabled: false,
+        },
+      },
+    });
+    expect(outOfHours.get("[data-booking-pending-banner] h2").text()).toBe(
+      "Waiting for staff confirmation",
+    );
+    expect(outOfHours.get("[data-booking-expectation]").text()).toContain(
+      "Wednesday at 09:00 WIB",
+    );
+    expect(outOfHours.get("[data-booking-channel-note]").text()).not.toMatch(
+      /email/i,
+    );
+    outOfHours.unmount();
+  });
+
+  it("polls every 60s only while pending and visible, and stops on status change or unmount", async () => {
+    let visibility: DocumentVisibilityState = "visible";
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      get: () => visibility,
+    });
+
+    const wrapper = mount(Show, { props: { booking: baseDetail } });
+
+    vi.advanceTimersByTime(59_999);
+    expect(inertia.reloads).toHaveLength(0);
+
+    vi.advanceTimersByTime(1);
+    expect(inertia.reloads).toHaveLength(1);
+    expect(inertia.reloads[0].only).toEqual(["booking", "reviewExpectation"]);
+
+    visibility = "hidden";
+    vi.advanceTimersByTime(120_000);
+    expect(inertia.reloads).toHaveLength(1);
+
+    visibility = "visible";
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(inertia.reloads).toHaveLength(2);
+
+    await wrapper.setProps({
+      booking: { ...baseDetail, status: "confirmed" },
+    });
+    await nextTick();
+    vi.advanceTimersByTime(120_000);
+    expect(inertia.reloads).toHaveLength(2);
+
+    wrapper.unmount();
+  });
+
+  it("shows arrival lead with directions, calendar download, lazy map, and state-aware book-again CTA", async () => {
+    let triggerIntersect: (() => void) | null = null;
+    class FakeObserver {
+      callback: IntersectionObserverCallback;
+      constructor(cb: IntersectionObserverCallback) {
+        this.callback = cb;
+      }
+      observe() {
+        triggerIntersect = () =>
+          this.callback(
+            [{ isIntersecting: true } as IntersectionObserverEntry],
+            this as unknown as IntersectionObserver,
+          );
+      }
+      disconnect = vi.fn();
+    }
+    vi.stubGlobal("IntersectionObserver", FakeObserver);
+
+    const createObjectUrl = vi
+      .spyOn(URL, "createObjectURL")
+      .mockReturnValue("blob:ics-test");
+    const revokeObjectUrl = vi
+      .spyOn(URL, "revokeObjectURL")
+      .mockImplementation(() => {});
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => {});
+
+    const upcomingConfirmed = mount(Show, {
+      props: {
+        booking: { ...baseDetail, status: "confirmed" },
+      },
+    });
+    expect(upcomingConfirmed.find("[data-booking-arrival]").exists()).toBe(
+      true,
+    );
+    expect(
+      upcomingConfirmed.get("[data-booking-directions]").attributes("href"),
+    ).toContain("google.com/maps");
+    expect(
+      upcomingConfirmed.find("[data-booking-arrival] iframe").exists(),
+    ).toBe(false);
+    triggerIntersect?.();
+    await nextTick();
+    expect(
+      upcomingConfirmed.find("[data-booking-arrival] iframe").exists(),
+    ).toBe(true);
+
+    await upcomingConfirmed.get("[data-booking-calendar]").trigger("click");
+    expect(createObjectUrl).toHaveBeenCalledTimes(1);
+    expect(clickSpy).toHaveBeenCalledTimes(1);
+    expect(upcomingConfirmed.find("[data-booking-again]").exists()).toBe(false);
+    upcomingConfirmed.unmount();
+
+    for (const status of ["completed", "cancelled", "no_show"] as const) {
+      const finished = mount(Show, {
+        props: { booking: { ...baseDetail, status } },
+      });
+      expect(finished.find("[data-booking-again]").exists()).toBe(true);
+      expect(finished.find("[data-booking-arrival]").exists()).toBe(false);
+      finished.unmount();
+    }
+
+    const awaitingPayment = mount(Show, {
+      props: { booking: { ...baseDetail, status: "awaiting_payment" } },
+    });
+    expect(awaitingPayment.find("[data-booking-again]").exists()).toBe(false);
+    awaitingPayment.unmount();
+
+    clickSpy.mockRestore();
+    createObjectUrl.mockRestore();
+    revokeObjectUrl.mockRestore();
+  });
+});

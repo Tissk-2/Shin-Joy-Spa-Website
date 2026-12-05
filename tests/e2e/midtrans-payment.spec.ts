@@ -7,7 +7,7 @@ import {
   registerCustomer,
   verifyCustomer,
 } from "./helpers/auth";
-import { futureDate } from "./helpers/dates";
+import { futureDate, pickCalendarDate } from "./helpers/dates";
 import {
   installMidtransBrowserStub,
   runMidtransFixture,
@@ -142,7 +142,7 @@ async function submitBooking(
   await page.goto(options.url);
   await switchCustomerToEnglish(page);
 
-  await page.locator("#f-date").fill(options.date);
+  await pickCalendarDate(page, options.date);
   const timeRadio = page.locator(`#f-time input[value="${options.time}"]`);
   await expect(timeRadio).toHaveCount(1);
   await expect(timeRadio).toBeEnabled();
@@ -1014,7 +1014,7 @@ test("T3.1: Room hold blocks competing slot until unpaid cancel and only decline
     "/booking?service=midtrans-single-room&mode=regular&duration=90",
   );
   await switchCustomerToEnglish(pageB);
-  await pageB.locator("#f-date").fill(slotDate);
+  await pickCalendarDate(pageB, slotDate);
   await expect(pageB.locator('#f-time input[value="10:30"]')).toBeDisabled();
 
   await selfCancelButton(page).click();

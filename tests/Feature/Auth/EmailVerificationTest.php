@@ -5,6 +5,7 @@ namespace Tests\Feature\Auth;
 use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\User;
+use Database\Seeders\ServiceCatalogSeeder;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
@@ -42,13 +43,17 @@ class EmailVerificationTest extends TestCase
             ->assertOk();
     }
 
-    // Production break caught: a signed-in unverified customer must be sent to verification before booking can render.
-    public function test_unverified_customer_is_redirected_to_verification_before_booking(): void
+    // Guests and unverified accounts can browse /booking read-only, while submitting still requires verification.
+    public function test_unverified_customer_is_redirected_to_verification_before_submitting_booking(): void
     {
         $user = User::factory()->unverified()->create();
 
         $this->actingAs($user)
             ->get('/booking?service=nezuko&mode=regular&duration=90')
+            ->assertOk();
+
+        $this->actingAs($user)
+            ->post('/bookings', [])
             ->assertRedirect(route('verification.notice', absolute: false));
     }
 
@@ -164,27 +169,33 @@ class EmailVerificationTest extends TestCase
         $this->assertFalse($other->fresh()->hasVerifiedEmail());
     }
 
-    // Flow review F13: opening another member page before verifying replaced the chosen treatment.
+    // Flow review F13: opening another member page before verifying keeps the handed-off treatment choice.
     public function test_the_chosen_treatment_survives_other_member_pages_until_verification(): void
     {
+        $this->seed(ServiceCatalogSeeder::class);
         $user = User::factory()->unverified()->create();
-        $choice = '/booking?service=nezuko&mode=regular&duration=90';
 
-        $this->actingAs($user)->get($choice)->assertRedirect(route('verification.notice', absolute: false));
+        $this->actingAs($user)->post('/booking/handoff', [
+            'service' => 'nezuko',
+            'mode' => 'regular',
+            'duration' => 90,
+        ])->assertRedirect(route('verification.notice', absolute: false));
         $this->actingAs($user)->get('/profile')->assertRedirect(route('verification.notice', absolute: false));
         $this->actingAs($user)->get('/bookings')->assertRedirect(route('verification.notice', absolute: false));
-        $this->actingAs($user)->get('/booking')->assertRedirect(route('verification.notice', absolute: false));
 
         $this->actingAs($user)->get($this->verificationUrlFor($user))
-            ->assertRedirect('/booking?duration=90&mode=regular&service=nezuko');
+            ->assertRedirect('/booking?service=nezuko&mode=regular&duration=90');
     }
 
     public function test_a_newer_treatment_choice_replaces_the_older_one_before_verification(): void
     {
+        $this->seed(ServiceCatalogSeeder::class);
         $user = User::factory()->unverified()->create();
 
-        $this->actingAs($user)->get('/booking?service=nezuko');
-        $this->actingAs($user)->get('/booking?service=nezuko-vip');
+        $this->actingAs($user)->post('/booking/handoff', ['service' => 'nezuko'])
+            ->assertRedirect(route('verification.notice', absolute: false));
+        $this->actingAs($user)->post('/booking/handoff', ['service' => 'nezuko-vip'])
+            ->assertRedirect(route('verification.notice', absolute: false));
 
         $this->actingAs($user)->get($this->verificationUrlFor($user))
             ->assertRedirect('/booking?service=nezuko-vip');

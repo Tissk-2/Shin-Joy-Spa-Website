@@ -71,10 +71,24 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(20)->by('ip:'.$request->ip()),
         ]);
 
-        RateLimiter::for('booking-availability', fn (Request $request): array => [
-            Limit::perMinute(60)->by('availability-user:'.$request->user()?->getAuthIdentifier()),
-            Limit::perMinute(120)->by('availability-ip:'.$request->ip()),
-        ]);
+        RateLimiter::for('booking-availability', function (Request $request): array {
+            $userId = $request->user()?->getAuthIdentifier();
+            $sessionCookie = $request->hasSession()
+                ? $request->cookies->get($request->session()->getName())
+                : null;
+            if ($userId !== null) {
+                $actorLimit = Limit::perMinute(60)->by('availability-user:'.$userId);
+            } elseif (is_string($sessionCookie) && $sessionCookie !== '' && $sessionCookie === $request->session()->getId()) {
+                $actorLimit = Limit::perMinute(30)->by('availability-session:'.$sessionCookie);
+            } else {
+                $actorLimit = Limit::perMinute(30)->by('availability-guest-ip:'.$request->ip());
+            }
+
+            return [
+                $actorLimit,
+                Limit::perMinute(120)->by('availability-ip:'.$request->ip()),
+            ];
+        });
 
         RateLimiter::for('profile-destroy', fn (Request $request): array => [
             Limit::perMinute(5)->by('user:'.$request->user()?->getAuthIdentifier()),

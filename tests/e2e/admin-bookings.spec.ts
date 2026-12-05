@@ -16,7 +16,7 @@ import {
   registerCustomer,
   verifyCustomer,
 } from "./helpers/auth";
-import { futureDate } from "./helpers/dates";
+import { futureDate, pickCalendarDate } from "./helpers/dates";
 import {
   projectRoot,
   resetTestingDatabase,
@@ -40,7 +40,7 @@ async function createNezukoBooking(
   );
   await page.getByLabel(/nama lengkap|full name/i).fill(details.name);
   await page.getByLabel(/nomor whatsapp|whatsapp number/i).fill(details.phone);
-  await page.getByLabel(/^tanggal$|^date$/i).fill(details.date);
+  await pickCalendarDate(page, details.date);
   await page
     .getByRole("radiogroup", { name: /^waktu$|^time$/i })
     .getByRole("radio", { name: details.time })

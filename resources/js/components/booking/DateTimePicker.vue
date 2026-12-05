@@ -29,8 +29,18 @@ const props = withDefaults(
     fullDates?: readonly string[];
     // Furthest number of days ahead a booking can be placed (defaults to 365).
     maxAdvanceDays?: number;
+    // Show the native <input type="date"> fallback under the calendar (admin keeps it).
+    showDateInput?: boolean;
+    // Group start times into morning, afternoon and evening bands.
+    groupTimes?: boolean;
   }>(),
-  { tone: "site", timeStates: () => ({}), fullDates: () => [] },
+  {
+    tone: "site",
+    timeStates: () => ({}),
+    fullDates: () => [],
+    showDateInput: true,
+    groupTimes: false,
+  },
 );
 const emit = defineEmits<{
   "update:date": [value: string];
@@ -204,6 +214,23 @@ function pickTime(slot: string, event: Event): void {
 }
 
 const timeLabelId = computed(() => `${props.timeId}-label`);
+const timeGroups = computed(() => {
+  if (!props.groupTimes) {
+    return props.times.length
+      ? [{ key: "all", label: "", slots: props.times }]
+      : [];
+  }
+  const morning = props.times.filter((slot) => slot < "12:00");
+  const afternoon = props.times.filter(
+    (slot) => slot >= "12:00" && slot < "16:00",
+  );
+  const evening = props.times.filter((slot) => slot >= "16:00");
+  return [
+    { key: "morning", label: tr("dtp.morning"), slots: morning },
+    { key: "afternoon", label: tr("dtp.afternoon"), slots: afternoon },
+    { key: "evening", label: tr("dtp.evening"), slots: evening },
+  ].filter((group) => group.slots.length > 0);
+});
 const summary = computed(() =>
   chosen.value && props.time ? `${longDate(chosen.value)}, ${props.time}` : "",
 );
@@ -211,8 +238,19 @@ const summary = computed(() =>
 
 <template>
   <div class="dtp" :class="`dtp--${tone}`">
-    <div class="dtp__calendar">
-      <label :for="dateId" class="dtp__label">{{ dateLabel }}</label>
+    <div
+      :id="showDateInput ? undefined : dateId"
+      class="dtp__calendar"
+      :tabindex="showDateInput ? undefined : -1"
+      :aria-invalid="!showDateInput && dateInvalid ? 'true' : undefined"
+      :aria-describedby="
+        !showDateInput && dateDescribedBy ? dateDescribedBy : undefined
+      "
+    >
+      <label v-if="showDateInput" :for="dateId" class="dtp__label">{{
+        dateLabel
+      }}</label>
+      <p v-else :id="`${dateId}-label`" class="dtp__label">{{ dateLabel }}</p>
       <div class="dtp__head">
         <button
           type="button"
@@ -296,8 +334,9 @@ const summary = computed(() =>
         <span class="dtp__legend-swatch" aria-hidden="true" />
         <span>{{ tr("dtp.full") }}</span>
       </p>
-      <div class="dtp__foot">
+      <div class="dtp__foot" :class="{ 'dtp__foot--compact': !showDateInput }">
         <input
+          v-if="showDateInput"
           :id="dateId"
           class="dtp__input"
           type="date"
@@ -332,6 +371,37 @@ const summary = computed(() =>
       <p v-if="!times.length" class="dtp__empty">
         {{ emptyText ?? tr(chosen ? "dtp.noTimes" : "dtp.pickDay") }}
       </p>
+      <div v-else-if="groupTimes" class="dtp__groups" data-picker-time-groups>
+        <div
+          v-for="group in timeGroups"
+          :key="group.key"
+          class="dtp__group"
+          :data-picker-group="group.key"
+        >
+          <p class="dtp__group-label">{{ group.label }}</p>
+          <div class="dtp__slots">
+            <label
+              v-for="slot in group.slots"
+              :key="slot"
+              class="dtp__slot"
+              :class="{ 'dtp__slot--full': timeStates[slot] === 'full' }"
+            >
+              <input
+                type="radio"
+                :name="timeId"
+                :value="slot"
+                :checked="slot === time"
+                :disabled="timeStates[slot] === 'full'"
+                @change="pickTime(slot, $event)"
+              />
+              <span>{{ slot }}</span>
+              <span v-if="timeStates[slot]" class="dtp__state">{{
+                tr(timeStates[slot] === "full" ? "dtp.full" : "dtp.lastRoom")
+              }}</span>
+            </label>
+          </div>
+        </div>
+      </div>
       <div v-else class="dtp__slots">
         <label
           v-for="slot in times"
@@ -552,6 +622,25 @@ const summary = computed(() =>
   gap: 0.5rem;
   margin-top: 0.75rem;
 }
+.dtp__foot--compact {
+  justify-content: flex-end;
+  margin-top: 0.5rem;
+}
+.dtp__groups {
+  display: grid;
+  gap: 0.85rem;
+}
+.dtp__group {
+  display: grid;
+  gap: 0.4rem;
+}
+.dtp__group-label {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--dtp-muted);
+  letter-spacing: 0.02em;
+}
 .dtp__input {
   flex: 1;
   min-width: 0;
@@ -649,6 +738,18 @@ const summary = computed(() =>
   margin: 0;
   font-weight: 700;
 }
+@media (max-width: 420px) {
+  .dtp--site {
+    padding: 0.75rem 0.625rem;
+  }
+  .dtp--site .dtp__grid td {
+    padding: 0.0625rem;
+  }
+  .dtp--site .dtp__day {
+    max-width: none;
+    min-height: 2.625rem;
+  }
+}
 @media (min-width: 720px) {
   .dtp {
     grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
@@ -676,6 +777,24 @@ const summary = computed(() =>
       #000 calc(100% - 2.5rem),
       transparent
     );
+  }
+  .dtp__groups {
+    max-height: 22rem;
+    overflow-y: auto;
+    padding: 0.25rem 0.25rem 2.5rem;
+    scroll-padding-block: 0.25rem 2.5rem;
+    mask-image: linear-gradient(
+      to bottom,
+      #000 calc(100% - 2.5rem),
+      transparent
+    );
+  }
+  .dtp__groups .dtp__slots {
+    max-height: none;
+    overflow: visible;
+    padding: 0;
+    mask-image: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 </style>

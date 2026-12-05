@@ -6,15 +6,18 @@ import BookingAuthContext from "@/components/BookingAuthContext.vue";
 import { useLanguage } from "@/composables/useLanguage";
 import type { BookingAuthContext as BookingAuthContextData } from "@/types";
 
-withDefaults(defineProps<{
-  title?: string;
-  description?: string;
-  bookingContext?: BookingAuthContextData | null;
-  bookingStep?: "login" | "register" | "verify";
-}>(), {
-  bookingContext: null,
-  bookingStep: "login",
-});
+withDefaults(
+  defineProps<{
+    title?: string;
+    description?: string;
+    bookingContext?: BookingAuthContextData | null;
+    bookingStep?: "login" | "register" | "verify";
+  }>(),
+  {
+    bookingContext: null,
+    bookingStep: "login",
+  },
+);
 
 const { language, setLanguage, tr } = useLanguage();
 // legacy.css hides the aside at 880px and below; a hidden <img> still downloads.
@@ -91,7 +94,7 @@ onUnmounted(() => {
         </div>
 
         <BookingAuthContext
-          v-if="bookingContext"
+          v-if="bookingContext?.slug"
           :booking-context="bookingContext"
           :step="bookingStep"
         />
@@ -101,7 +104,11 @@ onUnmounted(() => {
     </section>
 
     <aside class="auth__aside" aria-hidden="true">
-      <img v-if="showsAside" src="/img/stilllife.webp" :alt="tr('auth.demo.asideAlt')" />
+      <img
+        v-if="showsAside"
+        src="/img/stilllife.webp"
+        :alt="tr('auth.demo.asideAlt')"
+      />
       <div class="auth__aside-inner">
         <blockquote>{{ tr("auth.demo.asideQuote") }}</blockquote>
         <span class="auth-aside-brand">

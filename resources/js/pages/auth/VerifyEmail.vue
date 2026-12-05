@@ -134,7 +134,7 @@ function submitChange(): void {
         v-if="!changing"
         ref="changeToggle"
         type="button"
-        class="verify-link"
+        class="verify-link verify-link--inline"
         data-verify-change-email
         @click="openChange"
       >
@@ -249,8 +249,9 @@ function submitChange(): void {
   font-size: 0.9rem;
 }
 .verify-link {
-  display: inline;
-  margin-left: 0.35rem;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   padding: 0;
   border: 0;
   background: none;
@@ -261,8 +262,14 @@ function submitChange(): void {
   text-underline-offset: 3px;
   cursor: pointer;
 }
-.auth-form .verify-link {
+.verify-link--inline {
+  margin-left: 0.35rem;
+}
+.auth-form .verify-link,
+.auth-form .auth-forgot {
   justify-self: center;
+  display: inline-flex;
+  align-items: center;
   min-height: 44px;
   margin-left: 0;
 }

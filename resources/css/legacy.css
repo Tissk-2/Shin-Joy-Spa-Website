@@ -1903,11 +1903,30 @@ p {
   background: #fbf5f3;
   color: #241a18;
 }
+.auth-booking-context__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
 .auth-booking-context__eyebrow {
+  margin: 0;
   color: #8c3b43;
   font-size: 0.85rem;
   font-weight: 700;
   line-height: 1.4;
+}
+.auth-booking-context__change {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: -0.6rem 0;
+  color: #6f2a32;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .auth-booking-context h2 {
   margin: 0.3rem 0 0;
@@ -1916,6 +1935,13 @@ p {
   font-size: 1.25rem;
   line-height: 1.35;
 }
+.auth-booking-context__meta {
+  margin: 0.25rem 0 0;
+  color: #5f5552;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+.auth-booking-context__schedule,
 .auth-booking-context__price {
   display: flex;
   flex-wrap: wrap;
@@ -1924,13 +1950,26 @@ p {
   margin: 0.5rem 0 0;
   font-size: 0.875rem;
   line-height: 1.5;
+  font-variant-numeric: tabular-nums;
 }
+.auth-booking-context__schedule span,
 .auth-booking-context__price span {
   color: #6a5e5b;
+}
+.auth-booking-context__schedule strong {
+  color: #241a18;
+  font-weight: 700;
 }
 .auth-booking-context__price strong {
   color: #8c3b43;
   font-weight: 700;
+}
+.field-hint {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  line-height: 1.45;
 }
 .auth-booking-context__steps {
   display: grid;

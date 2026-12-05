@@ -21,15 +21,18 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/services', [ServiceController::class, 'index'])->name('services.index');
 
 Route::get('/booking', [BookingController::class, 'create'])
-    ->middleware(['auth', 'verified'])
     ->name('booking');
 
+Route::post('/booking/handoff', [BookingController::class, 'handoff'])
+    ->middleware('throttle:booking-availability')
+    ->name('booking.handoff');
+
 Route::get('/booking/availability', BookingAvailabilityController::class)
-    ->middleware(['auth', 'verified', 'throttle:booking-availability'])
+    ->middleware('throttle:booking-availability')
     ->name('booking.availability');
 
 Route::get('/booking/availability/month', [BookingAvailabilityController::class, 'month'])
-    ->middleware(['auth', 'verified', 'throttle:booking-availability'])
+    ->middleware('throttle:booking-availability')
     ->name('booking.availability.month');
 
 Route::get('/bookings', [BookingController::class, 'index'])

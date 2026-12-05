@@ -237,6 +237,8 @@ export default {
     "menu.from": "Mulai dari",
     "menu.viewDetails": "Lihat detail",
     "menu.cardCta": "Reservasi",
+    "menu.pickTime": "Pilih jadwal",
+    "menu.fullPriceList": "Lihat daftar harga lengkap",
     "menu.bookingAuthRequired": "Perlu masuk atau membuat akun untuk memesan.",
     "menu.emptyTitle": "Menu perawatan kami sedang diperbarui",
     "menu.emptyBody":
@@ -287,6 +289,9 @@ export default {
     "dtp.previous": "Bulan sebelumnya",
     "dtp.next": "Bulan berikutnya",
     "dtp.today": "Hari ini",
+    "dtp.morning": "Pagi",
+    "dtp.afternoon": "Siang",
+    "dtp.evening": "Sore",
     "dtp.lastRoom": "Sisa 1",
     "dtp.full": "Penuh",
     "dtp.pickDay": "Pilih hari untuk melihat jamnya.",
@@ -363,8 +368,44 @@ export default {
       "Belum ada reservasi mendatang. Pilih perawatan saat Anda siap.",
     "bookings.emptyPast":
       "Riwayat reservasi akan muncul di sini setelah kunjungan Anda.",
+    "bookings.emptyAll":
+      "Belum ada reservasi. Pilih perawatan dan lihat jam kosong saat Anda siap.",
     "bookings.reserveTreatment": "Reservasi perawatan",
     "bookings.bookAgain": "Pesan perawatan ini lagi",
+    "bookings.sentTitle": "Permintaan terkirim",
+    "bookings.pendingTitle": "Menunggu konfirmasi staf",
+    "bookings.stepsLabel": "Tahap reservasi",
+    "bookings.step.sent": "Terkirim",
+    "bookings.step.review": "Menunggu staf",
+    "bookings.step.confirmed": "Terkonfirmasi",
+    "bookings.expect.inHours":
+      "Staf biasanya mengonfirmasi dalam sekitar {minutes} menit ({hours}).",
+    "bookings.expect.inHoursNoTarget":
+      "Staf meninjau permintaan pada jam layanan ({hours}).",
+    "bookings.expect.outOfHours":
+      "Saat ini di luar jam konfirmasi. Staf mulai meninjau pada {nextOpen}.",
+    "bookings.expect.fallback":
+      "Staf meninjau permintaan Anda satu per satu sebelum mengonfirmasi ruangan dan terapis.",
+    "bookings.expect.channelWa":
+      "Kami menghubungi Anda lewat WhatsApp; status terbaru juga tampil di halaman ini.",
+    "bookings.expect.channelWaEmail":
+      "Kami menghubungi Anda lewat WhatsApp dan email; status terbaru juga tampil di halaman ini.",
+    "bookings.expect.channelNoPhone":
+      "Nomor WhatsApp belum dicantumkan. Pantau status di halaman ini atau hubungi spa lewat WhatsApp.",
+    "bookings.expect.channelNoPhoneEmail":
+      "Kabar dikirim ke email akun Anda, dan status terbaru tampil di halaman ini.",
+    "bookings.poll.auto": "Status diperiksa otomatis setiap menit.",
+    "bookings.poll.checkedAt": "Terakhir diperiksa {time} WIB.",
+    "bookings.poll.checkNow": "Periksa sekarang",
+    "bookings.poll.checking": "Memeriksa...",
+    "bookings.arrival.eyebrow": "Siap berkunjung",
+    "bookings.arrival.title": "Lokasi dan waktu kedatangan",
+    "bookings.arrival.hint":
+      "Mohon tiba sekitar 10 menit sebelum perawatan dimulai.",
+    "bookings.arrival.directions": "Petunjuk arah",
+    "bookings.arrival.addCalendar": "Tambah ke kalender",
+    "bookings.arrival.addressLabel": "Alamat",
+    "bookings.detailsTitle": "Ringkasan reservasi",
     "bookings.backToBookings": "Kembali ke Reservasi Saya",
     "bookings.downloadCard": "Unduh ringkasan (PNG)",
     "bookings.downloadError":
@@ -501,22 +542,42 @@ export default {
     "auth.brand": "Shin Joy Spa Malang",
     "auth.login.title": "Masuk ke akun Anda",
     "auth.login.sub": "Lanjutkan untuk mengelola reservasi Anda.",
+    "auth.login.bookingTitle": "Masuk untuk melanjutkan reservasi",
+    "auth.login.bookingSub":
+      "Pilihan perawatan dan jadwal Anda tetap tersimpan.",
     "auth.login.submit": "Masuk",
     "auth.login.pending": "Memproses masuk...",
     "auth.login.forgot": "Lupa kata sandi?",
     "auth.booking.selection": "Pilihan perawatan Anda",
     "auth.booking.startingPrice": "Mulai dari",
+    "auth.booking.schedule": "Jadwal dipilih",
+    "auth.booking.estimatedTotal": "Perkiraan total",
+    "auth.booking.total": "Total",
+    "auth.booking.changeSelection": "Ubah pilihan",
     "auth.booking.login.existing":
       "Sudah punya akun? Masuk untuk melanjutkan pilihan ini dan memilih jadwal.",
     "auth.booking.login.new":
       "Pelanggan baru? Buat akun dan verifikasi email untuk melanjutkan, lalu pilih jadwal.",
+    "auth.booking.login.withSchedule":
+      "Masuk untuk meninjau dan mengirim reservasi ini.",
     "auth.booking.register.next":
       "Setelah membuat akun, buka tautan verifikasi yang dikirim ke email Anda. Setelah terverifikasi, pilihan ini menunggu saat Anda memilih jadwal.",
+    "auth.booking.register.withSchedule":
+      "Buat akun dan buka tautan verifikasi di email Anda untuk mengirim reservasi ini.",
     "auth.booking.verify.next":
       "Periksa email Anda dan buka tautan verifikasi. Setelah terverifikasi, pilihan ini menunggu saat Anda memilih jadwal.",
+    "auth.booking.verify.withSchedule":
+      "Buka tautan verifikasi di email Anda. Setelah terverifikasi, jadwal ini siap dikirim.",
     "auth.remember": "Ingat saya",
     "auth.register.title": "Buat akun Anda",
     "auth.register.sub": "Daftar untuk menyimpan detail reservasi Anda.",
+    "auth.register.bookingTitle": "Buat akun untuk konfirmasi",
+    "auth.register.bookingSub":
+      "Setelah email diverifikasi, Anda kembali ke jadwal yang dipilih.",
+    "auth.register.phonePlaceholder": "0812-3456-7890",
+    "auth.register.phoneHint": "Contoh: 0812-3456-7890 atau +62 812-3456-7890.",
+    "auth.register.passwordHint":
+      "Minimal 8 karakter, mengandung huruf dan angka.",
     "auth.register.submit": "Buat akun",
     "auth.register.pending": "Membuat akun...",
     "auth.forgot.title": "Lupa kata sandi?",
@@ -1436,6 +1497,8 @@ export default {
     "menu.from": "From",
     "menu.viewDetails": "View details",
     "menu.cardCta": "Book",
+    "menu.pickTime": "Choose time",
+    "menu.fullPriceList": "View full price list",
     "menu.bookingAuthRequired":
       "You need to sign in or create an account to book.",
     "menu.emptyTitle": "Our treatment menu is being refreshed",
@@ -1486,6 +1549,9 @@ export default {
     "dtp.previous": "Previous month",
     "dtp.next": "Next month",
     "dtp.today": "Today",
+    "dtp.morning": "Morning",
+    "dtp.afternoon": "Afternoon",
+    "dtp.evening": "Evening",
     "dtp.lastRoom": "1 left",
     "dtp.full": "Full",
     "dtp.pickDay": "Choose a day to see its times.",
@@ -1563,8 +1629,44 @@ export default {
     "bookings.emptyUpcoming":
       "No upcoming bookings yet. Choose a treatment when you are ready.",
     "bookings.emptyPast": "Past bookings will appear here after your visit.",
+    "bookings.emptyAll":
+      "No bookings yet. Choose a treatment and view open times whenever you are ready.",
     "bookings.reserveTreatment": "Reserve a treatment",
     "bookings.bookAgain": "Book this treatment again",
+    "bookings.sentTitle": "Request sent",
+    "bookings.pendingTitle": "Waiting for staff confirmation",
+    "bookings.stepsLabel": "Booking progress",
+    "bookings.step.sent": "Sent",
+    "bookings.step.review": "Staff review",
+    "bookings.step.confirmed": "Confirmed",
+    "bookings.expect.inHours":
+      "Staff usually confirm in about {minutes} minutes ({hours}).",
+    "bookings.expect.inHoursNoTarget":
+      "Staff review requests during service hours ({hours}).",
+    "bookings.expect.outOfHours":
+      "We are currently outside review hours. Staff begin reviewing at {nextOpen}.",
+    "bookings.expect.fallback":
+      "Staff review each request before confirming a room and therapist.",
+    "bookings.expect.channelWa":
+      "We contact you via WhatsApp; the latest status also shows on this page.",
+    "bookings.expect.channelWaEmail":
+      "We contact you via WhatsApp and email; the latest status also shows on this page.",
+    "bookings.expect.channelNoPhone":
+      "No WhatsApp number was provided. Check this page for updates or message the spa on WhatsApp.",
+    "bookings.expect.channelNoPhoneEmail":
+      "Updates are sent to your account email, and the latest status shows on this page.",
+    "bookings.poll.auto": "Status checks automatically every minute.",
+    "bookings.poll.checkedAt": "Last checked {time} WIB.",
+    "bookings.poll.checkNow": "Check now",
+    "bookings.poll.checking": "Checking...",
+    "bookings.arrival.eyebrow": "Ready for your visit",
+    "bookings.arrival.title": "Location and arrival",
+    "bookings.arrival.hint":
+      "Please arrive about 10 minutes before your session starts.",
+    "bookings.arrival.directions": "Get directions",
+    "bookings.arrival.addCalendar": "Add to calendar",
+    "bookings.arrival.addressLabel": "Address",
+    "bookings.detailsTitle": "Booking summary",
     "bookings.backToBookings": "Back to My Bookings",
     "bookings.downloadCard": "Download booking card (PNG)",
     "bookings.downloadError":
@@ -1701,22 +1803,41 @@ export default {
     "auth.brand": "Shin Joy Spa Malang",
     "auth.login.title": "Log in to your account",
     "auth.login.sub": "Continue to manage your reservations.",
+    "auth.login.bookingTitle": "Log in to finish your booking",
+    "auth.login.bookingSub": "Your chosen treatment and schedule are saved.",
     "auth.login.submit": "Log in",
     "auth.login.pending": "Logging in...",
     "auth.login.forgot": "Forgot password?",
     "auth.booking.selection": "Your selected treatment",
     "auth.booking.startingPrice": "Starting price",
+    "auth.booking.schedule": "Selected time",
+    "auth.booking.estimatedTotal": "Estimated total",
+    "auth.booking.total": "Total",
+    "auth.booking.changeSelection": "Change selection",
     "auth.booking.login.existing":
       "Already have an account? Sign in to continue with this selection and choose an appointment time.",
     "auth.booking.login.new":
       "New customers can create an account, verify their email, then continue to choose an appointment time.",
+    "auth.booking.login.withSchedule":
+      "Sign in to review and send this booking.",
     "auth.booking.register.next":
       "After creating your account, open the verification link sent to your email. Once verified, this selection will be waiting while you choose an appointment time.",
+    "auth.booking.register.withSchedule":
+      "Create an account and open the email verification link to send this booking.",
     "auth.booking.verify.next":
       "Check your email and open the verification link. Once verified, this selection will be waiting while you choose an appointment time.",
+    "auth.booking.verify.withSchedule":
+      "Open the verification link in your email. Once verified, this schedule is ready to send.",
     "auth.remember": "Remember me",
     "auth.register.title": "Create your account",
     "auth.register.sub": "Register to save your reservation details.",
+    "auth.register.bookingTitle": "Create an account to confirm",
+    "auth.register.bookingSub":
+      "After verifying your email, you return straight to your chosen time.",
+    "auth.register.phonePlaceholder": "0812-3456-7890",
+    "auth.register.phoneHint": "Example: 0812-3456-7890 or +62 812-3456-7890.",
+    "auth.register.passwordHint":
+      "At least 8 characters, including a letter and a number.",
     "auth.register.submit": "Create account",
     "auth.register.pending": "Creating account...",
     "auth.forgot.title": "Forgot your password?",

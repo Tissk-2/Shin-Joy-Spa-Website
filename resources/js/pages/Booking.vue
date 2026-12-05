@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, useForm, usePage } from "@inertiajs/vue3";
+import { Head, Link, router, useForm, usePage } from "@inertiajs/vue3";
 import {
   ArrowLeft,
   ArrowRight,
@@ -17,6 +17,7 @@ import { useRoomAvailability } from "@/composables/useRoomAvailability";
 import {
   availabilityQueryKey,
   jakartaAppointment,
+  slotFreeRooms,
   slotTimeStates,
 } from "@/lib/roomAvailability";
 import {
@@ -37,6 +38,7 @@ import {
 import MainLayout from "@/layouts/MainLayout.vue";
 import type {
   AppPageProps,
+  BookingAccountState,
   PackageData,
   PaymentPreference,
   TreatmentMode,
@@ -81,12 +83,14 @@ const props = defineProps<{
   availabilityEnabled?: boolean;
   bookingHorizonDays?: number | null;
   onlinePaymentsEnabled?: boolean;
-  // What was typed before the session ended, kept on the server for after sign-in.
+  accountState?: BookingAccountState;
+  // Saved from an expired session or restored after sign-in/email verification.
   draft?: {
     date: string | null;
     time: string | null;
     guests: number | null;
     notes: string | null;
+    payment_preference?: PaymentPreference | null;
   } | null;
 }>();
 const page = usePage<AppPageProps>();
@@ -109,7 +113,21 @@ const displayDate = computed(() => {
   return displayDateFormatter.value.format(day);
 });
 const contactInformation = useContactInformation();
-const user = page.props.auth.user;
+const user = computed(() => page.props.auth?.user ?? null);
+const resolvedAccountState = computed<BookingAccountState>(() => {
+  if (props.accountState) return props.accountState;
+  if (!user.value) return "guest";
+  return user.value.email_verified_at === null ? "unverified" : "verified";
+});
+const isGuest = computed(() => resolvedAccountState.value === "guest");
+const isUnverified = computed(
+  () => resolvedAccountState.value === "unverified",
+);
+const isVerified = computed(() => resolvedAccountState.value === "verified");
+const handoffBusy = ref(false);
+const initialDraftTime = props.draft?.time ?? "";
+const restoredTimeLost = ref("");
+let checkedRestoredTime = initialDraftTime === "";
 const initialPackage = props.packages.find(
   (item) => item.slug === props.selection.service,
 );
@@ -127,8 +145,8 @@ function firstMode(item: PackageData | undefined): TreatmentMode | "" {
 }
 const initialMode = props.selection.mode || firstMode(initialPackage);
 const bookingForm = useForm<BookingForm>({
-  name: user?.name ?? "",
-  phone: user?.phone ?? "",
+  name: user.value?.name ?? "",
+  phone: user.value?.phone ?? "",
   service: props.selection.service,
   mode: initialMode,
   duration: props.selection.duration,
@@ -142,7 +160,10 @@ const bookingForm = useForm<BookingForm>({
       ? props.draft.guests
       : initialCoverage.min,
   notes: props.draft?.notes ?? "",
-  payment_preference: "at_spa",
+  payment_preference:
+    props.onlinePaymentsEnabled && props.draft?.payment_preference === "online"
+      ? "online"
+      : "at_spa",
   submission_key: props.submissionKey,
   expected_total_price_idr: 0,
 });
@@ -333,9 +354,17 @@ const { fullDates: monthFullDates } = monthAvailability;
 watch(
   [() => availabilityQueryKey(availabilityQuery.value), availabilityEnabled],
   () => {
+    restoredTimeLost.value = "";
+    checkedRestoredTime = true;
     if (availabilityEnabled.value) bookingForm.time = "";
   },
   { flush: "sync" },
+);
+watch(
+  () => bookingForm.time,
+  (time) => {
+    if (time) restoredTimeLost.value = "";
+  },
 );
 function refreshAvailability(): void {
   void availability.refresh();
@@ -349,7 +378,7 @@ const availabilityAllowsTime = computed(
         (slot) =>
           jakartaAppointment(slot.start_at).date === bookingForm.date &&
           jakartaAppointment(slot.start_at).time === bookingForm.time &&
-          slot.rooms.some((room) => room.available),
+          slotFreeRooms(slot) > 0,
       )),
 );
 // Every checked time with its room state: one room left, or none (still listed, greyed out).
@@ -385,8 +414,15 @@ watch(
       bookingForm.time &&
       (!availabilityEnabled.value || status === "success") &&
       !slots.includes(bookingForm.time)
-    )
+    ) {
+      if (!checkedRestoredTime && bookingForm.time === initialDraftTime) {
+        restoredTimeLost.value = initialDraftTime;
+      }
       bookingForm.time = "";
+    }
+    if (!availabilityEnabled.value || status === "success") {
+      checkedRestoredTime = true;
+    }
   },
   { flush: "sync" },
 );
@@ -474,6 +510,19 @@ const labels = computed(() =>
         payAtSpa: "Bayar di spa",
         payAtSpaHint:
           "Bayar saat berkunjung, setelah staf mengonfirmasi ketersediaan terapis.",
+        singleGuestNote: "Untuk rombongan lebih dari 1 tamu, hubungi kami.",
+        guestStepTitle: "Masuk atau buat akun untuk konfirmasi",
+        guestStepSub:
+          "Pilihan perawatan dan jadwal Anda di atas akan tetap tersimpan. Email terverifikasi diperlukan agar reservasi dapat dikirim.",
+        guestRegister: "Buat akun & lanjutkan",
+        guestLogin: "Sudah punya akun? Masuk",
+        guestStickyAction: "Lanjut konfirmasi",
+        unverifiedStepTitle: "Verifikasi email untuk mengirim reservasi",
+        unverifiedStepSub:
+          "Buka tautan verifikasi yang kami kirim ke email akun Anda. Jadwal pilihan Anda tetap tersimpan.",
+        unverifiedAction: "Buka halaman verifikasi",
+        unverifiedStickyAction: "Verifikasi email",
+        redirecting: "Melanjutkan...",
       }
     : {
         pickPrompt: "Choose a package from the treatment menu first.",
@@ -517,6 +566,19 @@ const labels = computed(() =>
           "The room is held for 15 minutes and the booking is confirmed as soon as the QRIS payment arrives.",
         payAtSpa: "Pay at the spa",
         payAtSpaHint: "Pay when you visit, after staff confirm the therapist.",
+        singleGuestNote: "For groups of more than 1 guest, please contact us.",
+        guestStepTitle: "Sign in or create an account to confirm",
+        guestStepSub:
+          "Your chosen treatment and time stay saved. A verified email address is required before sending a request.",
+        guestRegister: "Create account & continue",
+        guestLogin: "Already have an account? Log in",
+        guestStickyAction: "Continue",
+        unverifiedStepTitle: "Verify your email to send your booking",
+        unverifiedStepSub:
+          "Open the verification link sent to your account email. Your chosen time stays saved.",
+        unverifiedAction: "Go to email verification",
+        unverifiedStickyAction: "Verify email",
+        redirecting: "Continuing...",
       },
 );
 const scopeCopy = computed(() =>
@@ -577,13 +639,19 @@ function describedBy(
   }
   return ids.length ? ids.join(" ") : undefined;
 }
-function submit(): void {
-  if (bookingForm.processing || recoveryRequired.value) return;
-
+const hasExtension = computed(() => Boolean(selected.value.extension));
+const stickyActionLabel = computed(() => {
+  if (bookingForm.processing) return labels.value.pending;
+  if (handoffBusy.value) return labels.value.redirecting;
+  if (isGuest.value) return labels.value.guestStickyAction;
+  if (isUnverified.value) return labels.value.unverifiedStickyAction;
+  return labels.value.action;
+});
+function collectValidationErrors(requireContact: boolean): BookingErrors {
   const nextErrors = validateBooking(
     {
-      name: bookingForm.name,
-      phone: bookingForm.phone,
+      name: requireContact ? bookingForm.name : "guest",
+      phone: requireContact ? bookingForm.phone : "",
       service: bookingForm.service,
       mode: bookingForm.mode,
       duration: bookingForm.duration,
@@ -599,11 +667,69 @@ function submit(): void {
     undefined,
     props.bookingHorizonDays ?? undefined,
   );
+  if (!requireContact) {
+    delete nextErrors.name;
+    delete nextErrors.phone;
+  }
   if (availabilityStatus.value === "auth") {
     delete nextErrors.time;
   } else if (!availabilityAllowsTime.value && !nextErrors.time) {
     nextErrors.time = tr("b.err.time");
   }
+  return nextErrors;
+}
+function focusFirstLocalError(errors: BookingErrors): void {
+  const invalidField = Object.keys(errors).find(
+    (field): field is keyof BookingErrors => field in errors,
+  );
+  const selector = invalidField
+    ? serverErrorTargets[invalidField as SubmittedField]
+    : undefined;
+  void focusAfterRender(() =>
+    selector ? document.querySelector<HTMLElement>(selector) : null,
+  );
+}
+function startHandoff(intent: "register" | "login"): void {
+  if (handoffBusy.value) return;
+  const nextErrors = collectValidationErrors(false);
+  localErrors.value = nextErrors;
+  if (Object.keys(nextErrors).length) {
+    focusFirstLocalError(nextErrors);
+    return;
+  }
+  handoffBusy.value = true;
+  router.post(
+    "/booking/handoff",
+    {
+      intent,
+      service: bookingForm.service,
+      mode: bookingForm.mode,
+      duration: bookingForm.duration,
+      extension: bookingForm.extension,
+      date: bookingForm.date,
+      time: bookingForm.time,
+      guests: bookingForm.guests,
+      ...(onlinePaymentsEnabled.value
+        ? { payment_preference: bookingForm.payment_preference }
+        : {}),
+    },
+    {
+      onFinish: () => {
+        handoffBusy.value = false;
+      },
+    },
+  );
+}
+function submit(): void {
+  if (bookingForm.processing || handoffBusy.value || recoveryRequired.value)
+    return;
+
+  if (!isVerified.value) {
+    startHandoff("register");
+    return;
+  }
+
+  const nextErrors = collectValidationErrors(true);
   localErrors.value = nextErrors;
   if (!Object.keys(localErrors.value).length) {
     if (availabilityStatus.value === "auth") {
@@ -618,15 +744,7 @@ function submit(): void {
     return;
   }
 
-  const invalidField = Object.keys(localErrors.value).find(
-    (field): field is keyof BookingErrors => field in localErrors.value,
-  );
-  const selector = invalidField
-    ? serverErrorTargets[invalidField as SubmittedField]
-    : undefined;
-  void focusAfterRender(() =>
-    selector ? document.querySelector<HTMLElement>(selector) : null,
-  );
+  focusFirstLocalError(localErrors.value);
 }
 function edit(): void {
   if (bookingForm.processing) return;
@@ -715,11 +833,11 @@ function confirm(): void {
               <span>{{ labels.mode }}</span
               ><span>{{ modeLabel }}</span>
             </div>
-            <div class="summary-row">
+            <div v-if="hasExtension" class="summary-row">
               <span>{{ labels.base }}</span
               ><span>{{ selected.duration }} {{ tr("d.min") }}</span>
             </div>
-            <div class="summary-row">
+            <div v-if="hasExtension" class="summary-row">
               <span>{{ labels.extension }}</span
               ><span>{{ extensionLabel }}</span>
             </div>
@@ -810,9 +928,14 @@ function confirm(): void {
             :slots="roomSlots"
             :selected-time="bookingForm.time"
             :generated-at="availabilityGeneratedAt"
+            compact
             reviewing
             @refresh="refreshAvailability"
           />
+          <p class="bk-guarantee bk-guarantee--review">
+            <ShieldCheck class="bk-guarantee__icon" aria-hidden="true" />
+            <span>{{ tr("menu.hotWaterPolicy") }}</span>
+          </p>
         </section>
         <div v-else class="booking-layout">
           <form novalidate class="bk-form" @submit.prevent="submit">
@@ -973,17 +1096,26 @@ function confirm(): void {
                     :time-described-by="
                       describedBy(
                         'time',
-                        availabilityEnabled
-                          ? [
-                              'room-availability-status',
-                              'room-availability-caveat',
-                            ]
-                          : [],
+                        availabilityEnabled ? ['room-availability-status'] : [],
                       )
                     "
                     :empty-text="timesEmptyText"
                     :max-advance-days="props.bookingHorizonDays ?? undefined"
+                    :show-date-input="false"
+                    group-times
                     @update:month="visibleMonth = $event"
+                  />
+                  <RoomAvailability
+                    v-if="availabilityEnabled"
+                    :language="language"
+                    :status="availabilityStatus"
+                    :slots="roomSlots"
+                    :selected-time="bookingForm.time"
+                    :generated-at="availabilityGeneratedAt"
+                    :needs="availabilityQuery ? 'date' : 'treatment'"
+                    :restored-time-lost="restoredTimeLost"
+                    compact
+                    @refresh="refreshAvailability"
                   />
                   <div class="field">
                     <span id="f-date-error" class="err">{{
@@ -994,7 +1126,22 @@ function confirm(): void {
                     }}</span>
                   </div>
                 </div>
-                <div class="field bk-fields__wide">
+                <div
+                  v-if="guestOptions.length === 1"
+                  class="bk-guest-static bk-fields__wide"
+                  data-booking-single-guest
+                >
+                  <span class="bk-guest-static__label">{{
+                    tr("b.fguests")
+                  }}</span>
+                  <span class="bk-guest-static__value">
+                    <strong>{{ tr(`b.guest${guestOptions[0]}`) }}</strong>
+                    <span class="bk-guest-static__hint">{{
+                      labels.singleGuestNote
+                    }}</span>
+                  </span>
+                </div>
+                <div v-else class="field bk-fields__wide">
                   <label for="f-guests">{{ tr("b.fguests") }}</label
                   ><select
                     id="f-guests"
@@ -1072,19 +1219,9 @@ function confirm(): void {
                   }}</span>
                 </fieldset>
               </div>
-              <RoomAvailability
-                v-if="availabilityEnabled"
-                :language="language"
-                :status="availabilityStatus"
-                :slots="roomSlots"
-                :selected-time="bookingForm.time"
-                :generated-at="availabilityGeneratedAt"
-                :needs="availabilityQuery ? 'date' : 'treatment'"
-                @refresh="refreshAvailability"
-              />
             </section>
 
-            <section class="bk-step">
+            <section v-if="isVerified" class="bk-step">
               <header class="bk-step__head">
                 <h2>3. {{ labels.s3 }}</h2>
                 <p data-booking-contact-note>{{ labels.s3sub }}</p>
@@ -1134,30 +1271,102 @@ function confirm(): void {
                   }}</span>
                 </div>
               </div>
-              <p class="bk-guarantee">
-                <ShieldCheck class="bk-guarantee__icon" aria-hidden="true" />
-                <span>{{ tr("menu.hotWaterPolicy") }}</span>
-              </p>
             </section>
 
-            <p
+            <section
+              v-else-if="isGuest"
+              class="bk-step bk-account-gate"
+              data-booking-guest-gate
+            >
+              <header class="bk-step__head">
+                <h2>3. {{ labels.guestStepTitle }}</h2>
+                <p>{{ labels.guestStepSub }}</p>
+              </header>
+              <div class="bk-account-gate__actions">
+                <button
+                  type="button"
+                  class="btn btn--primary btn--lg"
+                  data-booking-handoff-register
+                  :disabled="handoffBusy"
+                  @click="startHandoff('register')"
+                >
+                  {{ handoffBusy ? labels.redirecting : labels.guestRegister }}
+                  <ArrowRight
+                    v-if="!handoffBusy"
+                    class="bk-submit__icon"
+                    aria-hidden="true"
+                  />
+                </button>
+                <button
+                  type="button"
+                  class="btn btn--ghost btn--lg"
+                  data-booking-handoff-login
+                  :disabled="handoffBusy"
+                  @click="startHandoff('login')"
+                >
+                  {{ labels.guestLogin }}
+                </button>
+              </div>
+            </section>
+
+            <section
+              v-else
+              class="bk-step bk-account-gate"
+              data-booking-unverified-gate
+            >
+              <header class="bk-step__head">
+                <h2>3. {{ labels.unverifiedStepTitle }}</h2>
+                <p>{{ labels.unverifiedStepSub }}</p>
+              </header>
+              <div class="bk-account-gate__actions">
+                <button
+                  type="button"
+                  class="btn btn--primary btn--lg"
+                  data-booking-handoff-verify
+                  :disabled="handoffBusy"
+                  @click="startHandoff('register')"
+                >
+                  {{
+                    handoffBusy ? labels.redirecting : labels.unverifiedAction
+                  }}
+                  <ArrowRight
+                    v-if="!handoffBusy"
+                    class="bk-submit__icon"
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
+            </section>
+
+            <div
               v-if="total.duration"
               class="bk-phone-total"
               data-booking-phone-total
             >
-              <span
-                >{{ packageName }} · {{ total.duration }}
-                {{ tr("d.min") }}</span
+              <div class="bk-phone-total__meta">
+                <strong>Rp {{ idrFormatter.format(total.price) }}</strong>
+                <span
+                  >{{ packageName }} · {{ total.duration }}
+                  {{ tr("d.min") }}</span
+                >
+              </div>
+              <button
+                type="submit"
+                class="btn btn--primary bk-phone-total__cta"
+                data-booking-phone-submit
+                :disabled="
+                  bookingForm.processing || handoffBusy || recoveryRequired
+                "
               >
-              <strong
-                >{{ tr("b.total") }}: Rp
-                {{ idrFormatter.format(total.price) }}</strong
-              >
-            </p>
+                {{ stickyActionLabel }}
+              </button>
+            </div>
 
             <button
+              v-if="isVerified"
               type="submit"
               class="btn btn--primary btn--lg btn--block bk-submit"
+              :class="{ 'bk-submit--has-phone-bar': total.duration > 0 }"
               :disabled="bookingForm.processing || recoveryRequired"
             >
               {{ bookingForm.processing ? labels.pending : labels.action }}
@@ -1170,13 +1379,13 @@ function confirm(): void {
               <h3>{{ packageName }}</h3>
               <p v-if="servicePackage">{{ modeLabel }}</p>
             </div>
-            <div class="summary-row">
+            <div v-if="hasExtension" class="summary-row">
               <span>{{ labels.base }}</span
               ><span>{{
                 selected.duration ? `${selected.duration} ${tr("d.min")}` : "—"
               }}</span>
             </div>
-            <div class="summary-row">
+            <div v-if="hasExtension" class="summary-row">
               <span>{{ labels.extension }}</span
               ><span>{{ extensionLabel }}</span>
             </div>
@@ -1488,6 +1697,44 @@ function confirm(): void {
   margin-top: 0.15rem;
   color: var(--rose);
 }
+.bk-guarantee--review {
+  margin-top: 1rem;
+}
+.bk-guest-static {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  font-size: 0.875rem;
+}
+.bk-guest-static__label {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.bk-guest-static__value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+  color: var(--ink);
+}
+.bk-guest-static__hint {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+.bk-account-gate__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.bk-account-gate__actions .btn {
+  gap: 0.5em;
+}
 .bk-submit {
   gap: 0.55em;
 }
@@ -1498,41 +1745,74 @@ function confirm(): void {
 .bk-phone-total {
   display: none;
 }
-/* The summary drops below the form here, so the total stays in view instead. */
+/* The summary drops below the form here, so the total and primary CTA stay reachable. */
 @media (max-width: 900px) {
   /* A sticky grid item could not leave its own row. */
   .bk-form {
     display: flex;
     flex-direction: column;
   }
+  .bk-submit--has-phone-bar {
+    display: none;
+  }
   .bk-phone-total {
     position: sticky;
     bottom: 0;
     z-index: 10;
     display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
-    gap: 0.1rem 1rem;
+    gap: 0.75rem;
     margin: 0 calc(var(--gutter) * -1);
-    padding: 0.7rem var(--gutter) calc(0.7rem + env(safe-area-inset-bottom));
+    padding: 0.65rem var(--gutter) calc(0.65rem + env(safe-area-inset-bottom));
     border-top: 1px solid var(--line);
     background: var(--bg);
     color: var(--text-muted);
-    font-size: 0.85rem;
-    /* Back a moment after focus leaves a field, so the press that moved focus
-       still lands on the control under the bar instead of on the bar. */
-    transition: visibility 0s linear 0.4s;
+    font-size: 0.8rem;
+    /* Return shortly after leaving a typed field so a tap near the bottom edge lands cleanly. */
+    transition:
+      opacity 0s linear 0.35s,
+      transform 0s linear 0.35s,
+      pointer-events 0s linear 0.35s;
+  }
+  .bk-phone-total:focus-within {
+    transition: none;
+  }
+  .bk-phone-total__meta {
+    display: grid;
+    gap: 0.1rem;
+    min-width: 0;
+  }
+  .bk-phone-total__meta span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .bk-phone-total strong {
     color: var(--ink);
+    font-family: var(--font-body);
     font-size: 1rem;
+    font-weight: 800;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
-  /* Keyboard focus must not land behind the bar, and typing needs the room. */
-  .bk-form:has(:focus-visible, select:focus) .bk-phone-total {
-    visibility: hidden;
+  .bk-phone-total__cta {
+    flex: none;
+    min-height: 44px;
+    padding: 0.6rem 1.05rem;
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+  /* Move out of the way while typing without hiding from the Tab order or snapping back mid-tap. */
+  .bk-form:has(:is(input:not([type="radio"]), select, textarea):focus)
+    .bk-phone-total {
+    opacity: 0;
+    transform: translateY(100%);
+    pointer-events: none;
     transition: none;
+  }
+  .bk-form :is(button, input, select, textarea) {
+    scroll-margin-bottom: 5.5rem;
   }
 }
 .bk-review__actions {
@@ -1590,6 +1870,9 @@ function confirm(): void {
 }
 .booking-recap .summary-total .amt {
   flex: 0 0 auto;
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   text-align: right;
 }
@@ -1653,7 +1936,11 @@ function confirm(): void {
   color: var(--text-muted);
 }
 .summary-card .summary-total .amt {
-  font-size: 1.7rem;
+  font-family: var(--font-body);
+  font-size: 1.55rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .summary-card__help {
   display: flex;
@@ -1691,7 +1978,8 @@ function confirm(): void {
   .bk-review__actions {
     flex-direction: column;
   }
-  .bk-review__actions .btn {
+  .bk-review__actions .btn,
+  .bk-account-gate__actions .btn {
     width: 100%;
   }
 }

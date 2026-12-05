@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { login } from "./helpers/auth";
+import { pickCalendarDate } from "./helpers/dates";
 import {
   projectRoot,
   resetTestingDatabase,
@@ -64,20 +65,21 @@ test("customer observes real availability, keyboard time selection, safe review,
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await page.goto("/booking?service=b3j-treatment&mode=regular&duration=90");
   const availability = page.locator("[data-room-availability]");
-  await expect(availability).toContainText("Choose a date");
+  await expect(availability).toHaveAttribute("data-room-availability-compact", "");
   const apiResponse = page.waitForResponse(
     (response) =>
       response.url().includes("/booking/availability?") &&
       response.status() === 200,
   );
-  await page.locator("#f-date").fill(fixture.date);
+  await pickCalendarDate(page, fixture.date);
   const payload = await (await apiResponse).json();
   expect(payload.slots[0].start_at).toMatch(/T02:00:00/);
-  expect(
-    payload.slots[0].rooms.map(
-      (room: { available: boolean }) => room.available,
-    ),
-  ).toEqual([true, false]);
+  expect(payload.slots[0]).toMatchObject({
+    available_rooms: 1,
+    total_rooms: 2,
+    has_waiting_requests: false,
+  });
+  expect(payload.slots[0]).not.toHaveProperty("rooms");
   await expect(page.locator('#f-time input[value="09:00"]')).toHaveCount(1);
   // Times are radio buttons: pick 09:00 with the keyboard.
   await page.locator('#f-time input[value="09:00"]').focus();
@@ -85,7 +87,6 @@ test("customer observes real availability, keyboard time selection, safe review,
   await expect(page.locator('#f-time input[value="09:00"]')).toBeChecked();
   await expect(availability).toContainText("Only 1 room left for 09:00 WIB.");
   await expect(availability).not.toContainText("Quiet room");
-  await expect(availability).toContainText("Staff approval reserves");
   await availability.scrollIntoViewIfNeeded();
   await screenshot(page, "desktop-en");
   await page.locator("#f-notes").fill("Retain this draft");
@@ -93,6 +94,7 @@ test("customer observes real availability, keyboard time selection, safe review,
     .getByRole("button", { name: "Review booking", exact: true })
     .click();
   await expect(page.locator("[data-booking-confirm]")).toBeEnabled();
+  await expect(availability).toContainText("Staff approval reserves");
   await page.route(
     "**/booking/availability?**",
     (route) =>
@@ -110,6 +112,7 @@ test("customer observes real availability, keyboard time selection, safe review,
   await page.locator("[data-availability-refresh]").click();
   await expect(availability).toContainText("Only 1 room left for 09:00 WIB.");
   await expect(page.locator("[data-booking-confirm]")).toBeEnabled();
+  await expect(availability).toContainText("Staff approval reserves");
   await page.locator("[data-booking-edit]").click();
   await expect(page.locator("#f-notes")).toHaveValue("Retain this draft");
   await page.locator("#f-guests").selectOption("3");
@@ -121,7 +124,7 @@ test("customer observes real availability, keyboard time selection, safe review,
   await expect(page.locator("html")).toHaveAttribute("lang", "id");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
-  await page.locator("#f-date").fill(fixture.occupiedDate);
+  await pickCalendarDate(page, fixture.occupiedDate);
   await expect(availability).toContainText(
     "Semua ruangan yang sesuai sudah terisi",
   );
@@ -135,13 +138,12 @@ test("customer observes real availability, keyboard time selection, safe review,
     ),
   ).toBe(true);
   await screenshot(page, "mobile-id-occupied");
-  await page.locator("#f-date").fill(fixture.date);
+  await pickCalendarDate(page, fixture.date);
   await expect(page.locator('#f-time input[value="09:00"]')).toHaveCount(1);
   await page.locator('#f-time input[value="09:00"]').check();
   await expect(availability).toContainText(
     "Tinggal 1 ruangan kosong untuk jam 09:00 WIB.",
   );
-  await expect(availability).toContainText("Persetujuan staf");
   await availability.scrollIntoViewIfNeeded();
   expect(
     await page.evaluate(

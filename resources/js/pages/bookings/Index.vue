@@ -16,14 +16,19 @@ const dateLocale = computed(() =>
   language.value === "id" ? "id-ID" : "en-GB",
 );
 
+const hasAnyBookings = computed(
+  () => props.upcoming.length > 0 || props.past.length > 0,
+);
 const groups = computed(() => [
   {
+    key: "upcoming",
     id: "upcoming-bookings-title",
     heading: tr("bookings.upcomingHeading", { count: props.upcoming.length }),
     bookings: props.upcoming,
     empty: tr("bookings.emptyUpcoming"),
   },
   {
+    key: "past",
     id: "past-bookings-title",
     heading: tr("bookings.pastHeading", { count: props.past.length }),
     bookings: props.past,
@@ -104,8 +109,20 @@ function paymentBadge(booking: BookingSummaryData): string | null {
 
     <section class="section booking-ledger-section">
       <div class="container booking-ledger">
+        <div
+          v-if="!hasAnyBookings"
+          class="booking-empty booking-empty--all"
+          data-bookings-empty-all
+        >
+          <p>{{ tr("bookings.emptyAll") }}</p>
+          <Link class="btn btn--primary" href="/booking">{{
+            tr("bookings.reserveTreatment")
+          }}</Link>
+        </div>
+
         <section
           v-for="group in groups"
+          v-else
           :key="group.id"
           class="booking-ledger__group"
           :aria-labelledby="group.id"
@@ -169,9 +186,12 @@ function paymentBadge(booking: BookingSummaryData): string | null {
 
           <div v-else class="booking-empty">
             <p>{{ group.empty }}</p>
-            <Link class="ulink" href="/booking">{{
-              tr("bookings.reserveTreatment")
-            }}</Link>
+            <Link
+              v-if="group.key === 'upcoming'"
+              class="btn btn--primary"
+              href="/booking"
+              >{{ tr("bookings.reserveTreatment") }}</Link
+            >
           </div>
         </section>
       </div>

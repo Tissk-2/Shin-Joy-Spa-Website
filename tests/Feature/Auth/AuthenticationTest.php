@@ -3,6 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use Database\Seeders\ServiceCatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -36,19 +37,27 @@ class AuthenticationTest extends TestCase
     // Production break caught: an authenticated-but-unverified customer must retain a safe configured booking handoff for signed verification.
     public function test_unverified_login_retains_the_safe_configured_booking_intent(): void
     {
+        $this->seed(ServiceCatalogSeeder::class);
         $user = User::factory()->unverified()->create([
             'password' => Hash::make('calmspa9'),
         ]);
 
-        $this->get('/booking?service=nezuko&mode=regular&duration=90')
-            ->assertRedirect(route('login', absolute: false));
+        $this->post('/booking/handoff', [
+            'intent' => 'login',
+            'service' => 'nezuko',
+            'mode' => 'regular',
+            'duration' => 90,
+            'date' => '2099-09-06',
+            'time' => '14:00',
+            'guests' => 1,
+        ])->assertRedirect(route('login', absolute: false));
 
         $this->post(route('login.store'), [
             'email' => $user->email,
             'password' => 'calmspa9',
         ])->assertRedirect(route('verification.notice', absolute: false));
 
-        $this->assertSame('http://localhost/booking?duration=90&mode=regular&service=nezuko', session('url.intended'));
+        $this->assertSame('/booking?service=nezuko&mode=regular&duration=90&date=2099-09-06&time=14%3A00&guests=1', session('url.intended'));
     }
 
     public function test_unknown_email_and_incorrect_password_return_the_same_generic_error(): void

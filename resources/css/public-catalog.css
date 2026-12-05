@@ -27,7 +27,6 @@
   color: var(--text-muted);
 }
 
-
 .public-catalog__categories {
   display: grid;
   gap: clamp(3rem, 7vw, 5.5rem);
@@ -85,6 +84,96 @@
 
 .package-menu-card--vip {
   border-color: color-mix(in srgb, var(--rose) 36%, var(--line));
+}
+
+.public-catalog__grid--compact {
+  gap: 1rem;
+}
+
+.package-menu-card--compact {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.1rem;
+  padding: clamp(1rem, 2.2vw, 1.4rem);
+}
+
+.package-menu-card--compact .package-menu-card__header h3 {
+  font-size: clamp(1.35rem, 2.5vw, 1.65rem);
+}
+
+.package-menu-card__compact-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--line);
+}
+
+.package-menu-card__compact-meta {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.package-menu-card__starting-price--visible {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.package-menu-card__durations {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.package-menu-card__booking-link--compact {
+  min-height: 44px;
+  padding: 0.6rem 1.1rem;
+  font-size: 0.9rem;
+}
+
+.home-menu-footer {
+  display: flex;
+  justify-content: center;
+  margin-top: 1.5rem;
+}
+
+.home-menu-footer__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  color: var(--rose-strong);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.home-menu-footer__link svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}
+
+@media (max-width: 480px) {
+  .package-menu-card__compact-foot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  .package-menu-card__booking-link--compact {
+    width: 100%;
+  }
 }
 
 .package-menu-card__header {
@@ -176,7 +265,9 @@
   font-weight: 600;
   text-align: center;
   text-decoration: none;
-  transition: background-color 160ms ease, border-color 160ms ease;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
 }
 
 .package-menu-card__booking-link:hover {

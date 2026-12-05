@@ -204,11 +204,32 @@ export interface PackageData extends PackageLinkData {
   pricingVerified?: boolean;
 }
 
+export type BookingAccountState = "guest" | "unverified" | "verified";
+
+export interface BookingReviewExpectationData {
+  readonly targetMinutes: number | null;
+  readonly hoursLabel: string | null;
+  readonly withinHours: boolean | null;
+  readonly nextOpenLabel: string | null;
+  readonly customerEmailsEnabled: boolean;
+}
+
 export interface BookingAuthContext {
-  readonly slug: string;
-  readonly nameId: string;
-  readonly nameEn: string;
-  readonly startingPriceIdr: number;
+  readonly hasBookingIntent?: boolean;
+  readonly slug: string | null;
+  readonly nameId: string | null;
+  readonly nameEn: string | null;
+  readonly startingPriceIdr: number | null;
+  readonly mode?: TreatmentMode | null;
+  readonly durationMinutes?: number | null;
+  readonly totalDurationMinutes?: number | null;
+  readonly extensionCode?: string | null;
+  readonly date?: string | null;
+  readonly time?: string | null;
+  readonly guests?: number | null;
+  readonly totalPriceIdr?: number | null;
+  readonly pricingVerified?: boolean;
+  readonly returnUrl?: string | null;
 }
 
 export interface PublicCatalogCategoryData {

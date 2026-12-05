@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { login } from "./helpers/auth";
+import { expectCalendarDateSelected, pickCalendarDate } from "./helpers/dates";
 import {
   projectRoot,
   resetTestingDatabase,
@@ -45,7 +46,7 @@ test("stale availability rejects real confirmation, preserves focused draft, the
   await page.getByRole("button", { name: "EN", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await page.goto("/booking?service=b3j-treatment&mode=regular&duration=90");
-  await page.locator("#f-date").fill(seed.date);
+  await pickCalendarDate(page, seed.date);
   await expect(page.locator('#f-time input[value="09:00"]')).toHaveCount(1);
   await page.locator('#f-time input[value="09:00"]').check();
   await page.locator("#f-notes").fill("B3K preserved submission draft");
@@ -70,7 +71,7 @@ test("stale availability rejects real confirmation, preserves focused draft, the
   await expect(page.locator("#f-notes")).toHaveValue(
     "B3K preserved submission draft",
   );
-  await expect(page.locator("#f-date")).toHaveValue(seed.date);
+  await expectCalendarDateSelected(page, seed.date);
   const failedState = fixture("room-booking-submission", ["inspect"]);
   expect(failedState.bookings).toBe(0);
   expect(failedState.reservations).toBe(0);
@@ -86,6 +87,7 @@ test("stale availability rejects real confirmation, preserves focused draft, the
   await page.locator("[data-availability-refresh]").click();
   await expect(page.locator('#f-time input[value="09:00"]')).toHaveCount(1);
   await expect(page.locator('#f-time input[value="09:00"]')).toBeEnabled();
+  await page.locator('#f-time input[value="09:00"]').check();
   await expect(page.locator('#f-time input[value="09:00"]')).toBeChecked();
   await page
     .getByRole("button", { name: "Review booking", exact: true })

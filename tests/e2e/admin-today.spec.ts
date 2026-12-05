@@ -9,6 +9,7 @@ import {
   registerCustomer,
   verifyCustomer,
 } from "./helpers/auth";
+import { pickCalendarDate } from "./helpers/dates";
 import {
   projectRoot,
   resetTestingDatabase,
@@ -40,7 +41,7 @@ async function createBooking(
   await page
     .getByLabel(/nomor whatsapp|whatsapp number/i)
     .fill("+628122223333");
-  await page.getByLabel(/^tanggal$|^date$/i).fill(details.date);
+  await pickCalendarDate(page, details.date);
   await page
     .getByRole("radiogroup", { name: /^waktu$|^time$/i })
     .getByRole("radio", { name: "10:30" })

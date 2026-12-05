@@ -6,11 +6,24 @@ import { useLanguage } from "@/composables/useLanguage";
 import AuthLayout from "@/layouts/AuthLayout.vue";
 import type { BookingAuthContext } from "@/types";
 
-defineProps<{
+const props = defineProps<{
   bookingContext?: BookingAuthContext | null;
 }>();
 
 const { tr } = useLanguage();
+const hasBookingIntent = computed(() =>
+  Boolean(props.bookingContext?.hasBookingIntent || props.bookingContext?.slug),
+);
+const headingTitle = computed(() =>
+  tr(
+    hasBookingIntent.value
+      ? "auth.register.bookingTitle"
+      : "auth.register.title",
+  ),
+);
+const headingDescription = computed(() =>
+  tr(hasBookingIntent.value ? "auth.register.bookingSub" : "auth.register.sub"),
+);
 const showPassword = ref(false);
 const showPasswordConfirmation = ref(false);
 const form = useForm({
@@ -43,8 +56,8 @@ function submit(): void {
   <Head :title="pageTitle" />
 
   <AuthLayout
-    :title="tr('auth.register.title')"
-    :description="tr('auth.register.sub')"
+    :title="headingTitle"
+    :description="headingDescription"
     :booking-context="bookingContext"
     booking-step="register"
   >
@@ -92,10 +105,14 @@ function submit(): void {
           name="phone"
           type="tel"
           autocomplete="tel"
+          :placeholder="tr('auth.register.phonePlaceholder')"
           required
           :aria-invalid="Boolean(form.errors.phone)"
-          :aria-describedby="'phone-error'"
+          aria-describedby="phone-hint phone-error"
         />
+        <span id="phone-hint" class="field-hint">{{
+          tr("auth.register.phoneHint")
+        }}</span>
         <span id="phone-error" class="err" aria-live="polite">{{
           form.errors.phone || ""
         }}</span>
@@ -112,7 +129,7 @@ function submit(): void {
             autocomplete="new-password"
             required
             :aria-invalid="Boolean(form.errors.password)"
-            :aria-describedby="'password-error'"
+            aria-describedby="password-hint password-error"
           />
           <button
             type="button"
@@ -125,6 +142,9 @@ function submit(): void {
             <EyeOff v-else aria-hidden="true" />
           </button>
         </div>
+        <span id="password-hint" class="field-hint">{{
+          tr("auth.register.passwordHint")
+        }}</span>
         <span id="password-error" class="err" aria-live="polite">{{
           form.errors.password || ""
         }}</span>

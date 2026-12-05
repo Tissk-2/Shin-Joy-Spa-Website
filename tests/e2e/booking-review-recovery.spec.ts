@@ -3,7 +3,7 @@ import { mkdir } from "node:fs/promises";
 import path from "node:path";
 
 import { registerCustomer, verifyCustomer } from "./helpers/auth";
-import { futureDate } from "./helpers/dates";
+import { futureDate, pickCalendarDate } from "./helpers/dates";
 import { projectRoot, resetTestingDatabase } from "./testing-environment";
 
 test.beforeAll(resetTestingDatabase);
@@ -14,10 +14,19 @@ async function startBooking(page: Page, email: string): Promise<string> {
   await page.goto("/");
   await page
     .getByRole("article", { name: "Nezuko", exact: true })
-    .getByRole("link", { name: /reservasi|book/i })
+    .getByRole("link", { name: /pilih jadwal|choose time|reservasi|book/i })
     .click();
-  await expect(page).toHaveURL(/\/login$/);
-  await page.getByRole("link", { name: /create an account|buat akun/i }).click();
+  await expect(page).toHaveURL(bookingPageUrl);
+  const configurator = page.locator(".package-configurator");
+  await configurator.getByRole("radio", { name: /regular|reguler/i }).click();
+  await configurator.getByRole("radio", { name: /90/ }).click();
+  await pickCalendarDate(page, futureDate(20));
+  await page
+    .getByRole("radiogroup", { name: /^waktu$|^time$/i })
+    .getByRole("radio", { name: "10:30" })
+    .check();
+  await page.locator("[data-booking-handoff-register]").click();
+  await expect(page).toHaveURL(/\/register$/);
   await registerCustomer(page, email, { navigate: false });
   await verifyCustomer(page, email, bookingPageUrl);
   await expect(page).toHaveURL(bookingPageUrl);
@@ -34,7 +43,7 @@ async function fillValidDetails(page: Page, notes: string): Promise<void> {
   await page
     .getByLabel(/nomor whatsapp|whatsapp number/i)
     .fill("+62 812-2222-3333");
-  await page.getByLabel(/^tanggal$|^date$/i).fill(futureDate(20));
+  await pickCalendarDate(page, futureDate(20));
   await page
     .getByRole("radiogroup", { name: /^waktu$|^time$/i })
     .getByRole("radio", { name: "10:30" })

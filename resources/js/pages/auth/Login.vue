@@ -6,13 +6,22 @@ import { useLanguage } from "@/composables/useLanguage";
 import AuthLayout from "@/layouts/AuthLayout.vue";
 import type { BookingAuthContext } from "@/types";
 
-defineProps<{
+const props = defineProps<{
   status?: string;
   canResetPassword: boolean;
   bookingContext?: BookingAuthContext | null;
 }>();
 
 const { tr } = useLanguage();
+const hasBookingIntent = computed(() =>
+  Boolean(props.bookingContext?.hasBookingIntent || props.bookingContext?.slug),
+);
+const headingTitle = computed(() =>
+  tr(hasBookingIntent.value ? "auth.login.bookingTitle" : "auth.login.title"),
+);
+const headingDescription = computed(() =>
+  tr(hasBookingIntent.value ? "auth.login.bookingSub" : "auth.login.sub"),
+);
 const showPassword = ref(false);
 const form = useForm({
   email: "",
@@ -39,8 +48,8 @@ function submit(): void {
   <Head :title="pageTitle" />
 
   <AuthLayout
-    :title="tr('auth.login.title')"
-    :description="tr('auth.login.sub')"
+    :title="headingTitle"
+    :description="headingDescription"
     :booking-context="bookingContext"
     booking-step="login"
   >

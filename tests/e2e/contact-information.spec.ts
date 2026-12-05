@@ -3,7 +3,7 @@ import { mkdir } from "node:fs/promises";
 import path from "node:path";
 
 import { registerCustomer, verifyCustomer } from "./helpers/auth";
-import { futureDate } from "./helpers/dates";
+import { futureDate, pickCalendarDate } from "./helpers/dates";
 import { projectRoot, resetTestingDatabase } from "./testing-environment";
 
 test.beforeAll(resetTestingDatabase);
@@ -75,8 +75,9 @@ test("built-in contact details reach public links, booking action, and the downl
   await page.goto("/");
   await expect(page.locator("#contact")).toContainText(builtInAddress);
   await expect(page.locator("#contact")).toContainText(builtInPhone);
-  await expect(page.locator(".catalog-menu-footer")).toContainText(
-    builtInAddress,
+  await expect(page.locator("[data-home-full-menu]")).toHaveAttribute(
+    "href",
+    "/services",
   );
   await expect(page.locator(".footer-contact")).toContainText(builtInAddress);
   await expect(page.locator(".footer-contact")).toContainText(builtInPhone);
@@ -85,9 +86,6 @@ test("built-in contact details reach public links, booking action, and the downl
   await page.getByRole("button", { name: "EN", exact: true }).click();
   await expect(page.locator("#contact")).toContainText(builtInAddress);
   await expect(page.locator("#contact")).toContainText(builtInPhone);
-  await expect(page.locator(".catalog-menu-footer")).toContainText(
-    builtInAddress,
-  );
   await expect(page.locator(".footer-contact")).toContainText(builtInAddress);
   await expect(page.locator(".footer-contact")).toContainText(builtInPhone);
   await expectMapQuery(page, builtInAddress);
@@ -115,12 +113,14 @@ test("built-in contact details reach public links, booking action, and the downl
   await page
     .getByLabel(/nomor whatsapp|whatsapp number/i)
     .fill("+62 821-0000-1111");
-  await page.getByLabel(/^tanggal$|^date$/i).fill(futureDate(20));
+  await pickCalendarDate(page, futureDate(20));
   await page
     .getByRole("radiogroup", { name: /^waktu$|^time$/i })
     .getByRole("radio", { name: "10:30" })
     .check();
-  await page.getByLabel(/jumlah tamu|number of guests/i).selectOption("1");
+  await expect(page.locator("[data-booking-single-guest]")).toContainText(
+    /1 (orang|person)/i,
+  );
   await page
     .getByRole("button", { name: /tinjau reservasi|review booking/i })
     .click();

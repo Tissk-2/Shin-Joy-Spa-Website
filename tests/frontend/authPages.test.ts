@@ -278,7 +278,8 @@ describe("branded Laravel auth pages", () => {
     ).toBe("true");
     expect(
       wrapper.get("input[name='password']").attributes("aria-describedby"),
-    ).toBe("password-error");
+    ).toBe("password-hint password-error");
+    expect(wrapper.get("#password-hint").text()).toMatch(/8/);
     expect(wrapper.get("#password-error").text()).toBe(
       "Choose a stronger passphrase",
     );

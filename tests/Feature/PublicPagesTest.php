@@ -31,6 +31,15 @@ class PublicPagesTest extends TestCase
             ->assertNotFound();
 
         $this->get('/booking?service=nezuko&mode=regular&duration=90')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Booking')
+                ->where('accountState', 'guest')
+                ->where('selection.service', 'nezuko')
+                ->where('selection.mode', 'regular')
+                ->where('selection.duration', 90));
+
+        $this->post('/bookings', [])
             ->assertRedirect(route('login', absolute: false));
     }
 

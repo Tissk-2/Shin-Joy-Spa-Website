@@ -203,9 +203,12 @@ function mountPage(enabled?: unknown, extra: Record<string, unknown> = {}) {
     },
   });
 }
-async function details(wrapper: ReturnType<typeof mountPage>) {
-  await wrapper.get("#f-date").setValue("2099-09-06");
+async function pickDate(wrapper: ReturnType<typeof mountPage>, iso: string) {
+  await wrapper.get(`[data-date="${iso}"]`).trigger("click");
   await flushPromises();
+}
+async function details(wrapper: ReturnType<typeof mountPage>) {
+  await pickDate(wrapper, "2099-09-06");
   await wrapper.get('#f-time input[value="09:00"]').setValue(true);
 }
 beforeEach(() => {
@@ -262,7 +265,9 @@ describe("booking page availability integration", () => {
       "Occupied room",
     );
     expect(wrapper.find("script").exists()).toBe(false);
-    expect(wrapper.text()).toContain("Staff approval reserves");
+    expect(wrapper.find("[data-room-availability-compact]").exists()).toBe(
+      true,
+    );
     expect(
       wrapper.findAll('input[name="room"],select[name="room"]'),
     ).toHaveLength(0);
@@ -369,8 +374,7 @@ describe("booking page availability integration", () => {
     await wrapper.vm.$nextTick();
     expect(wrapper.text()).toContain("Pilih tanggal");
     vi.mocked(fetch).mockResolvedValueOnce(ok({ ...data, slots: [] }));
-    await wrapper.get("#f-date").setValue("2099-09-06");
-    await flushPromises();
+    await pickDate(wrapper, "2099-09-06");
     expect(wrapper.text()).toContain("Tidak ada waktu mulai");
     vi.mocked(fetch).mockResolvedValueOnce(
       ok({ ...data, slots: [{ ...data.slots[0], rooms: [] }] }),
@@ -434,8 +438,7 @@ describe("booking page availability integration", () => {
     it("greys out full times and labels the last room", async () => {
       vi.mocked(fetch).mockResolvedValue(ok(labelled(true)));
       const wrapper = mountPage(true);
-      await wrapper.get("#f-date").setValue("2099-09-06");
-      await flushPromises();
+      await pickDate(wrapper, "2099-09-06");
       expect(
         wrapper.get('#f-time input[value="15:00"]').attributes("disabled"),
       ).toBeDefined();
@@ -448,8 +451,7 @@ describe("booking page availability integration", () => {
     it("drops a chosen time that a refresh shows as full, and shows no labels while checking", async () => {
       vi.mocked(fetch).mockResolvedValue(ok(labelled(true)));
       const wrapper = mountPage(true);
-      await wrapper.get("#f-date").setValue("2099-09-06");
-      await flushPromises();
+      await pickDate(wrapper, "2099-09-06");
       await wrapper.get('#f-time input[value="15:30"]').setValue(true);
       expect(inertia.forms[0].time).toBe("15:30");
 
@@ -472,8 +474,7 @@ describe("booking page availability integration", () => {
 
     it("leaves the times plain while room scheduling is off", async () => {
       const wrapper = mountPage(false);
-      await wrapper.get("#f-date").setValue("2099-09-06");
-      await flushPromises();
+      await pickDate(wrapper, "2099-09-06");
       expect(wrapper.findAll("#f-time input[disabled]")).toHaveLength(0);
       expect(wrapper.find(".dtp__state").exists()).toBe(false);
       wrapper.unmount();
@@ -498,8 +499,7 @@ describe("booking page availability integration", () => {
         }),
       );
       const wrapper = mountPage(true);
-      await wrapper.get("#f-date").setValue("2099-09-06");
-      await flushPromises();
+      await pickDate(wrapper, "2099-09-06");
       expect(wrapper.find("[data-availability-waiting]").exists()).toBe(false);
 
       await wrapper.get('#f-time input[value="15:30"]').setValue(true);
@@ -555,8 +555,7 @@ describe("booking page availability integration", () => {
     it("surfaces validation errors instead of failing silently when submitting without a time", async () => {
       vi.mocked(fetch).mockResolvedValue(ok(labelled(true)));
       const wrapper = mountPage(true);
-      await wrapper.get("#f-date").setValue("2099-09-06");
-      await flushPromises();
+      await pickDate(wrapper, "2099-09-06");
       await wrapper.get("form").trigger("submit");
       expect(wrapper.get("#f-time-error").text()).not.toBe("");
       wrapper.unmount();
@@ -565,8 +564,7 @@ describe("booking page availability integration", () => {
     it("keeps a chosen time when Inertia re-sends packages with identical query values", async () => {
       vi.mocked(fetch).mockResolvedValue(ok(labelled(true)));
       const wrapper = mountPage(true);
-      await wrapper.get("#f-date").setValue("2099-09-06");
-      await flushPromises();
+      await pickDate(wrapper, "2099-09-06");
       await wrapper.get('#f-time input[value="15:30"]').setValue(true);
       expect(inertia.forms[0].time).toBe("15:30");
 
@@ -581,8 +579,7 @@ describe("booking page availability integration", () => {
     it("preserves a still-open chosen time after refreshing availability on the review step", async () => {
       vi.mocked(fetch).mockResolvedValue(ok(labelled(true)));
       const wrapper = mountPage(true);
-      await wrapper.get("#f-date").setValue("2099-09-06");
-      await flushPromises();
+      await pickDate(wrapper, "2099-09-06");
       await wrapper.get('#f-time input[value="15:30"]').setValue(true);
       await wrapper.get("form").trigger("submit");
       expect(wrapper.find("[data-booking-confirm]").exists()).toBe(true);
@@ -627,7 +624,7 @@ describe("booking page availability integration", () => {
     it("omits past times on today when room scheduling is off", async () => {
       vi.setSystemTime(new Date("2099-09-01T09:15:00Z")); // 16:15 WIB
       const wrapper = mountPage(false);
-      await wrapper.get("#f-date").setValue("2099-09-01");
+      await pickDate(wrapper, "2099-09-01");
       await wrapper.vm.$nextTick();
       const values = wrapper
         .findAll('#f-time input[type="radio"]')
@@ -641,8 +638,7 @@ describe("booking page availability integration", () => {
     it("keeps the reviewed time visible and avoids a loading flash when a slot fills up on review refresh", async () => {
       vi.mocked(fetch).mockResolvedValue(ok(labelled(true)));
       const wrapper = mountPage(true);
-      await wrapper.get("#f-date").setValue("2099-09-06");
-      await flushPromises();
+      await pickDate(wrapper, "2099-09-06");
       await wrapper.get('#f-time input[value="15:30"]').setValue(true);
       await wrapper.get("#f-name").setValue("Ayu");
       await wrapper.get("form").trigger("submit");
@@ -698,8 +694,7 @@ describe("booking page availability integration", () => {
       } as Response);
       const wrapper = mountPage(true);
       await wrapper.get("#f-name").setValue("Ayu");
-      await wrapper.get("#f-date").setValue("2099-09-06");
-      await flushPromises();
+      await pickDate(wrapper, "2099-09-06");
       expect(wrapper.get("[data-availability-login]").attributes("href")).toBe(
         "/login",
       );
@@ -717,7 +712,8 @@ describe("booking page availability integration", () => {
       expect(wrapper.get("#f-notes").attributes("maxlength")).toBe("1000");
 
       await wrapper.get("#f-name").setValue("Ayu");
-      await wrapper.get("#f-date").setValue("2099-10-15");
+      inertia.forms[0].date = "2099-10-15";
+      await wrapper.vm.$nextTick();
       await wrapper.get("form").trigger("submit");
       expect(wrapper.get("#f-date-error").text()).toContain("30 days");
       wrapper.unmount();

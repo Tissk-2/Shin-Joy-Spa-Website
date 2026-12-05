@@ -225,7 +225,7 @@ describe("customer booking index", () => {
     ).toEqual(["Menunggu", "Terkonfirmasi", "Selesai", "Dibatalkan"]);
   });
 
-  it("gives upcoming and past groups independent booking actions when either list is empty", async () => {
+  it("shows one primary empty-state CTA when both lists are empty, and keeps group prompts when one list has bookings", async () => {
     const wrapper = mount(Index, {
       props: {
         upcoming: [],
@@ -233,32 +233,27 @@ describe("customer booking index", () => {
       },
     });
 
-    const links = wrapper.findAll('.booking-empty a[href="/booking"]');
-    expect(wrapper.text()).toContain(
-      "No upcoming bookings yet. Choose a treatment when you are ready.",
-    );
-    expect(wrapper.text()).toContain(
-      "Past bookings will appear here after your visit.",
-    );
-    expect(links).toHaveLength(2);
-    expect(links.map((link) => link.text())).toEqual([
-      "Reserve a treatment",
-      "Reserve a treatment",
-    ]);
+    const emptyAll = wrapper.get("[data-bookings-empty-all]");
+    const links = emptyAll.findAll('a[href="/booking"]');
+    expect(links).toHaveLength(1);
+    expect(links[0].classes()).toContain("btn--primary");
+    expect(links[0].text()).toBe("Reserve a treatment");
 
     await switchLocale(wrapper, "id");
+    expect(emptyAll.get('a[href="/booking"]').text()).toBe(
+      "Reservasi perawatan",
+    );
 
-    expect(wrapper.text()).toContain(
+    const onlyPast = mount(Index, {
+      props: { upcoming: [], past: [completed] },
+    });
+    expect(onlyPast.find("[data-bookings-empty-all]").exists()).toBe(false);
+    expect(onlyPast.text()).toContain(
       "Belum ada reservasi mendatang. Pilih perawatan saat Anda siap.",
     );
-    expect(wrapper.text()).toContain(
-      "Riwayat reservasi akan muncul di sini setelah kunjungan Anda.",
-    );
     expect(
-      wrapper
-        .findAll('.booking-empty a[href="/booking"]')
-        .map((link) => link.text()),
-    ).toEqual(["Reservasi perawatan", "Reservasi perawatan"]);
+      onlyPast.get('.booking-empty a[href="/booking"]').classes(),
+    ).toContain("btn--primary");
   });
 });
 
@@ -347,13 +342,14 @@ describe("customer booking detail", () => {
     expect(wrapper.get('[role="status"]').text()).toBe("Copied");
   });
 
-  it("states no extension and no notes explicitly", () => {
+  it("states no extension explicitly and omits an empty notes section", () => {
     const wrapper = mount(Show, {
       props: { booking: withoutExtension },
     });
 
     expect(wrapper.text()).toContain("No extension selected");
-    expect(wrapper.text()).toContain("No notes were added");
+    expect(wrapper.text()).not.toContain("No notes were added");
+    expect(wrapper.find("[data-booking-again]").exists()).toBe(false);
     expect(wrapper.text()).toContain("Ayu Prameswari");
     expect(wrapper.text()).toContain("Rp 340.000");
     expect(wrapper.text()).not.toContain("undefined");

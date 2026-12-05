@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { registerVerifiedOwner } from "./helpers/admin";
 import { registerCustomer, verifyCustomer } from "./helpers/auth";
-import { futureDate } from "./helpers/dates";
+import { futureDate, pickCalendarDate } from "./helpers/dates";
 import { projectRoot, resetTestingDatabase } from "./testing-environment";
 
 test.beforeAll(resetTestingDatabase);
@@ -228,7 +228,7 @@ async function createBookingWithPublishedPrice(page: Page): Promise<void> {
     `/booking?service=${servicePackage.slug}&mode=regular&duration=60&extension=${servicePackage.extensionCode}`,
   );
   await expect(page.getByText(bookingTotal)).toBeVisible();
-  await page.getByLabel(/^tanggal$|^date$/i).fill(futureDate(40));
+  await pickCalendarDate(page, futureDate(40));
   await page
     .getByRole("radiogroup", { name: /^waktu$|^time$/i })
     .getByRole("radio", { name: "10:30" })

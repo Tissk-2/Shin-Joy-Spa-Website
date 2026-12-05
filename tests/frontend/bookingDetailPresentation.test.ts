@@ -137,7 +137,9 @@ describe("customer booking presentation", () => {
     );
 
     expect(wrapper.find('[data-test="reschedule"]').exists()).toBe(false);
-    expect(wrapper.findAll(".booking-detail button")).toHaveLength(1);
+    expect(wrapper.find("[data-booking-check-now]").exists()).toBe(true);
+    expect(wrapper.find("[data-booking-again]").exists()).toBe(false);
+    expect(wrapper.findAll(".booking-detail button")).toHaveLength(2);
   });
 
   it("shows the reserved room, the fixed price and pay at the spa.", async () => {

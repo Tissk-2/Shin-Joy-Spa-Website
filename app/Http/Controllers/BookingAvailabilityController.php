@@ -13,7 +13,31 @@ final class BookingAvailabilityController
 {
     public function __invoke(BookingAvailabilityRequest $request, RoomAvailabilityQuery $query): JsonResponse
     {
-        return $this->respond(fn (): array => $query->forSelection($request->selection(), false));
+        return $this->respond(function () use ($request, $query): array {
+            $payload = $query->forSelection($request->selection(), false);
+
+            // Keep internal room codes and names off the public/customer endpoint;
+            // staff endpoints return full room rows.
+            $payload['slots'] = array_map(
+                static function (array $slot): array {
+                    $rooms = $slot['rooms'];
+                    $availableRooms = count(array_filter(
+                        $rooms,
+                        static fn (array $room): bool => $room['available'] === true,
+                    ));
+
+                    return [
+                        'start_at' => $slot['start_at'],
+                        'available_rooms' => $availableRooms,
+                        'total_rooms' => count($rooms),
+                        'has_waiting_requests' => $slot['has_waiting_requests'],
+                    ];
+                },
+                $payload['slots'],
+            );
+
+            return $payload;
+        });
     }
 
     /** The staff booking form's times: no minimum notice, for walk-ins and calls. */

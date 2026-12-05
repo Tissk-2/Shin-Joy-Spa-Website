@@ -72,7 +72,7 @@ class BookingSubmissionAvailabilityTest extends TestCase
     public function test_http_rejects_stale_exact_slot_even_when_another_slot_is_available_and_preserves_draft(): void
     {
         $this->actingAs($this->customer)->getJson('/booking/availability?'.http_build_query($this->selection()))
-            ->assertOk()->assertJsonPath('slots.0.rooms.0.available', true);
+            ->assertOk()->assertJsonPath('slots.0.available_rooms', 1)->assertJsonPath('slots.0.total_rooms', 1);
         $this->block('02:00:00', '03:00:00');
         $slots = app(RoomAvailabilityQuery::class)->forSelection($this->selection())['slots'];
         $this->assertFalse($slots[0]['rooms'][0]['available']);
