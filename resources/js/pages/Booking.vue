@@ -30,6 +30,7 @@ import {
   type BookingErrors,
   type BookingSubmissionInput,
 } from "@/lib/booking";
+import { registerPopstateInterceptor } from "@/lib/popstateGuard";
 import {
   guestCoverage,
   selectionTotal,
@@ -173,6 +174,7 @@ function syncSelectionToUrl(): void {
   if (
     typeof window === "undefined" ||
     window.location.pathname !== "/booking" ||
+    reviewing.value ||
     typeof window.history?.replaceState !== "function"
   ) {
     return;
@@ -288,11 +290,28 @@ const serverErrorTargets: Partial<Record<SubmittedField, string>> = {
   extension: "[data-booking-selection-group]",
 };
 
+function scrollAndFocus(
+  el: HTMLElement | null,
+  block: ScrollLogicalPosition = "center",
+): void {
+  if (!el) return;
+  const reduced =
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView?.({
+    behavior: reduced ? "auto" : "smooth",
+    block,
+  });
+  el.focus();
+}
+
 async function focusAfterRender(
   target: () => HTMLElement | null,
+  block: ScrollLogicalPosition = "center",
 ): Promise<void> {
   await nextTick();
-  target()?.focus();
+  scrollAndFocus(target(), block);
 }
 
 async function focusSubmissionError(
@@ -300,7 +319,7 @@ async function focusSubmissionError(
 ): Promise<void> {
   await nextTick();
   if (errors.submission_key || errors.expected_total_price_idr) {
-    recoveryRegion.value?.focus();
+    scrollAndFocus(recoveryRegion.value, "center");
     return;
   }
 
@@ -311,7 +330,7 @@ async function focusSubmissionError(
   const target = selector
     ? document.querySelector<HTMLElement>(selector)
     : serverErrorSummary.value;
-  (target ?? serverErrorSummary.value)?.focus();
+  scrollAndFocus(target ?? serverErrorSummary.value, "center");
 }
 const hasServerErrors = computed(
   () => Object.keys(bookingForm.errors).length > 0,
@@ -924,24 +943,87 @@ function setupGateObserver(): void {
     gateObserver.observe(target);
   }
 }
+let reviewHistoryPushed = false;
+let pendingHistoryPops = 0;
+let unregisterPopstate: (() => void) | null = null;
+
+function pushReviewHistory(): void {
+  if (
+    typeof window === "undefined" ||
+    reviewHistoryPushed ||
+    pendingHistoryPops > 0 ||
+    typeof window.history?.pushState !== "function"
+  ) {
+    return;
+  }
+  const base = `${window.location.pathname}${window.location.search}`;
+  window.history.pushState({ bookingReview: true }, "", `${base}#review`);
+  reviewHistoryPushed = true;
+}
+
+function popReviewHistory(): void {
+  if (!reviewHistoryPushed) return;
+  reviewHistoryPushed = false;
+  if (
+    typeof window !== "undefined" &&
+    window.location.hash === "#review" &&
+    typeof window.history?.back === "function"
+  ) {
+    pendingHistoryPops += 1;
+    window.history.back();
+  }
+}
+
+function returnToBookingForm(): void {
+  const lostTime = availabilityEnabled.value && !availabilityAllowsTime.value;
+  reviewing.value = false;
+  void focusAfterRender(() =>
+    lostTime ? document.querySelector<HTMLElement>("#f-time") : nameInput.value,
+  );
+}
+
+function onReviewPopstate(event: PopStateEvent): boolean {
+  if (pendingHistoryPops > 0) {
+    pendingHistoryPops -= 1;
+    if (reviewing.value && window.location.hash !== "#review") {
+      pushReviewHistory();
+    }
+    return true;
+  }
+  if (reviewing.value && reviewHistoryPushed) {
+    reviewHistoryPushed = false;
+    if (bookingForm.processing) {
+      pushReviewHistory();
+      return true;
+    }
+    returnToBookingForm();
+    return true;
+  }
+  const state = event.state as { bookingReview?: boolean } | null;
+  if (!reviewing.value && state?.bookingReview) {
+    if (typeof window.history?.back === "function") {
+      pendingHistoryPops += 1;
+      window.history.back();
+    }
+    return true;
+  }
+  return false;
+}
+
 function onDrawerBookingHandoff(event: Event): void {
   if (!isGuest.value) return;
-  if (
-    !bookingForm.service ||
-    !bookingForm.duration ||
-    !bookingForm.date ||
-    !bookingForm.time
-  ) {
+  if (!bookingForm.service && !bookingForm.date && !bookingForm.time) {
     return;
   }
   event.preventDefault();
   const detail = (event as CustomEvent<{ intent?: "login" | "register" }>)
     .detail;
-  startHandoff(detail?.intent === "register" ? "register" : "login");
+  postHandoff(detail?.intent === "register" ? "register" : "login");
 }
 onMounted(() => {
   setupGateObserver();
   if (typeof window !== "undefined") {
+    unregisterPopstate = registerPopstateInterceptor(onReviewPopstate);
     window.addEventListener(
       "shinjoy:booking-handoff",
       onDrawerBookingHandoff,
@@ -1000,6 +1082,8 @@ watch(
 onUnmounted(() => {
   gateObserver?.disconnect();
   gateObserver = null;
+  unregisterPopstate?.();
+  unregisterPopstate = null;
   if (typeof window !== "undefined") {
     window.removeEventListener(
       "shinjoy:booking-handoff",
@@ -1123,14 +1207,8 @@ function checkVerificationInline(): void {
     },
   });
 }
-function startHandoff(intent: "register" | "login"): void {
+function postHandoff(intent: "register" | "login"): void {
   if (handoffBusy.value) return;
-  const nextErrors = collectValidationErrors(false);
-  localErrors.value = nextErrors;
-  if (Object.keys(nextErrors).length) {
-    focusFirstLocalError(nextErrors);
-    return;
-  }
   handoffBusy.value = true;
   router.post(
     "/booking/handoff",
@@ -1158,6 +1236,16 @@ function startHandoff(intent: "register" | "login"): void {
     },
   );
 }
+function startHandoff(intent: "register" | "login"): void {
+  if (handoffBusy.value) return;
+  const nextErrors = collectValidationErrors(false);
+  localErrors.value = nextErrors;
+  if (Object.keys(nextErrors).length) {
+    focusFirstLocalError(nextErrors);
+    return;
+  }
+  postHandoff(intent);
+}
 function submit(): void {
   if (bookingForm.processing || handoffBusy.value || recoveryRequired.value)
     return;
@@ -1178,7 +1266,8 @@ function submit(): void {
     }
     bookingForm.expected_total_price_idr = total.value.price;
     reviewing.value = true;
-    void focusAfterRender(() => reviewHeading.value);
+    pushReviewHistory();
+    void focusAfterRender(() => reviewHeading.value, "start");
     return;
   }
 
@@ -1186,11 +1275,8 @@ function submit(): void {
 }
 function edit(): void {
   if (bookingForm.processing) return;
-  const lostTime = availabilityEnabled.value && !availabilityAllowsTime.value;
-  reviewing.value = false;
-  void focusAfterRender(() =>
-    lostTime ? document.querySelector<HTMLElement>("#f-time") : nameInput.value,
-  );
+  returnToBookingForm();
+  popReviewHistory();
 }
 function confirm(): void {
   if (
@@ -1221,10 +1307,12 @@ function confirm(): void {
     .post("/bookings", {
       preserveScroll: "errors",
       onSuccess: () => {
+        reviewHistoryPushed = false;
         window.scrollTo?.({ top: 0, left: 0, behavior: "instant" });
       },
       onError: (errors) => {
         reviewing.value = false;
+        popReviewHistory();
         if (availabilityEnabled.value && (errors.time || errors.date)) {
           refreshAvailability();
         }
@@ -1276,58 +1364,73 @@ function confirm(): void {
             {{ labels.approvalNote }}
           </p>
           <div class="booking-recap">
-            <div class="summary-row">
-              <span>{{ tr("b.sumservice") }}</span
-              ><span>{{ packageName }}</span>
+            <div class="booking-recap__group">
+              <p class="booking-recap__group-title">
+                {{ tr("b.reviewGroupTreatment") }}
+              </p>
+              <div class="summary-row">
+                <span>{{ tr("b.sumservice") }}</span
+                ><span>{{ packageName }}</span>
+              </div>
+              <div class="summary-row">
+                <span>{{ labels.mode }}</span
+                ><span>{{ modeLabel }}</span>
+              </div>
+              <div v-if="hasExtension" class="summary-row">
+                <span>{{ labels.base }}</span
+                ><span>{{ selected.duration }} {{ tr("d.min") }}</span>
+              </div>
+              <div v-if="hasExtension" class="summary-row">
+                <span>{{ labels.extension }}</span
+                ><span>{{ extensionLabel }}</span>
+              </div>
+              <div class="summary-row">
+                <span>{{ tr("b.sumduration") }}</span
+                ><span>{{ total.duration }} {{ tr("d.min") }}</span>
+              </div>
             </div>
-            <div class="summary-row">
-              <span>{{ labels.mode }}</span
-              ><span>{{ modeLabel }}</span>
+            <div class="booking-recap__group">
+              <p class="booking-recap__group-title">
+                {{ tr("b.reviewGroupSchedule") }}
+              </p>
+              <div class="summary-row">
+                <span>{{ tr("b.sumdate") }}</span
+                ><span>{{ displayDate }}</span>
+              </div>
+              <div class="summary-row">
+                <span>{{ tr("b.sumtime") }}</span
+                ><span>{{
+                  bookingForm.time ? `${bookingForm.time} WIB` : tr("b.sumempty")
+                }}</span>
+              </div>
+              <div
+                class="summary-row summary-row--payment"
+                data-booking-review-payment
+              >
+                <span>{{ labels.paymentMethod }}</span
+                ><span>{{ reviewPaymentLabel }}</span>
+              </div>
+              <div class="summary-row">
+                <span>{{ tr("b.fguests") }}</span
+                ><span>{{ tr(`b.guest${bookingForm.guests}`) }}</span>
+              </div>
             </div>
-            <div v-if="hasExtension" class="summary-row">
-              <span>{{ labels.base }}</span
-              ><span>{{ selected.duration }} {{ tr("d.min") }}</span>
-            </div>
-            <div v-if="hasExtension" class="summary-row">
-              <span>{{ labels.extension }}</span
-              ><span>{{ extensionLabel }}</span>
-            </div>
-            <div class="summary-row">
-              <span>{{ tr("b.sumduration") }}</span
-              ><span>{{ total.duration }} {{ tr("d.min") }}</span>
-            </div>
-            <div class="summary-row">
-              <span>{{ tr("b.sumdate") }}</span
-              ><span>{{ displayDate }}</span>
-            </div>
-            <div class="summary-row">
-              <span>{{ tr("b.sumtime") }}</span
-              ><span>{{
-                bookingForm.time ? `${bookingForm.time} WIB` : tr("b.sumempty")
-              }}</span>
-            </div>
-            <div
-              class="summary-row summary-row--payment"
-              data-booking-review-payment
-            >
-              <span>{{ labels.paymentMethod }}</span
-              ><span>{{ reviewPaymentLabel }}</span>
-            </div>
-            <div class="summary-row">
-              <span>{{ tr("b.fguests") }}</span
-              ><span>{{ tr(`b.guest${bookingForm.guests}`) }}</span>
-            </div>
-            <div class="summary-row summary-row--name">
-              <span>{{ tr("b.fname") }}</span
-              ><span>{{ bookingForm.name }}</span>
-            </div>
-            <div class="summary-row summary-row--phone">
-              <span>{{ tr("b.fphone") }}</span
-              ><span>{{ reviewPhone }}</span>
-            </div>
-            <div class="summary-row summary-row--notes">
-              <span>{{ tr("b.fnotes") }}</span
-              ><span>{{ reviewNotes }}</span>
+            <div class="booking-recap__group">
+              <p class="booking-recap__group-title">
+                {{ tr("b.reviewGroupGuest") }}
+              </p>
+              <div class="summary-row summary-row--name">
+                <span>{{ tr("b.fname") }}</span
+                ><span>{{ bookingForm.name }}</span>
+              </div>
+              <div class="summary-row summary-row--phone">
+                <span>{{ tr("b.fphone") }}</span
+                ><span>{{ reviewPhone }}</span>
+              </div>
+              <div class="summary-row summary-row--notes">
+                <span>{{ tr("b.fnotes") }}</span
+                ><span>{{ reviewNotes }}</span>
+              </div>
             </div>
             <div class="summary-total">
               <span class="summary-total__label">
@@ -2518,6 +2621,25 @@ function confirm(): void {
   color: var(--text-muted);
   font-size: 0.92rem;
   line-height: 1.55;
+}
+.booking-recap__group {
+  padding-top: 0.55rem;
+}
+.booking-recap__group + .booking-recap__group {
+  margin-top: 0.55rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+.booking-recap__group-title {
+  margin: 0 0 0.2rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.booking-recap__group .summary-row:last-child {
+  border-bottom: 0;
 }
 .booking-recap .summary-row {
   display: grid;

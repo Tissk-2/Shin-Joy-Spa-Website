@@ -261,6 +261,7 @@ describe("Booking page guest & mobile UX", () => {
 
     await wrapper.get("[data-booking-handoff-login]").trigger("click");
     expect(inertia.routerPosts[1]?.data.intent).toBe("login");
+    wrapper.unmount();
   });
 
   it("shows the unverified gate for signed-in unverified accounts", () => {
@@ -291,6 +292,7 @@ describe("Booking page guest & mobile UX", () => {
     );
     expect(wrapper.find("[data-booking-guest-gate]").exists()).toBe(false);
     expect(wrapper.find("#f-name").exists()).toBe(false);
+    wrapper.unmount();
   });
 
   it("preserves duration/extension across Step 1 switches and scrolls unverified users to Step 3 from the sticky bar", async () => {
@@ -427,6 +429,7 @@ describe("Booking page guest & mobile UX", () => {
     await flushPromises();
     const notice = wrapper.get("[data-availability-restored-lost]");
     expect(notice.text()).toContain("14:00 WIB filled up");
+    wrapper.unmount();
   });
 
   it("groups times into Morning/Afternoon/Evening, omits empty groups, and keeps admin defaults intact", () => {
@@ -956,5 +959,92 @@ describe("Booking detail pending states, 60s polling, and confirmed arrival lead
         .classes("bk-phone-total--hidden"),
     ).toBe(true);
     verifiedWrapper.unmount();
+  });
+
+  it("handles browser back from Review without losing form notes, renders 3 Review groups, and hands off partial guest drafts from the drawer", async () => {
+    inertia.routerPosts = [];
+    inertia.page.props.auth.user = {
+      id: 7,
+      name: "Nadia",
+      email: "nadia@example.test",
+      phone: "+6281234567890",
+      email_verified_at: "2099-09-01",
+    };
+
+    const wrapper = mount(Booking, {
+      attachTo: document.body,
+      props: {
+        packages,
+        selection: {
+          service: "nezuko",
+          mode: "regular",
+          duration: 60,
+          extension: "",
+        },
+        draft: {
+          date: "2099-09-06",
+          time: "14:00",
+          guests: 1,
+        },
+        submissionKey: "018f2f7c-9d0a-7b1b-9a45-3c1f9d0b5a10",
+        accountState: "verified",
+      },
+    });
+
+    await wrapper.get("#f-notes").setValue("Prefer warm oil");
+    await wrapper.get("form").trigger("submit");
+    await nextTick();
+
+    // Review renders 3 grouped sections and pushes #review onto history.
+    expect(wrapper.find("[data-booking-confirm]").exists()).toBe(true);
+    expect(wrapper.findAll(".booking-recap__group")).toHaveLength(3);
+    expect(window.location.hash).toBe("#review");
+
+    // Browser back (popstate) exits Review cleanly and preserves typed notes.
+    const popEvent = new PopStateEvent("popstate", { state: null });
+    window.dispatchEvent(popEvent);
+    await nextTick();
+
+    expect(wrapper.find("[data-booking-confirm]").exists()).toBe(false);
+    expect((wrapper.get("#f-notes").element as HTMLTextAreaElement).value).toBe(
+      "Prefer warm oil",
+    );
+    wrapper.unmount();
+
+    // Partial guest draft (service + date, no time picked yet) still hands off from the drawer.
+    inertia.page.props.auth.user = null;
+    const guestWrapper = mount(Booking, {
+      props: {
+        packages,
+        selection: {
+          service: "nezuko",
+          mode: "regular",
+          duration: 60,
+          extension: "",
+        },
+        draft: {
+          date: "2099-09-06",
+          time: null,
+          guests: 1,
+        },
+        submissionKey: "",
+        accountState: "guest",
+      },
+    });
+    const handoffEvent = new CustomEvent("shinjoy:booking-handoff", {
+      cancelable: true,
+      detail: { intent: "login" },
+    });
+    window.dispatchEvent(handoffEvent);
+    expect(handoffEvent.defaultPrevented).toBe(true);
+    expect(inertia.routerPosts).toHaveLength(1);
+    expect(inertia.routerPosts[0].url).toBe("/booking/handoff");
+    expect(inertia.routerPosts[0].data).toMatchObject({
+      intent: "login",
+      service: "nezuko",
+      date: "2099-09-06",
+      time: "",
+    });
+    guestWrapper.unmount();
   });
 });

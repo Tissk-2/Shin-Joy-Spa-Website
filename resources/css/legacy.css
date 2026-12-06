@@ -549,6 +549,13 @@ p {
     letter-spacing: 0.11em;
     white-space: nowrap;
   }
+  .site-header:has(.header-account-link) .brand .wordmark span {
+    display: none;
+  }
+  .site-header .header-account-link__pill {
+    gap: 0.25rem;
+    padding: 0.36rem 0.54rem;
+  }
   .site-header .lang-toggle {
     padding: 2px;
   }
@@ -816,9 +823,19 @@ p {
     align-items: center;
     min-height: 48px;
     width: 100%;
-    padding-block: 0;
+    padding: 0 0.65rem;
     border-bottom: 1px solid var(--line);
     font-size: 1.1rem;
+  }
+  .nav-link::after {
+    display: none;
+  }
+  .nav-link[aria-current="page"] {
+    background: var(--rose-soft);
+    color: var(--rose-strong);
+    font-weight: 700;
+    border-radius: var(--r-sm);
+    border-bottom-color: transparent;
   }
   .nav-list > li {
     width: 100%;
@@ -848,6 +865,9 @@ p {
   }
   .site-header--overlay:not(.scrolled) .nav .nav-link {
     color: var(--ink);
+  }
+  .site-header--overlay:not(.scrolled) .nav .nav-link[aria-current="page"] {
+    color: var(--rose-strong);
   }
   .site-header--overlay:not(.scrolled) .nav-toggle[aria-expanded="true"] {
     color: var(--ink);
@@ -1373,6 +1393,7 @@ p {
   background: var(--plum-2);
   color: var(--on-plum);
   padding-block: clamp(3.5rem, 7vw, 5.5rem) 2rem;
+  border-top: 1px solid color-mix(in srgb, var(--gold) 24%, transparent);
 }
 .footer-grid {
   display: grid;

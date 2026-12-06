@@ -4,11 +4,13 @@ import { createInertiaApp, router } from "@inertiajs/vue3";
 import { resolvePageComponent } from "laravel-vite-plugin/inertia-helpers";
 import type { DefineComponent } from "vue";
 import { createApp, h, nextTick } from "vue";
+import { installPopstateGuard } from "@/lib/popstateGuard";
 import { initializeReveals } from "@/lib/reveals";
 
 const appName = import.meta.env.VITE_APP_NAME || "Laravel";
 
 document.documentElement.classList.add("js");
+installPopstateGuard();
 
 let revealFrame: number | undefined;
 

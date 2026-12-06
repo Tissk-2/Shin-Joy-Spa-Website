@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from "@inertiajs/vue3";
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, nextTick, onMounted, reactive, ref } from "vue";
 import { Eye, EyeOff } from "lucide-vue-next";
 import { useLanguage } from "@/composables/useLanguage";
 import AuthLayout from "@/layouts/AuthLayout.vue";
@@ -60,6 +60,19 @@ function clearField(field: keyof typeof clientErrors): void {
   form.clearErrors?.(field);
 }
 
+function focusField(el: HTMLInputElement | null): void {
+  if (!el) return;
+  const reduced =
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView?.({
+    behavior: reduced ? "auto" : "smooth",
+    block: "center",
+  });
+  el.focus();
+}
+
 function submit(): void {
   const email = form.email.trim();
   clientErrors.email = !email
@@ -70,17 +83,21 @@ function submit(): void {
   clientErrors.password = form.password ? "" : tr("auth.error.required");
 
   if (clientErrors.email) {
-    emailInput.value?.focus();
+    focusField(emailInput.value);
     return;
   }
   if (clientErrors.password) {
-    passwordInput.value?.focus();
+    focusField(passwordInput.value);
     return;
   }
 
   form
     .transform((data) => ({ ...data, email: data.email.trim() }))
     .post("/login", {
+      onError: (errors) => {
+        const target = errors.email ? emailInput.value : passwordInput.value;
+        void nextTick(() => focusField(target));
+      },
       onFinish: () => form.reset("password"),
     });
 }

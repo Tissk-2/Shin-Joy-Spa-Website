@@ -226,6 +226,15 @@ function submitChange(): void {
         changing.value = false;
         showChangePassword.value = false;
       },
+      onError: (errors) => {
+        const target = errors.email
+          ? changeEmailInput.value
+          : changePasswordInput.value;
+        void nextTick(() => {
+          target?.scrollIntoView?.({ block: "center" });
+          target?.focus();
+        });
+      },
       onFinish: () =>
         changeForm.defaults("current_password", "").reset("current_password"),
     });

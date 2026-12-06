@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm, usePage } from "@inertiajs/vue3";
 import { Eye, EyeOff, LogOut } from "lucide-vue-next";
-import { computed, reactive, ref } from "vue";
+import { computed, nextTick, reactive, ref } from "vue";
 import DeleteUser from "@/components/DeleteUser.vue";
 import { useLanguage } from "@/composables/useLanguage";
 import MainLayout from "@/layouts/MainLayout.vue";
+import { isValidPhoneNumber } from "@/lib/phone";
 import type { AppPageProps } from "@/types";
 
 const props = withDefaults(
@@ -53,16 +54,35 @@ function clearDetailError(field: keyof typeof detailsClientErrors): void {
   details.clearErrors?.(field);
 }
 
+function focusField(el: HTMLInputElement | null): void {
+  if (!el) return;
+  const reduced =
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView?.({
+    behavior: reduced ? "auto" : "smooth",
+    block: "center",
+  });
+  el.focus();
+}
+
 function saveDetails(): void {
+  const email = details.email.trim();
+  const phone = details.phone.trim();
   detailsClientErrors.name = details.name.trim()
     ? ""
     : tr("profile.error.required");
-  detailsClientErrors.email = details.email.trim()
-    ? ""
-    : tr("profile.error.required");
-  detailsClientErrors.phone = details.phone.trim()
-    ? ""
-    : tr("profile.error.required");
+  detailsClientErrors.email = !email
+    ? tr("profile.error.required")
+    : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+      ? ""
+      : tr("auth.error.email");
+  detailsClientErrors.phone = !phone
+    ? tr("profile.error.required")
+    : isValidPhoneNumber(phone)
+      ? ""
+      : tr("auth.error.phone");
   detailsClientErrors.current_password =
     emailChanged.value && !details.current_password
       ? tr("profile.error.required")
@@ -78,13 +98,19 @@ function saveDetails(): void {
   ];
   const failing = firstInvalid.find(([key]) => Boolean(detailsClientErrors[key]));
   if (failing) {
-    failing[1]?.focus();
+    focusField(failing[1]);
     return;
   }
 
-  details.email = details.email.trim().toLowerCase();
+  details.email = email.toLowerCase();
   details.patch("/settings/profile", {
     preserveScroll: true,
+    onError: (errors) => {
+      const serverFailing = firstInvalid.find(([key]) => Boolean(errors[key]));
+      if (serverFailing) {
+        void nextTick(() => focusField(serverFailing[1]));
+      }
+    },
     // A successful save copies the submitted data into the form's defaults,
     // so clear the default too, or reset() would put the password back.
     onFinish: () => {
@@ -151,7 +177,7 @@ function savePassword(): void {
     Boolean(passwordClientErrors[key]),
   );
   if (failing) {
-    failing[1]?.focus();
+    focusField(failing[1]);
     return;
   }
 
@@ -166,9 +192,9 @@ function savePassword(): void {
     onError: (errors) => {
       if (errors.current_password) {
         password.reset("current_password");
-        currentPasswordInput.value?.focus();
+        void nextTick(() => focusField(currentPasswordInput.value));
       } else if (errors.password) {
-        newPasswordInput.value?.focus();
+        void nextTick(() => focusField(newPasswordInput.value));
       }
     },
   });

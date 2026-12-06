@@ -183,7 +183,7 @@ export default {
     "nav.login": "Masuk",
     "nav.loginRegister": "Masuk / Daftar",
     "nav.bookings": "Reservasi Saya",
-    "nav.bookingsShort": "Pesanan",
+    "nav.bookingsShort": "Reservasi",
     "nav.profile": "Akun Saya",
     "nav.logout": "Keluar",
     "nav.account": "Menu akun",
@@ -330,6 +330,9 @@ export default {
     "b.unverifiedNotYet":
       "Email Anda belum terverifikasi. Buka tautan di kotak masuk Anda atau buka halaman verifikasi.",
     "b.unverifiedSentTo": "Tautan dikirim ke",
+    "b.reviewGroupTreatment": "Perawatan",
+    "b.reviewGroupSchedule": "Jadwal & pembayaran",
+    "b.reviewGroupGuest": "Data tamu",
     "menu.pricesPerPerson": "Harga per orang · {min}–{max} tamu",
     "menu.pricesPerPersonExact": "Harga per orang · {count} tamu",
     "menu.pricesPerBooking": "Harga per reservasi · {min}–{max} tamu",
@@ -676,6 +679,7 @@ export default {
       "Penyimpanan browser tidak tersedia. Silakan coba lagi.",
     "auth.error.required": "Bagian ini wajib diisi.",
     "auth.error.email": "Masukkan alamat email yang valid.",
+    "auth.error.phone": "Masukkan nomor WhatsApp yang valid (minimal 8 digit).",
     "auth.error.passwordMin":
       "Kata sandi minimal 8 karakter dengan huruf dan angka.",
     "auth.error.passwordMatch": "Konfirmasi kata sandi belum cocok.",
@@ -1634,6 +1638,9 @@ export default {
     "b.unverifiedNotYet":
       "Your email is not verified yet. Open the link in your inbox or open the verification page.",
     "b.unverifiedSentTo": "Link sent to",
+    "b.reviewGroupTreatment": "Treatment",
+    "b.reviewGroupSchedule": "Schedule & payment",
+    "b.reviewGroupGuest": "Guest details",
     "menu.pricesPerPerson": "Prices per person · {min}–{max} guests",
     "menu.pricesPerPersonExact":
       "Prices per person · {count} guest|Prices per person · {count} guests",
@@ -1979,6 +1986,7 @@ export default {
     "auth.error.storage": "Browser storage is unavailable. Please try again.",
     "auth.error.required": "This field is required.",
     "auth.error.email": "Enter a valid email address.",
+    "auth.error.phone": "Enter a valid WhatsApp number (at least 8 digits).",
     "auth.error.passwordMin":
       "Use at least 8 characters with letters and numbers.",
     "auth.error.passwordMatch": "Password confirmation does not match.",

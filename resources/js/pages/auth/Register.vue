@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from "@inertiajs/vue3";
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, nextTick, onMounted, reactive, ref } from "vue";
 import { Eye, EyeOff } from "lucide-vue-next";
 import { useLanguage } from "@/composables/useLanguage";
 import AuthLayout from "@/layouts/AuthLayout.vue";
+import { isValidPhoneNumber } from "@/lib/phone";
 import type { BookingAuthContext } from "@/types";
 
 const props = defineProps<{
@@ -76,15 +77,33 @@ function clearField(field: keyof typeof clientErrors): void {
   form.clearErrors?.(field);
 }
 
+function focusField(el: HTMLInputElement | null): void {
+  if (!el) return;
+  const reduced =
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView?.({
+    behavior: reduced ? "auto" : "smooth",
+    block: "center",
+  });
+  el.focus();
+}
+
 function submit(): void {
   const email = form.email.trim();
+  const phone = form.phone.trim();
   clientErrors.name = form.name.trim() ? "" : tr("auth.error.required");
   clientErrors.email = !email
     ? tr("auth.error.required")
     : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
       ? ""
       : tr("auth.error.email");
-  clientErrors.phone = form.phone.trim() ? "" : tr("auth.error.required");
+  clientErrors.phone = !phone
+    ? tr("auth.error.required")
+    : isValidPhoneNumber(phone)
+      ? ""
+      : tr("auth.error.phone");
   clientErrors.password = !form.password
     ? tr("auth.error.required")
     : form.password.length < 8 ||
@@ -107,7 +126,7 @@ function submit(): void {
   ];
   const firstInvalid = order.find(([key]) => Boolean(clientErrors[key]));
   if (firstInvalid) {
-    firstInvalid[1]?.focus();
+    focusField(firstInvalid[1]);
     return;
   }
 
@@ -116,6 +135,10 @@ function submit(): void {
     onError: (errors) => {
       if (errors.password || errors.password_confirmation) {
         form.reset("password", "password_confirmation");
+      }
+      const firstServerError = order.find(([key]) => Boolean(errors[key]));
+      if (firstServerError) {
+        void nextTick(() => focusField(firstServerError[1]));
       }
     },
   });

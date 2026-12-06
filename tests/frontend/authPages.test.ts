@@ -721,21 +721,30 @@ describe("branded Laravel auth pages", () => {
     wrapper.unmount();
   });
 
-  it("preserves registration passwords on non-password validation errors and clears them on password errors", async () => {
-    const wrapper = mountPage(Register);
+  it("validates registration phone format client-side, focuses server-errored fields, and preserves passwords on non-password server errors", async () => {
+    const wrapper = mount(Register, { attachTo: document.body });
     await wrapper.get("input[name='name']").setValue("Ayu Lestari");
     await wrapper.get("input[name='email']").setValue("ayu@example.com");
-    await wrapper.get("input[name='phone']").setValue("123");
+    await wrapper.get("input[name='phone']").setValue("1234");
     await wrapper.get("input[name='password']").setValue("calmspa9");
     await wrapper
       .get("input[name='password_confirmation']")
       .setValue("calmspa9");
 
+    // Too-short WhatsApp numbers fail inline before hitting the server.
+    await wrapper.get("form").trigger("submit");
+    await wrapper.vm.$nextTick();
+    expect(wrapper.get("#phone-error").text()).toContain("WhatsApp");
+    expect(document.activeElement?.id).toBe("phone");
+
+    // Valid format reaches the server; server phone error focuses #phone and keeps passwords.
+    await wrapper.get("input[name='phone']").setValue("+62 812-3456-7890");
     inertia.nextPostError = { phone: "Invalid WhatsApp number" };
     await wrapper.get("form").trigger("submit");
     await wrapper.vm.$nextTick();
     expect(wrapper.get("#phone-error").text()).toContain("Invalid WhatsApp");
-    await wrapper.get("input[name='phone']").setValue("+62 812-3456-7890");
+    expect(document.activeElement?.id).toBe("phone");
+    await wrapper.get("input[name='phone']").setValue("+62 812-3456-7899");
     await wrapper.vm.$nextTick();
     expect(wrapper.get("#phone-error").text()).toBe("");
     expect(
@@ -751,6 +760,7 @@ describe("branded Laravel auth pages", () => {
     inertia.nextPostError = { password: "Too short" };
     await wrapper.get("form").trigger("submit");
     await wrapper.vm.$nextTick();
+    expect(document.activeElement?.id).toBe("password");
     expect(
       (wrapper.get("input[name='password']").element as HTMLInputElement).value,
     ).toBe("");
