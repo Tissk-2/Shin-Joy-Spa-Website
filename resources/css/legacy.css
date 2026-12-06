@@ -958,18 +958,18 @@ p {
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(180deg, rgba(34, 23, 21, 0.42) 0%, rgba(34, 23, 21, 0) 30%),
+    linear-gradient(180deg, rgba(34, 23, 21, 0.3) 0%, rgba(34, 23, 21, 0) 24%),
     linear-gradient(
       0deg,
-      rgba(34, 23, 21, 0.76) 0%,
-      rgba(34, 23, 21, 0.36) 44%,
-      rgba(34, 23, 21, 0) 72%
+      rgba(34, 23, 21, 0.46) 0%,
+      rgba(34, 23, 21, 0.18) 38%,
+      rgba(34, 23, 21, 0) 64%
     ),
     linear-gradient(
-      70deg,
-      rgba(34, 23, 21, 0.84) 0%,
-      rgba(34, 23, 21, 0.42) 52%,
-      rgba(34, 23, 21, 0.08) 80%
+      72deg,
+      rgba(34, 23, 21, 0.48) 0%,
+      rgba(34, 23, 21, 0.2) 44%,
+      rgba(34, 23, 21, 0) 68%
     );
 }
 @media (max-width: 640px) {
