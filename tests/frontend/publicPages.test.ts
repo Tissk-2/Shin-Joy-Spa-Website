@@ -138,6 +138,7 @@ describe("Laravel-owned public pages", () => {
       "tel:+6287777892888",
       "tel:+628113331232",
       "https://wa.me/6287777892888",
+      "https://wa.me/628113331232",
     ]);
     expect(wrapper.find(".footer-meta").exists()).toBe(false);
   });

@@ -70,7 +70,6 @@ const tourVideo = ref<HTMLVideoElement | null>(null);
 const tourActivated = ref(false);
 const tourPlaying = ref(false);
 const tourPausedByUser = ref(false);
-const tourSuspended = ref(false);
 let tourObserver: IntersectionObserver | null = null;
 
 function prefersReducedMotion(): boolean {
@@ -104,7 +103,6 @@ function startTourPlayback(): void {
 function toggleTourVideo(): void {
   const el = tourVideo.value;
   if (!el) return;
-  tourSuspended.value = false;
   if (tourPlaying.value) {
     tourPausedByUser.value = true;
     el.pause();
@@ -113,13 +111,6 @@ function toggleTourVideo(): void {
   }
   tourPausedByUser.value = false;
   startTourPlayback();
-}
-
-function suspendTourLoop(): void {
-  const el = tourVideo.value;
-  if (!el || !tourPlaying.value || tourPausedByUser.value) return;
-  tourSuspended.value = true;
-  el.pause();
 }
 
 function shouldSaveData(): boolean {
@@ -136,18 +127,6 @@ function shouldSaveData(): boolean {
     conn.effectiveType === "2g" ||
     conn.effectiveType === "3g"
   );
-}
-
-function resumeTourLoop(): void {
-  if (
-    !tourSuspended.value ||
-    tourPausedByUser.value ||
-    prefersReducedMotion() ||
-    shouldSaveData()
-  )
-    return;
-  tourSuspended.value = false;
-  startTourPlayback();
 }
 
 function setupTourObserver(): void {
@@ -631,13 +610,7 @@ onUnmounted(() => {
           </dl>
         </div>
         <div class="home-about__media reveal" data-delay="2">
-          <div
-            class="home-about__frame"
-            @pointerenter="suspendTourLoop"
-            @pointerleave="resumeTourLoop"
-            @focusin="suspendTourLoop"
-            @focusout="resumeTourLoop"
-          >
+          <div class="home-about__frame">
             <video
               ref="tourVideo"
               class="home-about__video"
@@ -717,10 +690,9 @@ onUnmounted(() => {
                     :href="entry.whatsappUrl"
                     target="_blank"
                     rel="noopener noreferrer"
-                    :aria-label="`${tr('loc.whatsapp')} ${entry.label}`"
+                    :aria-label="`${tr('loc.whatsapp')} ${entry.label} ${tr('bookings.newTab')}`"
                   >
-                    {{ tr("loc.whatsapp")
-                    }}<span class="sr-only">{{ tr("bookings.newTab") }}</span>
+                    {{ tr("loc.whatsapp") }}
                   </a>
                 </span>
               </dd>
@@ -734,8 +706,8 @@ onUnmounted(() => {
               target="_blank"
               rel="noopener noreferrer"
             >
-              {{ tr("loc.whatsapp")
-              }}<span class="sr-only">{{ tr("bookings.newTab") }}</span>
+              {{ tr("loc.whatsapp") }} {{ tr("loc.phoneAdmin1") }}
+              <span class="sr-only">{{ tr("bookings.newTab") }}</span>
             </a>
             <a
               class="btn btn--ghost"

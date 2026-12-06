@@ -437,7 +437,7 @@ describe("Booking page guest & mobile UX", () => {
       props: {
         date: "2099-09-06",
         time: "",
-        times: ["09:00", "11:30", "16:30"],
+        times: ["10:30", "11:30", "18:30"],
         dateId: "c-date",
         timeId: "c-time",
         dateLabel: "Date",
@@ -905,10 +905,10 @@ describe("Booking detail pending states, 60s polling, and confirmed arrival lead
     await guestWrapper.get('#f-time input[value="14:00"]').setValue(true);
     await nextTick();
 
-    // Waiting warning docks inside the afternoon band with strictly one availability region.
+    // Waiting warning docks inside the midday band (14:00) with strictly one availability region.
     expect(guestWrapper.findAll("[data-room-availability]")).toHaveLength(1);
     const docked = guestWrapper.get(
-      '[data-picker-group="afternoon"] [data-picker-group-status] [data-room-availability]',
+      '[data-picker-group="midday"] [data-picker-group-status] [data-room-availability]',
     );
     expect(docked.get("[data-availability-waiting]").text()).toContain(
       "Only 1 room is left for 14:00 WIB",

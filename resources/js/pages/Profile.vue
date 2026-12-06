@@ -5,6 +5,7 @@ import { computed, nextTick, reactive, ref } from "vue";
 import DeleteUser from "@/components/DeleteUser.vue";
 import { useLanguage } from "@/composables/useLanguage";
 import MainLayout from "@/layouts/MainLayout.vue";
+import { onUnexpectedVisitFailure } from "@/lib/inertiaMutationError";
 import { isValidPhoneNumber } from "@/lib/phone";
 import type { AppPageProps } from "@/types";
 
@@ -213,6 +214,10 @@ function logout(): void {
       onError: () => {
         logoutError.value = true;
       },
+      ...onUnexpectedVisitFailure(() => {
+        logoutError.value = true;
+        loggingOut.value = false;
+      }),
       onFinish: () => {
         loggingOut.value = false;
       },

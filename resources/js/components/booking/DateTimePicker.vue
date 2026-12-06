@@ -226,12 +226,16 @@ const timeGroups = computed(() => {
       : [];
   }
   const morning = props.times.filter((slot) => slot < "12:00");
-  const afternoon = props.times.filter(
-    (slot) => slot >= "12:00" && slot < "16:00",
+  const midday = props.times.filter(
+    (slot) => slot >= "12:00" && slot < "15:00",
   );
-  const evening = props.times.filter((slot) => slot >= "16:00");
+  const afternoon = props.times.filter(
+    (slot) => slot >= "15:00" && slot < "18:00",
+  );
+  const evening = props.times.filter((slot) => slot >= "18:00");
   return [
     { key: "morning", label: tr("dtp.morning"), slots: morning },
+    { key: "midday", label: tr("dtp.midday"), slots: midday },
     { key: "afternoon", label: tr("dtp.afternoon"), slots: afternoon },
     { key: "evening", label: tr("dtp.evening"), slots: evening },
   ].filter((group) => group.slots.length > 0);
@@ -977,9 +981,9 @@ const summary = computed(() =>
   .dtp__band-tabs {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-    gap: 0.25rem;
+    gap: 0.2rem;
     margin-bottom: 0.65rem;
-    padding: 0.25rem;
+    padding: 0.2rem;
     border: 1px solid var(--dtp-line);
     border-radius: 0.6875rem;
     background: var(--surface, var(--dtp-soft));
@@ -992,6 +996,11 @@ const summary = computed(() =>
   }
 }
 @media (max-width: 420px) {
+  .dtp__band-tab {
+    padding: 0.4rem 0.2rem;
+    font-size: 0.76rem;
+    white-space: nowrap;
+  }
   .dtp--site {
     gap: 0.75rem;
     padding: 0.65rem 0.5rem;

@@ -81,7 +81,7 @@ async function pickScheduleAndHandoff(
   time = "10:30",
 ): Promise<void> {
   const configurator = page.locator(".package-configurator");
-  await configurator.getByRole("radio", { name: /regular|reguler/i }).click();
+  await configurator.getByRole("radio", { name: /1 therapist|1 terapis/i }).click();
   await configurator.getByRole("radio", { name: /60/ }).click();
   await pickCalendarDate(page, date);
   await page

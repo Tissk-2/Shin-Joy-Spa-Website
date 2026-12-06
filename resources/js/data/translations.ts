@@ -93,7 +93,7 @@ export default {
       "Bilangan bulat 1–60 menit. Batas pembayaran adalah 60 menit setelah persetujuan, paling lambat saat janji dimulai.",
     "ad.settings.hours": "Jam peninjauan mingguan (WIB)",
     "ad.settings.reviewInactiveNote":
-      "Belum aktif. Nilai ini disimpan untuk alur batas waktu peninjauan mendatang. Kalender reservasi pelanggan saat ini tetap buka setiap hari pukul 10.30–22.00 WIB, dan permintaan menunggu kedaluwarsa saat jam janji dimulai — menghapus hari di sini tidak menutup pemesanan.",
+      "Belum aktif. Nilai ini disimpan untuk alur batas waktu peninjauan mendatang. Kalender reservasi pelanggan saat ini tetap buka setiap hari pukul 10:30–22:00 WIB, dan permintaan menunggu kedaluwarsa saat jam janji dimulai — menghapus hari di sini tidak menutup pemesanan.",
     "ad.settings.hoursHelp":
       "Tulis jam seperti 09:00 sampai 17:00 (WIB). Jam yang lewat tengah malam dibagi ke dua hari, misalnya 22:00 sampai 24:00 lalu 00:00 sampai 02:00. Jam ini belum menutup kalender reservasi pelanggan.",
     "ad.settings.noHours":
@@ -223,7 +223,7 @@ export default {
     "loc.addresst": "Alamat",
     "loc.address": "Jalan Terusan Batubara No. 12, Lantai 2",
     "loc.hourst": "Jam buka",
-    "loc.hours": "Setiap hari · 10.30 – 22.00 WIB",
+    "loc.hours": "Setiap hari · 10:30 – 22:00 WIB",
     "loc.phonet": "Telepon / WhatsApp",
     "loc.phone": "+62 877-7789-2888",
     "loc.phoneSecondary": "+62 811-3331-232",
@@ -254,7 +254,7 @@ export default {
     "menu.related": "Perawatan lain yang mungkin Anda sukai",
     "menu.hotWaterPolicy":
       "Diskon 10% dapat berlaku saat terjadi gangguan air panas. Kebijakan ini bersifat informasi dan tidak dihitung otomatis; silakan konfirmasi kepada tim kami.",
-    "menu.regular": "Reguler",
+    "menu.regular": "1 terapis",
     "menu.doubleTherapist": "Dua terapis",
     "menu.doubleTherapistHint":
       "Dua terapis menangani satu tamu secara bersamaan dalam satu sesi.",
@@ -300,8 +300,9 @@ export default {
     "dtp.next": "Bulan berikutnya",
     "dtp.today": "Hari ini",
     "dtp.morning": "Pagi",
-    "dtp.afternoon": "Siang",
-    "dtp.evening": "Sore/Malam",
+    "dtp.midday": "Siang",
+    "dtp.afternoon": "Sore",
+    "dtp.evening": "Malam",
     "dtp.lastRoom": "Sisa 1",
     "dtp.full": "Penuh",
     "dtp.pickDay": "Pilih hari untuk melihat jamnya.",
@@ -343,6 +344,14 @@ export default {
       "Bisa tulis preferensi terapis pria/wanita, area fokus, atau tekanan pijat.",
     "b.handoffError":
       "Tidak dapat melanjutkan sekarang. Periksa koneksi Anda lalu coba lagi.",
+    "b.submitError.network":
+      "Koneksi terputus saat mengirim reservasi. Periksa internet Anda lalu coba kirim lagi — kode pengiriman yang sama tetap dipakai agar tidak terjadi reservasi ganda.",
+    "b.submitError.rateLimit":
+      "Terlalu banyak percobaan dalam waktu singkat. Tunggu sebentar lalu coba kirim lagi — reservasi tidak akan tercatat ganda.",
+    "b.submitError.sessionExpired":
+      "Sesi Anda telah berakhir. Muat ulang halaman lalu masuk kembali untuk mengirim reservasi.",
+    "b.submitError.server":
+      "Permintaan belum dapat diproses saat ini. Coba kirim lagi sebentar — kode pengiriman yang sama tetap dipakai agar tidak terjadi reservasi ganda.",
     "b.unverifiedError":
       "Gagal memeriksa status verifikasi. Coba lagi sebentar.",
     "b.unverifiedResend": "Kirim ulang email verifikasi",
@@ -466,7 +475,7 @@ export default {
     "bookings.status.cancelled": "Dibatalkan",
     "bookings.status.no_show": "Tidak hadir",
     "bookings.status.awaiting_payment": "Menunggu pembayaran",
-    "bookings.treatmentMode.regular": "Reguler",
+    "bookings.treatmentMode.regular": "1 terapis",
     "bookings.treatmentMode.double_therapist": "Dua terapis",
     "bookings.date": "Tanggal",
     "bookings.time": "Waktu",
@@ -1552,7 +1561,7 @@ export default {
     "loc.addresst": "Address",
     "loc.address": "Jalan Terusan Batubara No. 12, Lantai 2",
     "loc.hourst": "Opening hours",
-    "loc.hours": "Every day · 10:30 AM – 10:00 PM WIB",
+    "loc.hours": "Every day · 10:30 – 22:00 WIB",
     "loc.phonet": "Phone / WhatsApp",
     "loc.phone": "+62 877-7789-2888",
     "loc.phoneSecondary": "+62 811-3331-232",
@@ -1584,7 +1593,7 @@ export default {
     "menu.related": "You may also enjoy",
     "menu.hotWaterPolicy":
       "A 10% discount may apply if hot water is disrupted. This is an informational policy and is not calculated automatically; please confirm with our team.",
-    "menu.regular": "Regular",
+    "menu.regular": "1 therapist",
     "menu.doubleTherapist": "Double therapist",
     "menu.doubleTherapistHint":
       "Two therapists attend one guest together in a single session.",
@@ -1629,6 +1638,7 @@ export default {
     "dtp.next": "Next month",
     "dtp.today": "Today",
     "dtp.morning": "Morning",
+    "dtp.midday": "Midday",
     "dtp.afternoon": "Afternoon",
     "dtp.evening": "Evening",
     "dtp.lastRoom": "1 left",
@@ -1671,6 +1681,14 @@ export default {
       "You can note therapist preference (male/female), focus areas, or massage pressure.",
     "b.handoffError":
       "Couldn't continue right now. Check your connection and try again.",
+    "b.submitError.network":
+      "Your connection dropped while sending your request. Check your internet and try again — the same submission key is kept so you won't be booked twice.",
+    "b.submitError.rateLimit":
+      "Too many attempts in a short time. Wait a moment and try again — your request won't be duplicated.",
+    "b.submitError.sessionExpired":
+      "Your session has expired. Reload the page and sign in again to send your booking request.",
+    "b.submitError.server":
+      "We couldn't process your request right now. Please try again in a moment — the same submission key is kept so you won't be booked twice.",
     "b.unverifiedError":
       "Couldn't check verification status. Please try again in a moment.",
     "b.unverifiedResend": "Resend verification email",
@@ -1796,7 +1814,7 @@ export default {
     "bookings.status.cancelled": "Cancelled",
     "bookings.status.no_show": "No-show",
     "bookings.status.awaiting_payment": "Awaiting payment",
-    "bookings.treatmentMode.regular": "Regular",
+    "bookings.treatmentMode.regular": "1 therapist",
     "bookings.treatmentMode.double_therapist": "Double therapist",
     "bookings.date": "Date",
     "bookings.time": "Time",

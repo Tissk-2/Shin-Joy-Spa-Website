@@ -293,10 +293,10 @@ describe("public contact information", () => {
 
   it("resolves localized hours for both Indonesian and English", () => {
     expect(resolveContactInformation("id").hours).toBe(
-      "Setiap hari · 10.30 – 22.00 WIB",
+      "Setiap hari · 10:30 – 22:00 WIB",
     );
     expect(resolveContactInformation("en").hours).toBe(
-      "Every day · 10:30 AM – 10:00 PM WIB",
+      "Every day · 10:30 – 22:00 WIB",
     );
   });
 

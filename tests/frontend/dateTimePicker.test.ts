@@ -280,12 +280,12 @@ describe("date and time picker", () => {
     wrapper.unmount();
   });
 
-  it("exposes Morning/Afternoon/Evening tabs, skips a completely full morning band by default, and follows a selected time", async () => {
+  it("exposes Morning/Midday/Afternoon/Evening tabs, skips a completely full morning band by default, and follows a selected time", async () => {
     const wrapper = render({
       date: "2026-11-20",
       time: "",
-      times: ["09:00", "10:00", "14:00", "16:30"],
-      timeStates: { "09:00": "full", "10:00": "full" },
+      times: ["10:30", "11:00", "14:00", "16:30", "19:00"],
+      timeStates: { "10:30": "full", "11:00": "full" },
       groupTimes: true,
     });
 
@@ -293,16 +293,16 @@ describe("date and time picker", () => {
       wrapper
         .findAll("[data-picker-tab]")
         .map((button) => button.attributes("data-picker-tab")),
-    ).toEqual(["morning", "afternoon", "evening"]);
-    // Morning is completely full, so Afternoon is active by default.
+    ).toEqual(["morning", "midday", "afternoon", "evening"]);
+    // Morning is completely full, so Midday is active by default.
     expect(
-      wrapper.get('[data-picker-tab="afternoon"]').attributes("aria-pressed"),
+      wrapper.get('[data-picker-tab="midday"]').attributes("aria-pressed"),
     ).toBe("true");
     expect(
       wrapper.get('[data-picker-group="morning"]').classes(),
     ).toContain("dtp__group--inactive");
     expect(
-      wrapper.get('[data-picker-group="afternoon"]').classes(),
+      wrapper.get('[data-picker-group="midday"]').classes(),
     ).not.toContain("dtp__group--inactive");
 
     await wrapper.get('[data-picker-tab="evening"]').trigger("click");
@@ -313,10 +313,10 @@ describe("date and time picker", () => {
       wrapper.get('[data-picker-group="evening"]').classes(),
     ).not.toContain("dtp__group--inactive");
 
-    // Restoring a morning/afternoon time follows its band automatically.
+    // Restoring a midday time follows its band automatically.
     await wrapper.setProps({ time: "14:00" });
     expect(
-      wrapper.get('[data-picker-tab="afternoon"]').attributes("aria-pressed"),
+      wrapper.get('[data-picker-tab="midday"]').attributes("aria-pressed"),
     ).toBe("true");
     wrapper.unmount();
   });

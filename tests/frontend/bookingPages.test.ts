@@ -196,7 +196,7 @@ describe("customer booking index", () => {
     expect(wrapper.text()).toContain("Calm Nezuko");
     expect(wrapper.text()).toContain("Nezuko VIP");
     expect(wrapper.text()).toContain("VIP");
-    expect(wrapper.text()).toContain("Regular");
+    expect(wrapper.text()).toContain("1 therapist");
     expect(wrapper.text()).toContain("Double therapist");
     expect(wrapper.text()).toContain("6 September 2026");
     expect(wrapper.text()).toContain("09:00 WIB");
@@ -215,7 +215,7 @@ describe("customer booking index", () => {
     expect(wrapper.text()).toContain("Reservasi mendatang (2)");
     expect(wrapper.text()).toContain("Riwayat reservasi (2)");
     expect(wrapper.text()).toContain("Nezuko Tenang");
-    expect(wrapper.text()).toContain("Reguler");
+    expect(wrapper.text()).toContain("1 terapis");
     expect(wrapper.text()).toContain("Dua terapis");
     expect(wrapper.text()).toContain("6 September 2026");
     expect(wrapper.text()).toContain("2 tamu");

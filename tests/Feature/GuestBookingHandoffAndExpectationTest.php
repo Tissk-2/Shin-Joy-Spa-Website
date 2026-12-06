@@ -270,7 +270,7 @@ class GuestBookingHandoffAndExpectationTest extends TestCase
         $inHoursId = BookingReviewExpectation::current('id', CarbonImmutable::parse('2026-12-07 10:30:00', 'Asia/Jakarta'));
         $this->assertTrue($inHoursId['withinHours']);
         $this->assertSame(45, $inHoursId['targetMinutes']);
-        $this->assertSame('09.00–21.00 WIB', $inHoursId['hoursLabel']);
+        $this->assertSame('09:00–21:00 WIB', $inHoursId['hoursLabel']);
         $this->assertNull($inHoursId['nextOpenLabel']);
 
         // Monday 2026-12-07 07:15 WIB (before opening today)
@@ -281,6 +281,6 @@ class GuestBookingHandoffAndExpectationTest extends TestCase
         // Monday 2026-12-07 22:00 WIB (next interval is Wednesday 10:00 WIB)
         $afterCloseId = BookingReviewExpectation::current('id', CarbonImmutable::parse('2026-12-07 22:00:00', 'Asia/Jakarta'));
         $this->assertFalse($afterCloseId['withinHours']);
-        $this->assertSame('Rabu pukul 10.00 WIB', $afterCloseId['nextOpenLabel']);
+        $this->assertSame('Rabu pukul 10:00 WIB', $afterCloseId['nextOpenLabel']);
     }
 }

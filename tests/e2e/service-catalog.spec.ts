@@ -23,7 +23,7 @@ test("Nezuko card goes straight to booking and regular 90 plus extension survive
   await expect(page).toHaveURL(/\/booking\?(?=.*service=nezuko)/);
 
   const configurator = page.locator(".package-configurator");
-  await configurator.getByRole("radio", { name: /regular|reguler/i }).click();
+  await configurator.getByRole("radio", { name: /1 therapist|1 terapis/i }).click();
   await configurator.getByRole("radio", { name: /90/ }).click();
   await configurator.getByRole("checkbox", { name: /60/ }).check();
   await expect(page.locator(".summary-card .summary-total .amt")).toHaveText(
@@ -80,7 +80,7 @@ test("locale switching preserves a valid Nezuko selection", async ({
 
   await page.goto("/booking?service=nezuko");
   const configurator = page.locator(".package-configurator");
-  await configurator.getByRole("radio", { name: /regular|reguler/i }).click();
+  await configurator.getByRole("radio", { name: /1 therapist|1 terapis/i }).click();
   await configurator.getByRole("radio", { name: /90/ }).click();
   await configurator.getByRole("checkbox", { name: /60/ }).check();
 
@@ -88,7 +88,7 @@ test("locale switching preserves a valid Nezuko selection", async ({
   await expect(page).toHaveURL(/\/booking\?(?=.*service=nezuko)/);
   const english = page.locator(".package-configurator");
   await expect(
-    english.getByRole("radio", { name: "Regular", exact: true }),
+    english.getByRole("radio", { name: "1 therapist", exact: true }),
   ).toBeChecked();
   await expect(english.getByRole("radio", { name: /90/ })).toBeChecked();
   await expect(

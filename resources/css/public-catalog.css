@@ -457,7 +457,7 @@
 
 .package-menu-card__optional summary:focus-visible,
 .package-menu-card__booking-link:focus-visible {
-  outline: 3px solid var(--menu-gold);
+  outline: 3px solid var(--rose);
   outline-offset: 3px;
 }
 

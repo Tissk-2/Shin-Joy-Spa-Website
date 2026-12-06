@@ -32,7 +32,7 @@ return [
     'booking' => [
         'availability_unavailable' => 'Room availability cannot be verified right now. Please try again.',
         'slot_unavailable' => 'The selected time is no longer available. Choose another time.',
-        'closing_time' => 'Choose a time that lets the treatment finish by 10:00 PM.',
+        'closing_time' => 'Choose a time that lets the treatment finish by 22:00 WIB.',
         'future_time' => 'Choose a future time for today’s booking.',
         'price_changed' => 'The treatment price has changed. Refresh the booking page and review the new total before confirming.',
         'pricing_unverified' => 'This package pricing has not been verified. Choose another package or contact us.',

@@ -15,6 +15,7 @@ import { useLanguage } from "@/composables/useLanguage";
 import MainLayout from "@/layouts/MainLayout.vue";
 import { downloadBookingCard } from "@/lib/bookingCard";
 import { downloadBookingIcs } from "@/lib/calendar";
+import { onUnexpectedVisitFailure } from "@/lib/inertiaMutationError";
 import { bookingUrl } from "@/lib/serviceSelection";
 import type {
   BookingChoiceData,
@@ -212,6 +213,10 @@ function checkStatusNow(): void {
     onError: () => {
       pollError.value = true;
     },
+    ...onUnexpectedVisitFailure(() => {
+      pollError.value = true;
+      checkingStatus.value = false;
+    }),
     onFinish: () => {
       checkingStatus.value = false;
     },
@@ -605,6 +610,10 @@ function submitCancel(): void {
       onError: () => {
         cancelError.value = true;
       },
+      ...onUnexpectedVisitFailure(() => {
+        cancelError.value = true;
+        cancelProcessing.value = false;
+      }),
       onFinish: () => {
         cancelProcessing.value = false;
       },

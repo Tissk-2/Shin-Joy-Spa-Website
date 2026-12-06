@@ -5,6 +5,7 @@ import { computed, nextTick, onMounted, onUnmounted, reactive, ref } from "vue";
 import { useContactInformation } from "@/composables/useContactInformation";
 import { useLanguage } from "@/composables/useLanguage";
 import AuthLayout from "@/layouts/AuthLayout.vue";
+import { onUnexpectedVisitFailure } from "@/lib/inertiaMutationError";
 import type { AppPageProps, BookingAuthContext } from "@/types";
 
 const props = defineProps<{
@@ -32,6 +33,7 @@ const changeEmailInput = ref<HTMLInputElement | null>(null);
 const form = useForm({});
 const resendError = ref("");
 const checking = ref(false);
+const loggingOut = ref(false);
 const notVerifiedYet = ref(false);
 const resendCooldown = ref(0);
 let cooldownTimer: ReturnType<typeof setInterval> | null = null;
@@ -105,6 +107,13 @@ function checkVerification(manual = true): void {
           notVerifiedYet.value = true;
         }
       },
+      onError: () => {
+        if (manual) resendError.value = tr("b.unverifiedError");
+      },
+      ...onUnexpectedVisitFailure(() => {
+        if (manual) resendError.value = tr("b.unverifiedError");
+        checking.value = false;
+      }),
       onFinish: () => {
         checking.value = false;
       },
@@ -153,11 +162,32 @@ function submit(): void {
     onError: () => {
       resendError.value = tr("auth.verify.error");
     },
+    ...onUnexpectedVisitFailure(() => {
+      resendError.value = tr("auth.verify.error");
+    }),
   });
 }
 
 function logout(): void {
-  router.post("/logout");
+  if (loggingOut.value) return;
+  loggingOut.value = true;
+  resendError.value = "";
+  router.post(
+    "/logout",
+    {},
+    {
+      onError: () => {
+        resendError.value = tr("auth.error.logout");
+      },
+      ...onUnexpectedVisitFailure(() => {
+        resendError.value = tr("auth.error.logout");
+        loggingOut.value = false;
+      }),
+      onFinish: () => {
+        loggingOut.value = false;
+      },
+    },
+  );
 }
 
 function openChange(): void {
@@ -235,6 +265,9 @@ function submitChange(): void {
           target?.focus();
         });
       },
+      ...onUnexpectedVisitFailure(() => {
+        resendError.value = tr("auth.verify.error");
+      }),
       onFinish: () =>
         changeForm.defaults("current_password", "").reset("current_password"),
     });
@@ -429,7 +462,7 @@ function submitChange(): void {
         <button
           type="button"
           class="auth-forgot"
-          :disabled="form.processing || checking"
+          :disabled="form.processing || checking || loggingOut"
           @click="logout"
         >
           {{ tr("auth.verify.logout") }}

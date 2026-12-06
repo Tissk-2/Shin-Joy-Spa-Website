@@ -18,7 +18,7 @@ async function startBooking(page: Page, email: string): Promise<string> {
     .click();
   await expect(page).toHaveURL(bookingPageUrl);
   const configurator = page.locator(".package-configurator");
-  await configurator.getByRole("radio", { name: /regular|reguler/i }).click();
+  await configurator.getByRole("radio", { name: /1 therapist|1 terapis/i }).click();
   await configurator.getByRole("radio", { name: /90/ }).click();
   await pickCalendarDate(page, futureDate(20));
   await page
@@ -36,7 +36,7 @@ async function startBooking(page: Page, email: string): Promise<string> {
 
 async function fillValidDetails(page: Page, notes: string): Promise<void> {
   const configurator = page.locator(".package-configurator");
-  await configurator.getByRole("radio", { name: /regular|reguler/i }).click();
+  await configurator.getByRole("radio", { name: /1 therapist|1 terapis/i }).click();
   await configurator.getByRole("radio", { name: /90/ }).click();
   await configurator.getByRole("checkbox", { name: /60/ }).check();
   await page.getByLabel(/nama lengkap|full name/i).fill("Ayu Review Recovery");

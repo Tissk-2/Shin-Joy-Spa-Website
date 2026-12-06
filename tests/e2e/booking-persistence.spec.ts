@@ -26,7 +26,7 @@ async function chooseNezukoCard(page: Page): Promise<void> {
 
 async function configureNezukoRegularWithExtension(page: Page): Promise<void> {
   const configurator = page.locator(".package-configurator");
-  await configurator.getByRole("radio", { name: /regular|reguler/i }).click();
+  await configurator.getByRole("radio", { name: /1 therapist|1 terapis/i }).click();
   await configurator.getByRole("radio", { name: /90/ }).click();
   await configurator.getByRole("checkbox", { name: /60/ }).check();
 }

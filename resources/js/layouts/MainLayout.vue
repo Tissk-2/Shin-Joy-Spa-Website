@@ -10,6 +10,7 @@ import {
   transitionHeaderMenuState,
   type HeaderMenuEvent,
 } from "@/lib/headerMenuState";
+import { onUnexpectedVisitFailure } from "@/lib/inertiaMutationError";
 import type { AppPageProps } from "@/types";
 
 const page = usePage<AppPageProps>();
@@ -42,6 +43,7 @@ const navToggle = ref<HTMLButtonElement | null>(null);
 const accountMenu = ref<HTMLElement | null>(null);
 const accountToggle = ref<HTMLButtonElement | null>(null);
 const logoutError = ref(false);
+const loggingOut = ref(false);
 const currentUser = computed(() => page.props.auth.user);
 const isAuthenticated = computed(() => currentUser.value !== null);
 const currentUrl = computed(() => {
@@ -209,6 +211,8 @@ function handleOutsidePointer(event: PointerEvent): void {
 }
 
 function handleLogout(): void {
+  if (loggingOut.value) return;
+  loggingOut.value = true;
   logoutError.value = false;
   router.post(
     "/logout",
@@ -220,6 +224,13 @@ function handleLogout(): void {
       },
       onError: () => {
         logoutError.value = true;
+      },
+      ...onUnexpectedVisitFailure(() => {
+        logoutError.value = true;
+        loggingOut.value = false;
+      }),
+      onFinish: () => {
+        loggingOut.value = false;
       },
     },
   );
@@ -449,6 +460,7 @@ onUnmounted(() => {
             <button
               type="button"
               class="account-menu__logout nav-drawer-account__logout"
+              :disabled="loggingOut"
               @click="handleLogout"
             >
               {{ tr("nav.logout") }}
@@ -516,6 +528,7 @@ onUnmounted(() => {
               <button
                 type="button"
                 class="account-menu__logout"
+                :disabled="loggingOut"
                 @click="handleLogout"
               >
                 {{ tr("nav.logout") }}
@@ -760,29 +773,32 @@ onUnmounted(() => {
                   >{{ entry.label }} · {{ entry.phone }}</a
                 >
               </li>
-              <li v-if="contactInformation.whatsappUrl">
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.6"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M4 20l1.3-3.9A8 8 0 1 1 8 19.1L4 20Z"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-                <a
-                  :href="contactInformation.whatsappUrl"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  >{{ tr("loc.whatsapp") }} ({{ tr("loc.phoneAdmin1") }})<span
-                    class="sr-only"
-                    >{{ tr("bookings.newTab") }}</span
-                  ></a
-                >
-              </li>
+              <template
+                v-for="entry in contactInformation.phones"
+                :key="`wa-${entry.phoneUrl}`"
+              >
+                <li v-if="entry.whatsappUrl">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M4 20l1.3-3.9A8 8 0 1 1 8 19.1L4 20Z"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                  <a
+                    :href="entry.whatsappUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >{{ tr("loc.whatsapp") }} ({{ entry.label }})
+                    <span class="sr-only">{{ tr("bookings.newTab") }}</span></a
+                  >
+                </li>
+              </template>
               <li>
                 <svg
                   viewBox="0 0 24 24"

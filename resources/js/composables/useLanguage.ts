@@ -1,5 +1,5 @@
 import { router, usePage } from "@inertiajs/vue3";
-import { computed, type ComputedRef } from "vue";
+import { computed, getCurrentScope, watch, type ComputedRef } from "vue";
 
 import translations from "@/data/translations";
 import type { AppPageProps, Locale } from "@/types";
@@ -51,6 +51,15 @@ export interface LanguageControls {
 export function useLanguage(): LanguageControls {
   const page = usePage<AppPageProps>();
   const language = computed(() => page.props.locale);
+  if (typeof document !== "undefined" && getCurrentScope()) {
+    watch(
+      language,
+      (locale) => {
+        document.documentElement.lang = locale;
+      },
+      { immediate: true },
+    );
+  }
   const tr = (key: string, replacements: Replacements = {}): string =>
     translate(language.value, key, replacements);
   const setLanguage = (locale: Locale): void => {

@@ -30,6 +30,10 @@ import {
   type BookingErrors,
   type BookingSubmissionInput,
 } from "@/lib/booking";
+import {
+  onUnexpectedVisitFailure,
+  type MutationFailureKind,
+} from "@/lib/inertiaMutationError";
 import { registerPopstateInterceptor } from "@/lib/popstateGuard";
 import {
   guestCoverage,
@@ -644,13 +648,9 @@ const packageName = computed(() =>
 );
 const modeLabel = computed(() =>
   selected.value.mode === "regular"
-    ? language.value === "id"
-      ? "Reguler"
-      : "Regular"
+    ? tr("bookings.treatmentMode.regular")
     : selected.value.mode === "double_therapist"
-      ? language.value === "id"
-        ? "Dua terapis"
-        : "Double therapist"
+      ? tr("bookings.treatmentMode.double_therapist")
       : tr("b.sumempty"),
 );
 const labels = computed(() =>
@@ -1205,6 +1205,12 @@ const checkingVerification = ref(false);
 const unverifiedStillPending = ref(false);
 const unverifiedError = ref(false);
 const handoffError = ref(false);
+const submitFailureKind = ref<MutationFailureKind | null>(null);
+const submitFailureMessage = computed(() =>
+  submitFailureKind.value
+    ? tr(`b.submitError.${submitFailureKind.value}`)
+    : "",
+);
 const resendingVerification = ref(false);
 const verificationResent = ref(false);
 const resendCooldown = ref(0);
@@ -1242,6 +1248,10 @@ function resendVerificationInline(): void {
       onError: () => {
         unverifiedError.value = true;
       },
+      ...onUnexpectedVisitFailure(() => {
+        unverifiedError.value = true;
+        resendingVerification.value = false;
+      }),
       onFinish: () => {
         resendingVerification.value = false;
       },
@@ -1263,6 +1273,10 @@ function checkVerificationInline(): void {
     onError: () => {
       unverifiedError.value = true;
     },
+    ...onUnexpectedVisitFailure(() => {
+      unverifiedError.value = true;
+      checkingVerification.value = false;
+    }),
     onFinish: () => {
       checkingVerification.value = false;
     },
@@ -1295,6 +1309,10 @@ function postHandoff(intent: "register" | "login"): void {
       onError: () => {
         handoffError.value = true;
       },
+      ...onUnexpectedVisitFailure(() => {
+        handoffError.value = true;
+        handoffBusy.value = false;
+      }),
       onFinish: () => {
         handoffBusy.value = false;
       },
@@ -1340,6 +1358,7 @@ function submit(): void {
 }
 function editSection(section: "treatment" | "schedule" | "guest"): void {
   if (bookingForm.processing) return;
+  submitFailureKind.value = null;
   reviewing.value = false;
   popReviewHistory();
   void focusAfterRender(() => {
@@ -1358,6 +1377,7 @@ function editSection(section: "treatment" | "schedule" | "guest"): void {
 }
 function edit(): void {
   if (bookingForm.processing) return;
+  submitFailureKind.value = null;
   returnToBookingForm();
   popReviewHistory();
 }
@@ -1385,15 +1405,18 @@ function confirm(): void {
     expected_total_price_idr: bookingForm.expected_total_price_idr,
   };
   const payload = buildBookingSubmissionPayload(submissionInput);
+  submitFailureKind.value = null;
   bookingForm
     .transform(() => payload)
     .post("/bookings", {
       preserveScroll: "errors",
       onSuccess: () => {
+        submitFailureKind.value = null;
         reviewHistoryPushed = false;
         window.scrollTo?.({ top: 0, left: 0, behavior: "instant" });
       },
       onError: (errors) => {
+        submitFailureKind.value = null;
         reviewing.value = false;
         popReviewHistory();
         if (availabilityEnabled.value && (errors.time || errors.date)) {
@@ -1401,6 +1424,9 @@ function confirm(): void {
         }
         void focusSubmissionError(errors);
       },
+      ...onUnexpectedVisitFailure((kind) => {
+        submitFailureKind.value = kind;
+      }),
     });
 }
 </script>
@@ -1578,16 +1604,16 @@ function confirm(): void {
           >
             {{ fieldError("submission_key") }}
           </p>
+          <p
+            v-else-if="submitFailureMessage"
+            id="booking-transport-error"
+            class="err"
+            role="alert"
+            data-booking-transport-error
+          >
+            {{ submitFailureMessage }}
+          </p>
           <div class="bk-review__actions">
-            <button
-              type="button"
-              class="btn btn--ghost"
-              data-booking-edit
-              :disabled="bookingForm.processing"
-              @click="edit"
-            >
-              {{ labels.edit }}
-            </button>
             <button
               type="button"
               class="btn btn--primary"
@@ -1596,6 +1622,15 @@ function confirm(): void {
               @click="confirm"
             >
               {{ bookingForm.processing ? labels.pending : labels.confirm }}
+            </button>
+            <button
+              type="button"
+              class="btn btn--ghost"
+              data-booking-edit
+              :disabled="bookingForm.processing"
+              @click="edit"
+            >
+              {{ labels.edit }}
             </button>
           </div>
         </section>
@@ -3064,7 +3099,7 @@ function confirm(): void {
     grid-column: auto;
   }
   .bk-review__actions {
-    flex-direction: column-reverse;
+    flex-direction: column;
   }
   .bk-review__actions .btn,
   .bk-account-gate__actions .btn {

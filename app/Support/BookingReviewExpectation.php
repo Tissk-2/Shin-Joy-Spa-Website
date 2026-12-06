@@ -91,7 +91,7 @@ final class BookingReviewExpectation
 
         $hoursLabel = $todayIntervals !== []
             ? implode(', ', array_map(
-                static fn (array $row): string => self::formatMinute($row['start_minute'], $isId).'–'.self::formatMinute($row['end_minute'], $isId),
+                static fn (array $row): string => self::formatMinute($row['start_minute']).'–'.self::formatMinute($row['end_minute']),
                 $todayIntervals,
             )).' WIB'
             : null;
@@ -124,7 +124,7 @@ final class BookingReviewExpectation
                     continue;
                 }
 
-                $time = self::formatMinute($row['start_minute'], $isId).' WIB';
+                $time = self::formatMinute($row['start_minute']).' WIB';
 
                 if ($offset === 0) {
                     return $isId ? "hari ini pukul {$time}" : "today at {$time}";
@@ -142,10 +142,8 @@ final class BookingReviewExpectation
         return null;
     }
 
-    private static function formatMinute(int $minute, bool $isId): string
+    private static function formatMinute(int $minute): string
     {
-        $sep = $isId ? '.' : ':';
-
-        return sprintf('%02d%s%02d', intdiv($minute, 60), $sep, $minute % 60);
+        return sprintf('%02d:%02d', intdiv($minute, 60), $minute % 60);
     }
 }

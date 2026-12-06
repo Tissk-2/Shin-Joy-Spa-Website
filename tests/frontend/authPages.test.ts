@@ -563,7 +563,7 @@ describe("branded Laravel auth pages", () => {
       url: "/email/verification-notification",
       data: {},
     });
-    expect(inertia.posts).toContainEqual({ url: "/logout", data: undefined });
+    expect(inertia.posts).toContainEqual({ url: "/logout", data: {} });
   });
 
   it("confirms a password through the server and removes it after finishing", async () => {

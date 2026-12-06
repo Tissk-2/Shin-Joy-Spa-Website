@@ -315,7 +315,7 @@ describe("admin booking console", () => {
     }
     expect(rows[0].text()).toContain("Double therapist");
     expect(rows[0].text()).toContain("90 min");
-    expect(rows[1].text()).toContain("Regular");
+    expect(rows[1].text()).toContain("1 therapist");
     expect(rows[0].text()).toContain("VIP");
     expect(rows[0].text()).toContain("Requested 3 hours ago");
     expect(rows[1].text()).not.toContain("Requested");

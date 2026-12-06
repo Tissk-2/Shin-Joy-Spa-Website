@@ -244,7 +244,7 @@ describe("owner booking settings", () => {
     });
     const noteId = id.get("[data-review-inactive-note]");
     expect(noteId.text()).toContain("Belum aktif");
-    expect(noteId.text()).toContain("10.30–22.00 WIB");
+    expect(noteId.text()).toContain("10:30–22:00 WIB");
     expect(id.text()).not.toContain("Hari tanpa jam dianggap tutup");
   });
 });

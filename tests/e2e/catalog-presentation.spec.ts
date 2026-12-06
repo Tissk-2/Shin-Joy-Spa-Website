@@ -88,7 +88,7 @@ test("treatment menus compare published prices, disclose extras accessibly, and 
         optionalPrice: "Rp 250.000",
         extensions: [
           "Dua terapis 30 menit Rp 100.000",
-          "Reguler 60 menit Rp 100.000",
+          "1 terapis 60 menit Rp 100.000",
         ],
       },
       {
@@ -102,7 +102,7 @@ test("treatment menus compare published prices, disclose extras accessibly, and 
         optionalPrice: "Rp 350.000",
         extensions: [
           "Dua terapis 30 menit Rp 100.000",
-          "Reguler 60 menit Rp 100.000",
+          "1 terapis 60 menit Rp 100.000",
         ],
       },
     ].entries()) {
@@ -324,7 +324,7 @@ test("optional treatment sections show stateful indicators across locales and vi
           },
         ] as const;
         const unit = locale === "id" ? "menit" : "min";
-        const regularLabel = locale === "id" ? "Reguler" : "Regular";
+        const regularLabel = locale === "id" ? "1 terapis" : "1 therapist";
         const doubleLabel = locale === "id" ? "Dua terapis" : "Double therapist";
 
         await expect(cards).toHaveCount(packages.length);

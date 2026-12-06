@@ -113,7 +113,7 @@ test("built-in contact details reach public links, booking action, and the downl
     "https://wa.me/6287777892888",
   );
   const configurator = page.locator(".package-configurator");
-  await configurator.getByRole("radio", { name: /regular|reguler/i }).click();
+  await configurator.getByRole("radio", { name: /1 therapist|1 terapis/i }).click();
   await configurator.getByRole("radio", { name: /60/ }).click();
   await page.getByLabel(/nama lengkap|full name/i).fill("Ayu Contact Test");
   await page
