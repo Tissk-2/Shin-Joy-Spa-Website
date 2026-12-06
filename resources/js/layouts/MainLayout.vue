@@ -3,7 +3,7 @@ import { Head, Link, router, usePage } from "@inertiajs/vue3";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { useContactInformation } from "@/composables/useContactInformation";
 import { useLanguage } from "@/composables/useLanguage";
-import { CalendarDays, X } from "lucide-vue-next";
+import { ClipboardList, X } from "lucide-vue-next";
 import {
   accountInitial as deriveAccountInitial,
   initialHeaderMenuState,
@@ -88,6 +88,24 @@ const links = computed(() => {
     },
   ];
 });
+
+function onGuestAuthClick(event: MouseEvent): void {
+  setMenu(false, false);
+  if (
+    currentUrl.value.path === "/booking" &&
+    typeof window !== "undefined" &&
+    typeof CustomEvent !== "undefined"
+  ) {
+    const handoffEvent = new CustomEvent("shinjoy:booking-handoff", {
+      cancelable: true,
+      detail: { intent: "login" },
+    });
+    window.dispatchEvent(handoffEvent);
+    if (handoffEvent.defaultPrevented) {
+      event.preventDefault();
+    }
+  }
+}
 
 function handleScroll() {
   isScrolled.value = window.scrollY > 32;
@@ -364,7 +382,7 @@ onUnmounted(() => {
                   ? 'page'
                   : undefined
               "
-              @click="setMenu(false, false)"
+              @click="onGuestAuthClick"
             >
               {{ tr("nav.loginRegister") }}
             </Link>
@@ -542,19 +560,19 @@ onUnmounted(() => {
           </Link>
 
           <Link
-            v-if="isAuthenticated && isMobileNavigation"
+            v-if="isAuthenticated && isMobileNavigation && showsBookingLink"
             class="header-account-link"
             href="/bookings"
             data-header-account-link
             :aria-label="tr('nav.bookings')"
-            :title="tr('nav.bookings')"
             :aria-current="
               currentUrl.path.startsWith('/bookings') ? 'page' : undefined
             "
             @click="setMenu(false, false)"
           >
-            <span class="header-account-link__icon" aria-hidden="true">
-              <CalendarDays />
+            <span class="header-account-link__pill">
+              <ClipboardList aria-hidden="true" />
+              <span>{{ tr("nav.bookingsShort") }}</span>
             </span>
           </Link>
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, router, useForm, usePage } from "@inertiajs/vue3";
 import { Eye, EyeOff } from "lucide-vue-next";
-import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref } from "vue";
 import { useContactInformation } from "@/composables/useContactInformation";
 import { useLanguage } from "@/composables/useLanguage";
 import AuthLayout from "@/layouts/AuthLayout.vue";
@@ -166,23 +166,54 @@ function openChange(): void {
   void nextTick(() => changeEmailInput.value?.focus());
 }
 
+const changeClientErrors = reactive({
+  email: "",
+  current_password: "",
+});
+const changePasswordInput = ref<HTMLInputElement | null>(null);
+
+function changeError(field: keyof typeof changeClientErrors): string {
+  return changeClientErrors[field] || changeForm.errors[field] || "";
+}
+
+function clearChangeError(field: keyof typeof changeClientErrors): void {
+  changeClientErrors[field] = "";
+  changeForm.clearErrors?.(field);
+}
+
 function closeChange(): void {
   changing.value = false;
   showChangePassword.value = false;
-  changeForm.clearErrors();
+  changeClientErrors.email = "";
+  changeClientErrors.current_password = "";
+  changeForm.clearErrors?.();
   changeForm.reset();
   void nextTick(() => changeToggle.value?.focus());
 }
 
 function submitChange(): void {
   const normalized = String(changeForm.email).trim().toLowerCase();
-  if (
-    account.value?.email &&
-    normalized === account.value.email.trim().toLowerCase()
-  ) {
-    changeForm.setError("email", tr("auth.verify.sameEmail"));
+  changeClientErrors.email = !normalized
+    ? tr("auth.error.required")
+    : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)
+      ? tr("auth.error.email")
+      : account.value?.email &&
+          normalized === account.value.email.trim().toLowerCase()
+        ? tr("auth.verify.sameEmail")
+        : "";
+  changeClientErrors.current_password = changeForm.current_password
+    ? ""
+    : tr("auth.error.required");
+
+  if (changeClientErrors.email) {
+    changeEmailInput.value?.focus();
     return;
   }
+  if (changeClientErrors.current_password) {
+    changePasswordInput.value?.focus();
+    return;
+  }
+
   changeForm
     .transform((data) => ({
       ...data,
@@ -272,7 +303,7 @@ function submitChange(): void {
       @submit.prevent="submitChange"
     >
       <p class="verify-hint">{{ tr("auth.verify.changeHint") }}</p>
-      <div class="field" :class="{ invalid: changeForm.errors.email }">
+      <div class="field" :class="{ invalid: changeError('email') }">
         <label for="verify-new-email">{{ tr("auth.verify.newEmail") }}</label>
         <input
           id="verify-new-email"
@@ -281,38 +312,41 @@ function submitChange(): void {
           type="email"
           required
           autocomplete="email"
-          :aria-invalid="changeForm.errors.email ? 'true' : undefined"
+          :aria-invalid="changeError('email') ? 'true' : undefined"
           :aria-describedby="
-            changeForm.errors.email ? 'verify-new-email-error' : undefined
+            changeError('email') ? 'verify-new-email-error' : undefined
           "
+          @input="clearChangeError('email')"
         />
         <span
-          v-if="changeForm.errors.email"
+          v-if="changeError('email')"
           id="verify-new-email-error"
           class="err"
-          >{{ changeForm.errors.email }}</span
+          >{{ changeError("email") }}</span
         >
       </div>
       <div
         class="field"
-        :class="{ invalid: changeForm.errors.current_password }"
+        :class="{ invalid: changeError('current_password') }"
       >
         <label for="verify-password">{{ tr("auth.password") }}</label>
         <div class="input-wrap">
           <input
             id="verify-password"
+            ref="changePasswordInput"
             v-model="changeForm.current_password"
             :type="showChangePassword ? 'text' : 'password'"
             required
             autocomplete="current-password"
             :aria-invalid="
-              changeForm.errors.current_password ? 'true' : undefined
+              changeError('current_password') ? 'true' : undefined
             "
             :aria-describedby="
-              changeForm.errors.current_password
+              changeError('current_password')
                 ? 'verify-password-error'
                 : undefined
             "
+            @input="clearChangeError('current_password')"
           />
           <button
             type="button"
@@ -326,10 +360,10 @@ function submitChange(): void {
           </button>
         </div>
         <span
-          v-if="changeForm.errors.current_password"
+          v-if="changeError('current_password')"
           id="verify-password-error"
           class="err"
-          >{{ changeForm.errors.current_password }}</span
+          >{{ changeError("current_password") }}</span
         >
       </div>
       <button

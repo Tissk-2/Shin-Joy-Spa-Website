@@ -78,6 +78,18 @@ vi.mock("@inertiajs/vue3", async () => {
         reset: vi.fn(),
       }) as FormDouble & { wasTransformed: boolean };
 
+      (form.clearErrors as ReturnType<typeof vi.fn>).mockImplementation(
+        (...fields: string[]) => {
+          if (fields.length === 0) {
+            form.errors = {};
+          } else {
+            for (const field of fields) {
+              delete form.errors[field];
+            }
+          }
+          return form;
+        },
+      );
       (form.setError as ReturnType<typeof vi.fn>).mockImplementation(
         (field: string, message: string) => {
           form.errors[field] = message;
@@ -722,6 +734,10 @@ describe("branded Laravel auth pages", () => {
     inertia.nextPostError = { phone: "Invalid WhatsApp number" };
     await wrapper.get("form").trigger("submit");
     await wrapper.vm.$nextTick();
+    expect(wrapper.get("#phone-error").text()).toContain("Invalid WhatsApp");
+    await wrapper.get("input[name='phone']").setValue("+62 812-3456-7890");
+    await wrapper.vm.$nextTick();
+    expect(wrapper.get("#phone-error").text()).toBe("");
     expect(
       (wrapper.get("input[name='password']").element as HTMLInputElement).value,
     ).toBe("calmspa9");

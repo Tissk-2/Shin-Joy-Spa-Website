@@ -321,17 +321,6 @@ function revealOpenedDisclosure(event: Event): void {
         {{ tr("menu.unavailable") }}
       </p>
 
-      <div class="package-menu-card__action">
-        <Link
-          class="package-menu-card__booking-link"
-          :href="detailUrl"
-          :aria-label="`${tr('menu.cardCta')}: ${name}`"
-        >
-          <Calendar aria-hidden="true" />
-          {{ `${tr("menu.cardCta")} ${name}` }}
-        </Link>
-      </div>
-
       <details
         v-if="regularVariants.length && doubleTherapistVariants.length"
         class="package-menu-card__optional"
@@ -399,6 +388,17 @@ function revealOpenedDisclosure(event: Event): void {
           </tbody>
         </table>
       </details>
+
+      <div class="package-menu-card__action">
+        <Link
+          class="package-menu-card__booking-link"
+          :href="detailUrl"
+          :aria-label="`${tr('menu.cardCta')}: ${name}`"
+        >
+          <Calendar aria-hidden="true" />
+          {{ `${tr("menu.cardCta")} ${name}` }}
+        </Link>
+      </div>
     </template>
   </article>
 </template>

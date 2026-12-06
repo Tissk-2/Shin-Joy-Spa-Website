@@ -848,6 +848,9 @@ const summary = computed(() =>
   color: var(--dtp-muted);
   letter-spacing: 0.02em;
 }
+.dtp__group-status {
+  scroll-margin-bottom: 7rem;
+}
 .dtp__status-slot {
   margin-bottom: 0.65rem;
 }

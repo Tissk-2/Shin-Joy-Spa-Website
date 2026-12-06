@@ -55,6 +55,11 @@ function fieldError(field: keyof typeof clientErrors): string {
   return clientErrors[field] || form.errors[field] || "";
 }
 
+function clearField(field: keyof typeof clientErrors): void {
+  clientErrors[field] = "";
+  form.clearErrors?.(field);
+}
+
 function submit(): void {
   const email = form.email.trim();
   clientErrors.email = !email
@@ -113,7 +118,7 @@ function submit(): void {
           required
           :aria-invalid="Boolean(fieldError('email'))"
           :aria-describedby="'email-error'"
-          @input="clientErrors.email = ''"
+          @input="clearField('email')"
         />
         <span id="email-error" class="err" aria-live="polite">{{
           fieldError("email")
@@ -142,7 +147,7 @@ function submit(): void {
             required
             :aria-invalid="Boolean(fieldError('password'))"
             :aria-describedby="'password-error'"
-            @input="clientErrors.password = ''"
+            @input="clearField('password')"
           />
           <button
             type="button"

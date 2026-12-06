@@ -48,6 +48,11 @@ function detailError(
   return detailsClientErrors[field] || details.errors[field];
 }
 
+function clearDetailError(field: keyof typeof detailsClientErrors): void {
+  detailsClientErrors[field] = "";
+  details.clearErrors?.(field);
+}
+
 function saveDetails(): void {
   detailsClientErrors.name = details.name.trim()
     ? ""
@@ -111,6 +116,11 @@ function passwordError(
   field: keyof typeof passwordClientErrors,
 ): string | undefined {
   return passwordClientErrors[field] || password.errors[field];
+}
+
+function clearPasswordError(field: keyof typeof passwordClientErrors): void {
+  passwordClientErrors[field] = "";
+  password.clearErrors?.(field);
 }
 
 function savePassword(): void {
@@ -185,6 +195,11 @@ function logout(): void {
   <MainLayout>
     <section class="page-hero">
       <div class="container">
+        <nav class="breadcrumb" :aria-label="tr('nav.breadcrumb')">
+          <Link class="ulink" href="/">{{ tr("nav.home") }}</Link>
+          <span aria-hidden="true">›</span>
+          <span>{{ tr("profile.title") }}</span>
+        </nav>
         <h1>{{ tr("profile.title") }}</h1>
         <p class="lead">{{ tr("profile.sub") }}</p>
       </div>
@@ -198,6 +213,17 @@ function logout(): void {
             aria-labelledby="account-details-title"
           >
             <h2 id="account-details-title">{{ tr("profile.details") }}</h2>
+            <p
+              v-if="account && account.email_verified_at === null"
+              class="account-verify-notice"
+              role="status"
+              data-profile-unverified-notice
+            >
+              <span>{{ tr("profile.emailUnverified") }}</span>
+              <Link class="ulink" href="/verify-email">{{
+                tr("profile.verifyNow")
+              }}</Link>
+            </p>
             <form
               class="account-form"
               novalidate
@@ -216,7 +242,7 @@ function logout(): void {
                   :aria-describedby="
                     detailError('name') ? 'name-error' : undefined
                   "
-                  @input="detailsClientErrors.name = ''"
+                  @input="clearDetailError('name')"
                 />
                 <span v-if="detailError('name')" id="name-error" class="err">{{
                   detailError("name")
@@ -236,7 +262,7 @@ function logout(): void {
                   :aria-describedby="
                     detailError('email') ? 'email-error' : undefined
                   "
-                  @input="detailsClientErrors.email = ''"
+                  @input="clearDetailError('email')"
                 />
                 <span
                   v-if="detailError('email')"
@@ -270,7 +296,7 @@ function logout(): void {
                         ? 'current_password_hint current_password_error'
                         : 'current_password_hint'
                     "
-                    @input="detailsClientErrors.current_password = ''"
+                    @input="clearDetailError('current_password')"
                   />
                   <button
                     type="button"
@@ -312,7 +338,7 @@ function logout(): void {
                   :aria-describedby="
                     detailError('phone') ? 'phone-error' : undefined
                   "
-                  @input="detailsClientErrors.phone = ''"
+                  @input="clearDetailError('phone')"
                 />
                 <span
                   v-if="detailError('phone')"
@@ -376,7 +402,7 @@ function logout(): void {
                         ? 'password-current-error'
                         : undefined
                     "
-                    @input="passwordClientErrors.current_password = ''"
+                    @input="clearPasswordError('current_password')"
                   />
                   <button
                     type="button"
@@ -422,7 +448,7 @@ function logout(): void {
                         ? 'password-new-hint password-new-error'
                         : 'password-new-hint'
                     "
-                    @input="passwordClientErrors.password = ''"
+                    @input="clearPasswordError('password')"
                   />
                   <button
                     type="button"
@@ -473,7 +499,7 @@ function logout(): void {
                         ? 'password-confirmation-error'
                         : undefined
                     "
-                    @input="passwordClientErrors.password_confirmation = ''"
+                    @input="clearPasswordError('password_confirmation')"
                   />
                   <button
                     type="button"

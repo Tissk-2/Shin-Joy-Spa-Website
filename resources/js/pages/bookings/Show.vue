@@ -938,34 +938,15 @@ async function downloadCard(): Promise<void> {
           {{ props.booking.cancellationReason }}
         </p>
 
-        <div class="booking-appointment-band">
-          <dl>
-            <div>
-              <dt>{{ tr("bookings.guests") }}</dt>
-              <dd>{{ formatGuests(props.booking.guests) }}</dd>
-            </div>
-            <div>
-              <dt>{{ tr("bookings.treatmentType") }}</dt>
-              <dd>{{ modeLabel() }}</dd>
-            </div>
-            <div
-              v-if="props.booking.room && !isConfirmedUpcoming"
-              data-booking-room
-            >
-              <dt>{{ tr("bookings.room") }}</dt>
-              <dd>{{ props.booking.room }}</dd>
-            </div>
-          </dl>
-        </div>
-
         <div class="booking-detail-grid">
           <article
-            v-if="hasExtension"
-            class="booking-panel booking-treatment-breakdown"
+            class="booking-panel booking-total-panel booking-receipt"
+            :class="{ 'booking-total-panel--merged': !hasExtension }"
+            data-booking-receipt
           >
-            <div class="booking-panel__header">
+            <div class="booking-receipt__head">
               <h2>{{ tr("bookings.treatmentBreakdown") }}</h2>
-              <p>
+              <p class="booking-receipt__pkg">
                 {{ localizedPackageName }}
                 <span v-if="showVipBadge" class="booking-vip">{{
                   tr("bookings.vip")
@@ -973,8 +954,23 @@ async function downloadCard(): Promise<void> {
               </p>
             </div>
 
-            <dl class="booking-breakdown-list">
+            <dl class="booking-receipt__rows">
               <div>
+                <dt>{{ tr("bookings.guests") }}</dt>
+                <dd>{{ formatGuests(props.booking.guests) }}</dd>
+              </div>
+              <div>
+                <dt>{{ tr("bookings.treatmentType") }}</dt>
+                <dd>{{ modeLabel() }}</dd>
+              </div>
+              <div
+                v-if="props.booking.room && !isConfirmedUpcoming"
+                data-booking-room
+              >
+                <dt>{{ tr("bookings.room") }}</dt>
+                <dd>{{ props.booking.room }}</dd>
+              </div>
+              <div v-if="hasExtension || showBaseSummaryRow">
                 <dt>{{ tr("bookings.baseTreatment") }}</dt>
                 <dd>{{ choiceMeta(props.booking.base) }}</dd>
               </div>
@@ -983,66 +979,47 @@ async function downloadCard(): Promise<void> {
                 <dd v-if="props.booking.extension">
                   {{ choiceMeta(props.booking.extension) }}
                 </dd>
+                <dd v-else>{{ tr("bookings.noExtension") }}</dd>
               </div>
-            </dl>
-          </article>
-
-          <aside
-            class="booking-panel booking-total-panel"
-            :class="{ 'booking-total-panel--merged': !hasExtension }"
-          >
-            <div v-if="!hasExtension" class="booking-panel__header">
-              <h2>{{ tr("bookings.total") }}</h2>
-              <p>
-                {{ localizedPackageName }}
-                <span v-if="showVipBadge" class="booking-vip">{{
-                  tr("bookings.vip")
-                }}</span>
-              </p>
-            </div>
-            <h2 v-else>{{ tr("bookings.total") }}</h2>
-            <dl v-if="!hasExtension" class="booking-total-panel__summary">
-              <div v-if="showBaseSummaryRow">
-                <dt>{{ tr("bookings.baseTreatment") }}</dt>
-                <dd>{{ choiceMeta(props.booking.base) }}</dd>
-              </div>
-              <div>
-                <dt>{{ tr("bookings.extension") }}</dt>
-                <dd>{{ tr("bookings.noExtension") }}</dd>
-              </div>
-            </dl>
-            <dl :class="{ 'booking-total-panel__totals': !hasExtension }">
               <div>
                 <dt>{{ tr("bookings.totalDuration") }}</dt>
                 <dd>
                   {{ formatDuration(props.booking.totalDurationMinutes) }}
                 </dd>
               </div>
-              <div>
-                <dt>{{ tr("bookings.totalPrice") }}</dt>
-                <dd>{{ formatPrice(props.booking.totalPriceIdr) }}</dd>
-              </div>
             </dl>
-            <p
-              v-if="props.booking.pricingVerified"
-              class="booking-total-note"
-              data-booking-price-fixed
-            >
-              {{ tr("bookings.priceFixed") }}
-            </p>
-            <p v-else class="booking-total-note" data-booking-price-estimate>
-              {{ tr("bookings.priceEstimate") }}
-            </p>
-            <p
-              v-if="
-                canStillChange && props.booking.paymentPreference === 'at_spa'
-              "
-              class="booking-total-note"
-              data-booking-pay-at-spa
-            >
-              {{ tr("bookings.payAtSpa") }}
-            </p>
-          </aside>
+
+            <div class="booking-receipt__total">
+              <span class="booking-receipt__total-label">{{
+                tr("bookings.totalPrice")
+              }}</span>
+              <span class="booking-receipt__total-amt">{{
+                formatPrice(props.booking.totalPriceIdr)
+              }}</span>
+            </div>
+
+            <div class="booking-receipt__notes">
+              <p
+                v-if="props.booking.pricingVerified"
+                class="booking-total-note"
+                data-booking-price-fixed
+              >
+                {{ tr("bookings.priceFixed") }}
+              </p>
+              <p v-else class="booking-total-note" data-booking-price-estimate>
+                {{ tr("bookings.priceEstimate") }}
+              </p>
+              <p
+                v-if="
+                  canStillChange && props.booking.paymentPreference === 'at_spa'
+                "
+                class="booking-total-note"
+                data-booking-pay-at-spa
+              >
+                {{ tr("bookings.payAtSpa") }}
+              </p>
+            </div>
+          </article>
 
           <article
             v-if="showPaymentPanel && payment"
@@ -1140,26 +1117,6 @@ async function downloadCard(): Promise<void> {
             </div>
           </article>
 
-          <article class="booking-panel">
-            <h2>{{ tr("bookings.customerSnapshot") }}</h2>
-            <dl class="booking-breakdown-list">
-              <div>
-                <dt>{{ tr("bookings.customerName") }}</dt>
-                <dd>{{ props.booking.customer.name }}</dd>
-              </div>
-              <div>
-                <dt>{{ tr("bookings.customerEmail") }}</dt>
-                <dd>{{ props.booking.customer.email }}</dd>
-              </div>
-              <div>
-                <dt>{{ tr("bookings.customerPhone") }}</dt>
-                <dd>
-                  {{ props.booking.customer.phone || tr("bookings.noPhone") }}
-                </dd>
-              </div>
-            </dl>
-          </article>
-
           <article
             v-if="hasNotes"
             class="booking-panel booking-notes-panel"
@@ -1168,6 +1125,36 @@ async function downloadCard(): Promise<void> {
             <h2>{{ tr("bookings.notes") }}</h2>
             <p>{{ props.booking.notes }}</p>
           </article>
+
+          <details
+            class="booking-panel booking-disclosure"
+            data-booking-guest-details
+          >
+            <summary class="booking-disclosure__summary">
+              <span class="booking-disclosure__title">{{
+                tr("bookings.customerSnapshot")
+              }}</span>
+              <span class="booking-disclosure__preview">{{
+                props.booking.customer.name
+              }}</span>
+            </summary>
+            <dl class="booking-receipt__rows booking-receipt__rows--guest">
+              <div>
+                <dt>{{ tr("bookings.customerName") }}</dt>
+                <dd>{{ props.booking.customer.name }}</dd>
+              </div>
+              <div class="booking-receipt__row--stack">
+                <dt>{{ tr("bookings.customerEmail") }}</dt>
+                <dd>{{ props.booking.customer.email }}</dd>
+              </div>
+              <div class="booking-receipt__row--stack">
+                <dt>{{ tr("bookings.customerPhone") }}</dt>
+                <dd>
+                  {{ props.booking.customer.phone || tr("bookings.noPhone") }}
+                </dd>
+              </div>
+            </dl>
+          </details>
 
           <article
             v-if="canStillChange"

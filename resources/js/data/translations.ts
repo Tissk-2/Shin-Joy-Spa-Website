@@ -183,6 +183,7 @@ export default {
     "nav.login": "Masuk",
     "nav.loginRegister": "Masuk / Daftar",
     "nav.bookings": "Reservasi Saya",
+    "nav.bookingsShort": "Pesanan",
     "nav.profile": "Akun Saya",
     "nav.logout": "Keluar",
     "nav.account": "Menu akun",
@@ -225,7 +226,7 @@ export default {
     "loc.hours": "Setiap hari · 09.00 – 21.00 WIB",
     "loc.phonet": "Telepon / WhatsApp",
     "loc.phone": "+62 895-3247-48530",
-    "loc.directions": "Buka di peta",
+    "loc.directions": "Petunjuk arah",
     "loc.whatsapp": "WhatsApp",
     "loc.mapNote": "Memuat peta lokasi…",
     "loc.showMap": "Lihat peta lokasi",
@@ -328,6 +329,7 @@ export default {
     "b.unverifiedCheck": "Saya sudah verifikasi, lanjutkan",
     "b.unverifiedNotYet":
       "Email Anda belum terverifikasi. Buka tautan di kotak masuk Anda atau buka halaman verifikasi.",
+    "b.unverifiedSentTo": "Tautan dikirim ke",
     "menu.pricesPerPerson": "Harga per orang · {min}–{max} tamu",
     "menu.pricesPerPersonExact": "Harga per orang · {count} tamu",
     "menu.pricesPerBooking": "Harga per reservasi · {min}–{max} tamu",
@@ -342,6 +344,8 @@ export default {
     "profile.sub":
       "Ubah nama, email, nomor WhatsApp, dan kata sandi akun Anda.",
     "profile.details": "Data akun",
+    "profile.emailUnverified": "Email akun Anda belum terverifikasi.",
+    "profile.verifyNow": "Verifikasi sekarang",
     "profile.name": "Nama lengkap",
     "profile.currentPassword": "Kata sandi saat ini",
     "profile.emailPasswordHint":
@@ -1483,6 +1487,7 @@ export default {
     "nav.login": "Log in",
     "nav.loginRegister": "Log in / Register",
     "nav.bookings": "My Bookings",
+    "nav.bookingsShort": "Bookings",
     "nav.profile": "My account",
     "nav.logout": "Log out",
     "nav.account": "Account menu",
@@ -1526,7 +1531,7 @@ export default {
     "loc.hours": "Every day · 9:00 AM – 9:00 PM WIB",
     "loc.phonet": "Phone / WhatsApp",
     "loc.phone": "+62 895-3247-48530",
-    "loc.directions": "Open in maps",
+    "loc.directions": "Get directions",
     "loc.whatsapp": "WhatsApp",
     "loc.mapNote": "Loading location map…",
     "loc.showMap": "Show location map",
@@ -1628,6 +1633,7 @@ export default {
     "b.unverifiedCheck": "I've verified, continue",
     "b.unverifiedNotYet":
       "Your email is not verified yet. Open the link in your inbox or open the verification page.",
+    "b.unverifiedSentTo": "Link sent to",
     "menu.pricesPerPerson": "Prices per person · {min}–{max} guests",
     "menu.pricesPerPersonExact":
       "Prices per person · {count} guest|Prices per person · {count} guests",
@@ -1644,6 +1650,8 @@ export default {
     "profile.sub":
       "Change your account name, email, WhatsApp number and password.",
     "profile.details": "Account details",
+    "profile.emailUnverified": "Your email address is not verified yet.",
+    "profile.verifyNow": "Verify now",
     "profile.name": "Full name",
     "profile.currentPassword": "Current password",
     "profile.emailPasswordHint":

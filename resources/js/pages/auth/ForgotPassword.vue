@@ -28,6 +28,10 @@ const emailClientError = ref("");
 const emailError = computed(
   () => emailClientError.value || form.errors.email || "",
 );
+function clearEmailError(): void {
+  emailClientError.value = "";
+  form.clearErrors?.("email");
+}
 const pageTitle = computed(
   () => `${tr("auth.forgot.title")} · ${tr("auth.brand")}`,
 );
@@ -82,7 +86,7 @@ function submit(): void {
           required
           :aria-invalid="Boolean(emailError)"
           :aria-describedby="'email-error'"
-          @input="emailClientError = ''"
+          @input="clearEmailError"
         />
         <span id="email-error" class="err" aria-live="polite">{{
           emailError

@@ -134,8 +134,13 @@ test("treatment menus compare published prices, disclose extras accessibly, and 
       const optionalPrice = expected.optionalPrice;
       const doubleDetails = card.locator("details").first();
       const doubleSummary = doubleDetails.locator("summary");
-      await bookingLink.scrollIntoViewIfNeeded();
-      await bookingLink.press("Tab");
+      const lastMainDurationLink = card
+        .getByRole("table")
+        .first()
+        .getByRole("link")
+        .last();
+      await lastMainDurationLink.scrollIntoViewIfNeeded();
+      await lastMainDurationLink.press("Tab");
       const keyboardFocusedSummary = await doubleSummary.evaluate(
         (element) => document.activeElement === element,
       );
@@ -359,8 +364,13 @@ test("optional treatment sections show stateful indicators across locales and vi
 
           const disclosures = card.locator("details");
           await expect(disclosures).toHaveCount(2);
-          await bookingLink.scrollIntoViewIfNeeded();
-          await bookingLink.press("Tab");
+          const lastMainDurationLink = card
+            .getByRole("table")
+            .first()
+            .getByRole("link")
+            .last();
+          await lastMainDurationLink.scrollIntoViewIfNeeded();
+          await lastMainDurationLink.press("Tab");
 
           for (const [disclosureIndex, details] of (await disclosures.all()).entries()) {
             const summary = details.locator("summary");

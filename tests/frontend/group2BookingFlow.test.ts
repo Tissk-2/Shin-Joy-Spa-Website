@@ -286,8 +286,88 @@ describe("Booking page guest & mobile UX", () => {
     });
 
     expect(wrapper.find("[data-booking-unverified-gate]").exists()).toBe(true);
+    expect(wrapper.get("[data-booking-unverified-email]").text()).toContain(
+      "unverified@example.test",
+    );
     expect(wrapper.find("[data-booking-guest-gate]").exists()).toBe(false);
     expect(wrapper.find("#f-name").exists()).toBe(false);
+  });
+
+  it("preserves duration/extension across Step 1 switches and scrolls unverified users to Step 3 from the sticky bar", async () => {
+    const richPackages: PackageData[] = [
+      {
+        ...packages[0],
+        variants: [
+          { code: "n60", mode: "regular", duration: 60, price: 199000 },
+          { code: "n90", mode: "regular", duration: 90, price: 265000 },
+          { code: "nd60", mode: "double_therapist", duration: 60, price: 320000 },
+        ],
+        extensions: [
+          {
+            code: "nezuko-regular-extra-60",
+            mode: "regular",
+            duration: 60,
+            price: 120000,
+          },
+        ],
+      },
+    ];
+    inertia.page.props.auth.user = {
+      id: 9,
+      name: "Unverified",
+      email: "unverified@example.test",
+      phone: "",
+      email_verified_at: null,
+    };
+    const wrapper = mount(Booking, {
+      props: {
+        packages: richPackages,
+        selection: {
+          service: "nezuko",
+          mode: "regular",
+          duration: 60,
+          extension: "nezuko-regular-extra-60",
+        },
+        submissionKey: "",
+        accountState: "unverified",
+      },
+    });
+    const gateScroll = vi.fn();
+    wrapper.get("[data-booking-unverified-gate]").element.scrollIntoView =
+      gateScroll;
+
+    // Switching duration within regular preserves the compatible extension.
+    await wrapper
+      .get('.package-configurator button[data-duration="90"]')
+      .trigger("click");
+    expect(
+      (
+        wrapper.get(
+          '.package-configurator input[value="nezuko-regular-extra-60"]',
+        ).element as HTMLInputElement
+      ).checked,
+    ).toBe(true);
+
+    // Switching to double_therapist auto-selects its valid 60m duration so sticky bar stays live.
+    await wrapper
+      .get('.package-configurator button[data-mode="double_therapist"]')
+      .trigger("click");
+    expect(wrapper.find("[data-booking-phone-total]").exists()).toBe(true);
+    expect(
+      wrapper
+        .get('.package-configurator button[data-duration="60"]')
+        .attributes("aria-checked"),
+    ).toBe("true");
+
+    // Pick schedule -> sticky bar scrolls unverified users to Step 3 instead of posting away.
+    await wrapper.get('[data-date="2099-09-06"]').trigger("click");
+    await wrapper.get('#f-time input[value="14:00"]').setValue(true);
+    const stickyCta = wrapper.get("[data-booking-phone-submit]");
+    expect(stickyCta.attributes("type")).toBe("button");
+    await stickyCta.trigger("click");
+    expect(inertia.routerPosts).toHaveLength(0);
+    expect(gateScroll).toHaveBeenCalledTimes(1);
+    wrapper.unmount();
   });
 
   it("explains when a schedule time restored after auth has filled up", async () => {

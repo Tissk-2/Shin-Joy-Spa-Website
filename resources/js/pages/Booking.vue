@@ -167,6 +167,53 @@ const bookingForm = useForm<BookingForm>({
   submission_key: props.submissionKey,
   expected_total_price_idr: 0,
 });
+// Keep non-PII selections in the URL query so reloads or mobile tab refreshes
+// restore treatment and schedule through BookingController without browser storage.
+function syncSelectionToUrl(): void {
+  if (
+    typeof window === "undefined" ||
+    window.location.pathname !== "/booking" ||
+    typeof window.history?.replaceState !== "function"
+  ) {
+    return;
+  }
+  const params = new URLSearchParams();
+  if (bookingForm.service) params.set("service", bookingForm.service);
+  if (bookingForm.mode) params.set("mode", bookingForm.mode);
+  if (bookingForm.duration !== null) {
+    params.set("duration", String(bookingForm.duration));
+  }
+  if (bookingForm.extension) params.set("extension", bookingForm.extension);
+  if (bookingForm.date) params.set("date", bookingForm.date);
+  if (bookingForm.time) params.set("time", bookingForm.time);
+  if (bookingForm.guests > 1) params.set("guests", String(bookingForm.guests));
+  if (
+    props.onlinePaymentsEnabled &&
+    bookingForm.payment_preference === "online"
+  ) {
+    params.set("payment_preference", "online");
+  }
+  const query = params.toString();
+  const nextUrl = query ? `/booking?${query}` : "/booking";
+  if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
+    window.history.replaceState(window.history.state, "", nextUrl);
+  }
+}
+watch(
+  () => [
+    bookingForm.service,
+    bookingForm.mode,
+    bookingForm.duration,
+    bookingForm.extension,
+    bookingForm.date,
+    bookingForm.time,
+    bookingForm.guests,
+    bookingForm.payment_preference,
+  ],
+  () => {
+    syncSelectionToUrl();
+  },
+);
 const localErrors = ref<BookingErrors>({});
 const reviewing = ref(false);
 const reviewHeading = ref<HTMLHeadingElement | null>(null);
@@ -283,10 +330,48 @@ const selected = computed<ServiceSelection>({
     extension: bookingForm.extension,
   }),
   set: (value) => {
+    const pkg = props.packages.find((item) => item.slug === value.service);
+    let nextDuration = value.duration;
+    let nextExtension = value.extension;
+
+    if (pkg && value.service === bookingForm.service) {
+      const modeSwitched =
+        Boolean(value.mode) &&
+        value.mode !== bookingForm.mode &&
+        value.duration === null;
+      if (modeSwitched) {
+        const modeVariants = pkg.variants.filter(
+          (variant) => variant.mode === value.mode,
+        );
+        nextDuration =
+          bookingForm.duration !== null &&
+          modeVariants.some(
+            (variant) => variant.duration === bookingForm.duration,
+          )
+            ? bookingForm.duration
+            : (modeVariants[0]?.duration ?? null);
+      }
+      const durationSwitched =
+        value.mode === bookingForm.mode &&
+        value.duration !== null &&
+        value.duration !== bookingForm.duration &&
+        value.extension === "" &&
+        Boolean(bookingForm.extension);
+      if (
+        durationSwitched &&
+        pkg.extensions.some(
+          (ext) =>
+            ext.mode === value.mode && ext.code === bookingForm.extension,
+        )
+      ) {
+        nextExtension = bookingForm.extension;
+      }
+    }
+
     bookingForm.service = value.service;
     bookingForm.mode = value.mode;
-    bookingForm.duration = value.duration;
-    bookingForm.extension = value.extension;
+    bookingForm.duration = nextDuration;
+    bookingForm.extension = nextExtension;
     localErrors.value = {};
   },
 });
@@ -742,7 +827,9 @@ function describedBy(
 }
 const hasExtension = computed(() => Boolean(selected.value.extension));
 const needsSchedule = computed(() => !bookingForm.date || !bookingForm.time);
-const stickyScrolls = computed(() => needsSchedule.value || isGuest.value);
+const stickyScrolls = computed(
+  () => needsSchedule.value || isGuest.value || isUnverified.value,
+);
 const hideStickyBar = computed(() =>
   isVerified.value
     ? submitVisible.value || typingInForm.value || step3Focused.value
@@ -837,8 +924,29 @@ function setupGateObserver(): void {
     gateObserver.observe(target);
   }
 }
+function onDrawerBookingHandoff(event: Event): void {
+  if (!isGuest.value) return;
+  if (
+    !bookingForm.service ||
+    !bookingForm.duration ||
+    !bookingForm.date ||
+    !bookingForm.time
+  ) {
+    return;
+  }
+  event.preventDefault();
+  const detail = (event as CustomEvent<{ intent?: "login" | "register" }>)
+    .detail;
+  startHandoff(detail?.intent === "register" ? "register" : "login");
+}
 onMounted(() => {
   setupGateObserver();
+  if (typeof window !== "undefined") {
+    window.addEventListener(
+      "shinjoy:booking-handoff",
+      onDrawerBookingHandoff,
+    );
+  }
   if (
     typeof window !== "undefined" &&
     typeof window.matchMedia === "function"
@@ -863,17 +971,41 @@ watch(
       typeof window !== "undefined" &&
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    document
-      .querySelector<HTMLElement>("[data-picker-group-status]")
-      ?.scrollIntoView?.({
+    const statusEl = document.querySelector<HTMLElement>(
+      "[data-picker-group-status]",
+    );
+    if (!statusEl) return;
+    const rect = statusEl.getBoundingClientRect();
+    const bar = document.querySelector<HTMLElement>(
+      "[data-booking-phone-total]",
+    );
+    const barHeight =
+      bar && !bar.classList.contains("bk-phone-total--hidden")
+        ? bar.getBoundingClientRect().height
+        : 0;
+    const safeBottom = window.innerHeight - barHeight - 20;
+    if (rect.height > 0 && rect.bottom > safeBottom) {
+      window.scrollBy?.({
+        top: Math.ceil(rect.bottom - safeBottom),
         behavior: reduced ? "auto" : "smooth",
-        block: "nearest",
       });
+      return;
+    }
+    statusEl.scrollIntoView?.({
+      behavior: reduced ? "auto" : "smooth",
+      block: "nearest",
+    });
   },
 );
 onUnmounted(() => {
   gateObserver?.disconnect();
   gateObserver = null;
+  if (typeof window !== "undefined") {
+    window.removeEventListener(
+      "shinjoy:booking-handoff",
+      onDrawerBookingHandoff,
+    );
+  }
   compactStackMedia?.removeEventListener?.("change", syncCompactStack);
   compactStackMedia = null;
 });
@@ -911,7 +1043,7 @@ function onStickyAction(): void {
     scrollToSchedule();
     return;
   }
-  if (isGuest.value) {
+  if (isGuest.value || isUnverified.value) {
     scrollToGate();
   }
 }
@@ -1031,11 +1163,7 @@ function submit(): void {
     return;
 
   if (!isVerified.value) {
-    if (isGuest.value) {
-      scrollToGate();
-      return;
-    }
-    startHandoff("register");
+    scrollToGate();
     return;
   }
 
@@ -1728,6 +1856,13 @@ function confirm(): void {
                 <h2>3. {{ labels.unverifiedStepTitle }}</h2>
                 <p>{{ labels.unverifiedStepSub }}</p>
               </header>
+              <p
+                v-if="user?.email"
+                class="bk-account-gate__reassure"
+                data-booking-unverified-email
+              >
+                {{ tr("b.unverifiedSentTo") }} <strong>{{ user.email }}</strong>
+              </p>
               <p
                 v-if="unverifiedStillPending"
                 class="bk-time-notice"
@@ -2576,8 +2711,9 @@ function confirm(): void {
   }
   .booking-recap {
     margin-top: 1rem;
-    padding: 0.25rem 0 0.75rem;
+    padding: 0.25rem 0 0;
     border-inline: 0;
+    border-bottom: 0;
     border-radius: 0;
     background: transparent;
   }

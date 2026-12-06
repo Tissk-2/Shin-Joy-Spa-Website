@@ -342,9 +342,10 @@ describe("PackageConfigurator", () => {
     expect(wrapper.find("[data-booking-auth-note]").exists()).toBe(false);
     expect(
       wrapper
-        .get('a[href="/booking?service=nezuko"]')
-        .element.compareDocumentPosition(wrapper.get("details").element) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
+        .get("details")
+        .element.compareDocumentPosition(
+          wrapper.get('a[href="/booking?service=nezuko"]').element,
+        ) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(wrapper.get("[data-starting-price]").text()).toContain(
       "Mulai dari Rp 199.000",

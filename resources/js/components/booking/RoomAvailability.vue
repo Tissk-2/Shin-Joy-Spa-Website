@@ -519,7 +519,7 @@ const compactVisible = computed(
   font-variant-numeric: tabular-nums;
 }
 .room-availability__note {
-  color: color-mix(in oklch, currentColor 72%, transparent);
+  color: var(--text-muted);
   font-size: 0.85rem;
   line-height: 1.55;
 }

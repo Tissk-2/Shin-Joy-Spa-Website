@@ -71,6 +71,11 @@ function fieldError(field: keyof typeof clientErrors): string {
   return clientErrors[field] || form.errors[field] || "";
 }
 
+function clearField(field: keyof typeof clientErrors): void {
+  clientErrors[field] = "";
+  form.clearErrors?.(field);
+}
+
 function submit(): void {
   const email = form.email.trim();
   clientErrors.name = form.name.trim() ? "" : tr("auth.error.required");
@@ -139,7 +144,7 @@ function submit(): void {
           required
           :aria-invalid="Boolean(fieldError('name'))"
           :aria-describedby="'name-error'"
-          @input="clientErrors.name = ''"
+          @input="clearField('name')"
         />
         <span id="name-error" class="err" aria-live="polite">{{
           fieldError("name")
@@ -158,7 +163,7 @@ function submit(): void {
           required
           :aria-invalid="Boolean(fieldError('email'))"
           :aria-describedby="'register-email-error'"
-          @input="clientErrors.email = ''"
+          @input="clearField('email')"
         />
         <span id="register-email-error" class="err" aria-live="polite">{{
           fieldError("email")
@@ -177,7 +182,7 @@ function submit(): void {
           required
           :aria-invalid="Boolean(fieldError('phone'))"
           aria-describedby="phone-hint phone-error"
-          @input="clientErrors.phone = ''"
+          @input="clearField('phone')"
         />
         <span id="phone-hint" class="field-hint">{{
           tr("auth.register.phoneHint")
@@ -200,7 +205,7 @@ function submit(): void {
             required
             :aria-invalid="Boolean(fieldError('password'))"
             aria-describedby="password-hint password-error"
-            @input="clientErrors.password = ''"
+            @input="clearField('password')"
           />
           <button
             type="button"
@@ -239,7 +244,7 @@ function submit(): void {
             required
             :aria-invalid="Boolean(fieldError('password_confirmation'))"
             :aria-describedby="'password-confirmation-error'"
-            @input="clientErrors.password_confirmation = ''"
+            @input="clearField('password_confirmation')"
           />
           <button
             type="button"

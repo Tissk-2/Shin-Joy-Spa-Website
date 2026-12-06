@@ -532,6 +532,7 @@ describe("customer booking navigation and profile handoff", () => {
       expect(
         wrapper.get("[data-header-account-link]").attributes("href"),
       ).toBe("/bookings");
+      expect(wrapper.get("[data-header-account-link]").text()).toBe("Bookings");
       expect(wrapper.find(".account-toggle").exists()).toBe(false);
       expect(
         wrapper
@@ -543,6 +544,17 @@ describe("customer booking navigation and profile handoff", () => {
       ).toBe("Log out");
       expect(wrapper.find('.nav-list a[href="/#faq"]').exists()).toBe(true);
       wrapper.unmount();
+
+      // Hidden on /booking so signed-in guests do not accidentally abandon an active booking.
+      inertia.page.url = "/booking";
+      const bookingWrapper = mount(MainLayout, {
+        slots: { default: "<p>content</p>" },
+      });
+      await bookingWrapper.vm.$nextTick();
+      expect(bookingWrapper.find("[data-header-account-link]").exists()).toBe(
+        false,
+      );
+      bookingWrapper.unmount();
     } finally {
       window.matchMedia = originalMatchMedia;
     }
