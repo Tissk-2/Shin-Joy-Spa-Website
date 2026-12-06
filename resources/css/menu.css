@@ -72,6 +72,7 @@
   --config-ink: var(--ink);
   --config-muted: var(--text-muted);
   --config-border: var(--line);
+  --config-control-border: var(--field-border);
   --config-choice: var(--bg);
   --config-selected: var(--rose);
   --config-on-selected: #ffffff;
@@ -112,7 +113,7 @@
   min-width: 0;
   min-height: 48px;
   padding: 0.65rem 0.9rem;
-  border: 1px solid var(--config-border);
+  border: 1px solid var(--config-control-border);
   border-radius: var(--r-sm, 8px);
   background: var(--config-choice);
   color: var(--config-ink);
@@ -950,7 +951,7 @@
   width: 100%;
   min-height: 48px;
   padding: 0.65rem 0.95rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--field-border);
   border-radius: calc(var(--r-md) - 2px);
   background: var(--panel);
   color: var(--ink);

@@ -294,6 +294,8 @@ export default {
     "b.title": "Reservasi perawatan",
     "b.fname": "Nama lengkap",
     "b.fphone": "Nomor WhatsApp (opsional)",
+    "b.phoneEmptyWarning":
+      "Tanpa nomor WhatsApp, staf tidak memiliki WhatsApp maupun email otomatis untuk mengirim kabar persetujuan. Pantau status langsung di halaman Reservasi Saya.",
     "b.fdate": "Tanggal",
     "b.ftime": "Waktu",
     "dtp.previous": "Bulan sebelumnya",
@@ -333,7 +335,7 @@ export default {
       "Jam {time} WIB tidak tersedia untuk pilihan perawatan baru. Pilih waktu lain di bawah.",
     "b.unverifiedCheck": "Saya sudah verifikasi, lanjutkan",
     "b.unverifiedNotYet":
-      "Email Anda belum terverifikasi. Buka tautan di kotak masuk Anda atau buka halaman verifikasi.",
+      "Email Anda belum terverifikasi. Buka tautan di kotak masuk atau folder Spam, atau gunakan Kirim ulang email verifikasi / Salah alamat email? di bawah.",
     "b.unverifiedSentTo": "Tautan dikirim ke",
     "b.reviewGroupTreatment": "Perawatan",
     "b.reviewGroupSchedule": "Jadwal & pembayaran",
@@ -628,7 +630,7 @@ export default {
     "auth.remember": "Ingat saya",
     "auth.register.title": "Buat akun Anda",
     "auth.register.sub": "Daftar untuk menyimpan detail reservasi Anda.",
-    "auth.register.bookingTitle": "Buat akun untuk konfirmasi",
+    "auth.register.bookingTitle": "Buat akun untuk melanjutkan reservasi",
     "auth.register.bookingSub":
       "Setelah email diverifikasi, Anda kembali ke jadwal yang dipilih.",
     "auth.register.phonePlaceholder": "0812-3456-7890",
@@ -649,6 +651,7 @@ export default {
     "auth.reset.sub": "Masukkan kata sandi baru untuk akun Anda.",
     "auth.reset.submit": "Atur ulang kata sandi",
     "auth.reset.pending": "Mengatur ulang kata sandi...",
+    "auth.reset.requestNewLink": "Minta tautan pengaturan ulang baru",
     "auth.confirm.title": "Konfirmasi kata sandi Anda",
     "auth.confirm.sub":
       "Ini adalah area aman. Konfirmasikan kata sandi Anda sebelum melanjutkan.",
@@ -1642,6 +1645,8 @@ export default {
     "b.title": "Reserve a treatment",
     "b.fname": "Full name",
     "b.fphone": "WhatsApp number (optional)",
+    "b.phoneEmptyWarning":
+      "Without a WhatsApp number, staff won't have WhatsApp or automated email to send approval updates. Check your status directly on My Bookings.",
     "b.fdate": "Date",
     "b.ftime": "Time",
     "dtp.previous": "Previous month",
@@ -1680,7 +1685,7 @@ export default {
       "{time} WIB is not available for the new treatment selection. Choose another time below.",
     "b.unverifiedCheck": "I've verified, continue",
     "b.unverifiedNotYet":
-      "Your email is not verified yet. Open the link in your inbox or open the verification page.",
+      "Your email is not verified yet. Open the link in your inbox or Spam folder, or use Resend verification email / Wrong email address? below.",
     "b.unverifiedSentTo": "Link sent to",
     "b.reviewGroupTreatment": "Treatment",
     "b.reviewGroupSchedule": "Schedule & payment",
@@ -1976,7 +1981,7 @@ export default {
     "auth.remember": "Remember me",
     "auth.register.title": "Create your account",
     "auth.register.sub": "Register to save your reservation details.",
-    "auth.register.bookingTitle": "Create an account to confirm",
+    "auth.register.bookingTitle": "Create an account to send your request",
     "auth.register.bookingSub":
       "After verifying your email, you return straight to your chosen time.",
     "auth.register.phonePlaceholder": "0812-3456-7890",
@@ -1996,6 +2001,7 @@ export default {
     "auth.reset.sub": "Enter a new password for your account.",
     "auth.reset.submit": "Reset password",
     "auth.reset.pending": "Resetting password...",
+    "auth.reset.requestNewLink": "Request a new reset link",
     "auth.confirm.title": "Confirm your password",
     "auth.confirm.sub":
       "This is a secure area. Please confirm your password before continuing.",

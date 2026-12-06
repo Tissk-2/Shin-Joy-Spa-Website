@@ -394,7 +394,7 @@ onUnmounted(() => {
   width: 100%;
   min-height: 48px;
   padding: 0.7rem 1rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--field-border);
   border-radius: var(--r-md);
   background: var(--panel);
   color: var(--ink);

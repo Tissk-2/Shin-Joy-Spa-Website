@@ -17,6 +17,7 @@ const props = defineProps<{
 }>();
 
 const { tr } = useLanguage();
+const resetErrorEl = ref<HTMLParagraphElement | null>(null);
 const passwordInput = ref<HTMLInputElement | null>(null);
 const passwordConfirmationInput = ref<HTMLInputElement | null>(null);
 const showPassword = ref(false);
@@ -114,11 +115,13 @@ function submit(): void {
       form.reset("password", "password_confirmation");
       void nextTick(() =>
         focusField(
-          errors.password
-            ? passwordInput.value
-            : errors.password_confirmation
-              ? passwordConfirmationInput.value
-              : passwordInput.value,
+          errors.email || errors.token
+            ? resetErrorEl.value
+            : errors.password
+              ? passwordInput.value
+              : errors.password_confirmation
+                ? passwordConfirmationInput.value
+                : passwordInput.value,
         ),
       );
     },
@@ -139,15 +142,27 @@ function submit(): void {
     booking-step="forgot"
   >
     <form class="auth-form" novalidate @submit.prevent="submit">
-      <p
+      <div
         v-if="form.errors.email || form.errors.token"
-        class="err"
-        role="alert"
-        aria-live="polite"
-        data-reset-error
+        class="auth-reset-alert"
       >
-        {{ form.errors.email || form.errors.token }}
-      </p>
+        <p
+          ref="resetErrorEl"
+          class="err"
+          role="alert"
+          tabindex="-1"
+          data-reset-error
+        >
+          {{ form.errors.email || form.errors.token }}
+        </p>
+        <Link
+          href="/forgot-password"
+          class="auth-reset-recovery"
+          data-reset-request-link
+        >
+          {{ tr("auth.reset.requestNewLink") }}
+        </Link>
+      </div>
 
       <div class="field" :class="{ invalid: fieldError('password') }">
         <label for="password">{{ tr("auth.password") }}</label>
@@ -245,3 +260,34 @@ function submit(): void {
     </p>
   </AuthLayout>
 </template>
+
+<style scoped>
+.auth-reset-alert {
+  display: grid;
+  gap: 0.15rem;
+}
+.auth-reset-alert .err {
+  margin: 0;
+}
+.auth-reset-alert .err:focus {
+  outline: 2px solid var(--rose-strong);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.auth-reset-recovery {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: 44px;
+  color: var(--rose-strong);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.auth-reset-recovery:focus-visible {
+  outline: 2px solid var(--rose-strong);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+</style>

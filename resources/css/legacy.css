@@ -623,7 +623,7 @@ p {
 .lang-toggle {
   display: inline-flex;
   align-items: center;
-  border: 1px solid var(--line);
+  border: 1px solid var(--field-border);
   border-radius: var(--r-pill);
   padding: 3px;
   gap: 2px;
@@ -707,7 +707,7 @@ p {
     gap: 0.3rem;
     padding: 0.38rem 0.62rem;
     border-radius: var(--r-pill);
-    border: 1px solid var(--line);
+    border: 1px solid var(--field-border);
     background: var(--panel);
     color: var(--ink);
     font-size: 0.75rem;
@@ -869,7 +869,7 @@ p {
   }
   .site-header--overlay:not(.scrolled) .nav .btn--ghost {
     color: var(--ink);
-    border-color: rgba(140, 59, 67, 0.3);
+    border-color: var(--field-border);
   }
   .nav-auth-actions {
     width: 100%;
@@ -1147,9 +1147,12 @@ p {
     box-shadow 0.3s;
 }
 .search-field input:focus {
-  outline: none;
   border-color: var(--rose);
   box-shadow: 0 0 0 3px var(--rose-soft);
+}
+.search-field input:focus-visible {
+  outline: 2px solid var(--rose-strong);
+  outline-offset: 2px;
 }
 .pill-row {
   display: flex;
@@ -1715,9 +1718,14 @@ p {
 .field input:focus,
 .field select:focus,
 .field textarea:focus {
-  outline: none;
   border-color: var(--rose);
   box-shadow: 0 0 0 3px var(--rose-soft);
+}
+.field input:focus-visible,
+.field select:focus-visible,
+.field textarea:focus-visible {
+  outline: 2px solid var(--rose-strong);
+  outline-offset: 2px;
 }
 .field select {
   appearance: none;

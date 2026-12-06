@@ -80,6 +80,7 @@ class BookingController extends Controller
             'availabilityEnabled' => $availabilityEnabled,
             'bookingHorizonDays' => $bookingHorizonDays,
             'onlinePaymentsEnabled' => $onlinePaymentsEnabled,
+            'customerEmailsEnabled' => config('booking.customer_notices_enabled') === true,
             'accountState' => $accountState,
         ]);
     }
@@ -150,7 +151,9 @@ class BookingController extends Controller
         $request->session()->put('url.intended', $target);
 
         if ($user !== null) {
-            return redirect()->route('verification.notice', status: 303);
+            $noticeParams = $request->input('intent') === 'change-email' ? ['change' => '1'] : [];
+
+            return redirect()->route('verification.notice', $noticeParams, status: 303);
         }
 
         $intent = $request->input('intent') === 'login' ? 'login' : 'register';

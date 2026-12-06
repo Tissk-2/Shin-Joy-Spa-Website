@@ -11,6 +11,7 @@ import type { AppPageProps, BookingAuthContext } from "@/types";
 const props = defineProps<{
   status?: string;
   bookingContext?: BookingAuthContext | null;
+  openEmailChange?: boolean;
 }>();
 
 const { tr } = useLanguage();
@@ -25,7 +26,8 @@ const changeForm = useForm({
   email: "",
   current_password: "",
 });
-const changing = ref(false);
+const changing = ref(Boolean(props.openEmailChange));
+const changeFailure = ref("");
 const showChangePassword = ref(false);
 const changeToggle = ref<HTMLButtonElement | null>(null);
 const changeEmailInput = ref<HTMLInputElement | null>(null);
@@ -142,6 +144,9 @@ onMounted(() => {
   if (typeof document !== "undefined") {
     document.addEventListener("visibilitychange", onVisibilityChange);
   }
+  if (changing.value) {
+    void nextTick(() => changeEmailInput.value?.focus());
+  }
 });
 
 onUnmounted(() => {
@@ -192,6 +197,7 @@ function logout(): void {
 
 function openChange(): void {
   changing.value = true;
+  changeFailure.value = "";
   notVerifiedYet.value = false;
   void nextTick(() => changeEmailInput.value?.focus());
 }
@@ -208,11 +214,13 @@ function changeError(field: keyof typeof changeClientErrors): string {
 
 function clearChangeError(field: keyof typeof changeClientErrors): void {
   changeClientErrors[field] = "";
+  changeFailure.value = "";
   changeForm.clearErrors?.(field);
 }
 
 function closeChange(): void {
   changing.value = false;
+  changeFailure.value = "";
   showChangePassword.value = false;
   changeClientErrors.email = "";
   changeClientErrors.current_password = "";
@@ -222,6 +230,7 @@ function closeChange(): void {
 }
 
 function submitChange(): void {
+  changeFailure.value = "";
   const normalized = String(changeForm.email).trim().toLowerCase();
   changeClientErrors.email = !normalized
     ? tr("auth.error.required")
@@ -268,7 +277,7 @@ function submitChange(): void {
         });
       },
       ...onUnexpectedVisitFailure(() => {
-        resendError.value = tr("auth.verify.changeError");
+        changeFailure.value = tr("auth.verify.changeError");
       }),
     });
 }
@@ -408,6 +417,16 @@ function submitChange(): void {
           >{{ changeError("current_password") }}</span
         >
       </div>
+      <p
+        v-if="changeFailure"
+        class="err"
+        role="alert"
+        aria-live="assertive"
+        aria-atomic="true"
+        data-verify-change-error
+      >
+        {{ changeFailure }}
+      </p>
       <button
         type="submit"
         class="btn btn--primary btn--block"

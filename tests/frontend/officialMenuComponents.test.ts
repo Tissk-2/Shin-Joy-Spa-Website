@@ -350,9 +350,7 @@ describe("PackageConfigurator", () => {
     expect(wrapper.get("[data-starting-price]").text()).toContain(
       "Mulai dari Rp 199.000",
     );
-    expect(wrapper.get("img").attributes("src")).toBe("/img/nezuko.jpg");
-    await wrapper.get("img").trigger("error");
-    expect(wrapper.get("img").attributes("src")).toContain("/img/massage.jpg");
+    expect(wrapper.find("img").exists()).toBe(false);
     expect(nezuko).toEqual(original);
   });
 

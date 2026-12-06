@@ -88,6 +88,7 @@ const props = defineProps<{
   availabilityEnabled?: boolean;
   bookingHorizonDays?: number | null;
   onlinePaymentsEnabled?: boolean;
+  customerEmailsEnabled?: boolean;
   accountState?: BookingAccountState;
   // Saved from an expired session or restored after sign-in/email verification.
   draft?: {
@@ -129,7 +130,12 @@ const isUnverified = computed(
   () => resolvedAccountState.value === "unverified",
 );
 const isVerified = computed(() => resolvedAccountState.value === "verified");
-const handoffBusy = ref(false);
+const customerEmailsEnabled = computed(
+  () => props.customerEmailsEnabled === true,
+);
+type HandoffIntent = "register" | "login" | "change-email";
+const handoffIntent = ref<HandoffIntent | null>(null);
+const handoffBusy = computed(() => handoffIntent.value !== null);
 const initialDraftTime = props.draft?.time ?? "";
 const restoredTimeLost = ref("");
 let checkedRestoredTime = initialDraftTime === "";
@@ -429,6 +435,11 @@ function choosePackage(slug: string): void {
 function choiceName(item: PackageData): string {
   return language.value === "id" ? item.nameId : item.nameEn;
 }
+function packageDescription(item: PackageData): string {
+  return `${choiceName(item)} ${tr(
+    item.isVip ? "menu.comparison.vip" : "menu.comparison.standard",
+  )}`;
+}
 function startingPrice(item: PackageData): string {
   const prices = item.variants.map((variant) => variant.price);
   return prices.length
@@ -708,16 +719,16 @@ const labels = computed(() =>
         singleGuestPrefix: "Untuk rombongan lebih dari 1 tamu, ",
         singleGuestLink: "hubungi kami",
         chooseSchedule: "Pilih jadwal",
-        guestStepTitle: "Masuk atau buat akun untuk konfirmasi",
+        schedulePending: "Jadwal belum dipilih",
+        guestStepTitle: "Masuk atau buat akun untuk mengirim reservasi",
         guestStepSub:
           "Pilihan perawatan dan jadwal Anda di atas akan tetap tersimpan. Email terverifikasi diperlukan agar reservasi dapat dikirim.",
         guestRegister: "Buat akun & lanjutkan",
         guestLogin: "Sudah punya akun? Masuk",
-        guestStickyAction: "Lanjut konfirmasi",
+        guestStickyAction: "Lanjutkan",
         unverifiedStepTitle: "Verifikasi email untuk mengirim reservasi",
         unverifiedStepSub:
           "Buka tautan verifikasi yang kami kirim ke email akun Anda. Jadwal pilihan Anda tetap tersimpan.",
-        unverifiedAction: "Buka halaman verifikasi",
         unverifiedStickyAction: "Verifikasi email",
         redirecting: "Melanjutkan...",
       }
@@ -773,7 +784,8 @@ const labels = computed(() =>
         singleGuestPrefix: "For groups of more than 1 guest, please ",
         singleGuestLink: "contact us",
         chooseSchedule: "Choose time",
-        guestStepTitle: "Sign in or create an account to confirm",
+        schedulePending: "No time selected yet",
+        guestStepTitle: "Sign in or create an account to send your request",
         guestStepSub:
           "Your chosen treatment and time stay saved. A verified email address is required before sending a request.",
         guestRegister: "Create account & continue",
@@ -782,7 +794,6 @@ const labels = computed(() =>
         unverifiedStepTitle: "Verify your email to send your booking",
         unverifiedStepSub:
           "Open the verification link sent to your account email. Your chosen time stays saved.",
-        unverifiedAction: "Go to email verification",
         unverifiedStickyAction: "Verify email",
         redirecting: "Continuing...",
       },
@@ -812,6 +823,9 @@ const extensionLabel = computed(() => {
 });
 const reviewPhone = computed(
   () => bookingForm.phone.trim() || labels.value.notProvided,
+);
+const showPhoneEmptyWarning = computed(
+  () => !customerEmailsEnabled.value && bookingForm.phone.trim() === "",
 );
 const reviewNotes = computed(
   () => (bookingForm.notes.trim() && bookingForm.notes) || labels.value.noNotes,
@@ -1192,23 +1206,32 @@ function focusFirstLocalError(errors: BookingErrors): void {
     selector ? document.querySelector<HTMLElement>(selector) : null,
   );
 }
+const shortDisplayDate = computed(() => {
+  if (!bookingForm.date) return "";
+  const parsed = new Date(`${bookingForm.date}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) return bookingForm.date;
+  return new Intl.DateTimeFormat(language.value === "id" ? "id-ID" : "en-GB", {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "short",
+  }).format(parsed);
+});
 const stickyScheduleLabel = computed(() => {
   if (!bookingForm.date || !bookingForm.time) {
     return `${total.value.duration} ${tr("d.min")}`;
   }
-  const parsed = new Date(`${bookingForm.date}T00:00:00Z`);
-  if (Number.isNaN(parsed.getTime())) {
-    return bookingForm.time;
+  return shortDisplayDate.value !== bookingForm.date
+    ? `${shortDisplayDate.value} ${bookingForm.time}`
+    : bookingForm.time;
+});
+const stepRecapSchedule = computed(() => {
+  if (shortDisplayDate.value && bookingForm.time) {
+    return `${shortDisplayDate.value} · ${bookingForm.time} WIB`;
   }
-  const shortDate = new Intl.DateTimeFormat(
-    language.value === "id" ? "id-ID" : "en-GB",
-    {
-      timeZone: "UTC",
-      day: "numeric",
-      month: "short",
-    },
-  ).format(parsed);
-  return `${shortDate} ${bookingForm.time}`;
+  if (shortDisplayDate.value) {
+    return `${shortDisplayDate.value} · ${tr("b.sumempty")}`;
+  }
+  return labels.value.schedulePending;
 });
 const checkingVerification = ref(false);
 const unverifiedStillPending = ref(false);
@@ -1313,9 +1336,9 @@ function checkVerificationInline(manual = true): void {
     },
   });
 }
-function postHandoff(intent: "register" | "login"): void {
+function postHandoff(intent: HandoffIntent): void {
   if (handoffBusy.value) return;
-  handoffBusy.value = true;
+  handoffIntent.value = intent;
   handoffError.value = false;
   router.post(
     "/booking/handoff",
@@ -1342,10 +1365,10 @@ function postHandoff(intent: "register" | "login"): void {
       },
       ...onUnexpectedVisitFailure(() => {
         handoffError.value = true;
-        handoffBusy.value = false;
+        handoffIntent.value = null;
       }),
       onFinish: () => {
-        handoffBusy.value = false;
+        handoffIntent.value = null;
       },
     },
   );
@@ -1769,6 +1792,9 @@ function confirm(): void {
                     <span class="bk-package__price">{{
                       startingPrice(item)
                     }}</span>
+                    <span class="bk-package__desc" data-booking-package-desc>{{
+                      packageDescription(item)
+                    }}</span>
                   </label>
                 </fieldset>
                 <div
@@ -2045,6 +2071,26 @@ function confirm(): void {
                 <h2>3. {{ labels.s3 }}</h2>
                 <p data-booking-contact-note>{{ labels.s3sub }}</p>
               </header>
+              <div
+                v-if="total.duration > 0"
+                class="bk-step-recap"
+                data-booking-step-recap
+              >
+                <div class="bk-step-recap__top">
+                  <span class="bk-step-recap__title">{{ packageName }}</span>
+                  <strong class="bk-step-recap__price"
+                    >Rp {{ idrFormatter.format(total.price) }}</strong
+                  >
+                </div>
+                <p class="bk-step-recap__meta">
+                  <span
+                    >{{ modeLabel }} · {{ total.duration }}
+                    {{ tr("d.min") }}</span
+                  >
+                  <span aria-hidden="true">·</span>
+                  <span>{{ stepRecapSchedule }}</span>
+                </p>
+              </div>
               <div class="bk-fields">
                 <div class="field">
                   <label for="f-name">{{ tr("b.fname") }}</label
@@ -2071,11 +2117,28 @@ function confirm(): void {
                     maxlength="32"
                     autocomplete="tel"
                     :aria-invalid="fieldError('phone') ? 'true' : undefined"
-                    :aria-describedby="describedBy('phone', ['f-phone-hint'])"
+                    :aria-describedby="
+                      describedBy(
+                        'phone',
+                        showPhoneEmptyWarning
+                          ? ['f-phone-hint', 'f-phone-warning']
+                          : ['f-phone-hint'],
+                      )
+                    "
                   />
                   <span id="f-phone-hint" class="bk-field-hint">{{
                     tr("auth.register.phoneHint")
                   }}</span>
+                  <p
+                    v-if="showPhoneEmptyWarning"
+                    id="f-phone-warning"
+                    class="bk-phone-warning"
+                    role="status"
+                    aria-live="polite"
+                    data-booking-phone-warning
+                  >
+                    {{ tr("b.phoneEmptyWarning") }}
+                  </p>
                   <span id="f-phone-error" class="err">{{
                     fieldError("phone")
                   }}</span>
@@ -2113,6 +2176,26 @@ function confirm(): void {
                 <h2>3. {{ labels.guestStepTitle }}</h2>
                 <p>{{ labels.guestStepSub }}</p>
               </header>
+              <div
+                v-if="total.duration > 0"
+                class="bk-step-recap"
+                data-booking-step-recap
+              >
+                <div class="bk-step-recap__top">
+                  <span class="bk-step-recap__title">{{ packageName }}</span>
+                  <strong class="bk-step-recap__price"
+                    >Rp {{ idrFormatter.format(total.price) }}</strong
+                  >
+                </div>
+                <p class="bk-step-recap__meta">
+                  <span
+                    >{{ modeLabel }} · {{ total.duration }}
+                    {{ tr("d.min") }}</span
+                  >
+                  <span aria-hidden="true">·</span>
+                  <span>{{ stepRecapSchedule }}</span>
+                </p>
+              </div>
               <p
                 v-if="!onlinePaymentsEnabled"
                 class="bk-account-gate__reassure"
@@ -2137,9 +2220,13 @@ function confirm(): void {
                   :disabled="handoffBusy"
                   @click="startHandoff('register')"
                 >
-                  {{ handoffBusy ? labels.redirecting : labels.guestRegister }}
+                  {{
+                    handoffIntent === "register"
+                      ? labels.redirecting
+                      : labels.guestRegister
+                  }}
                   <ArrowRight
-                    v-if="!handoffBusy"
+                    v-if="handoffIntent !== 'register'"
                     class="bk-submit__icon"
                     aria-hidden="true"
                   />
@@ -2151,7 +2238,11 @@ function confirm(): void {
                   :disabled="handoffBusy"
                   @click="startHandoff('login')"
                 >
-                  {{ labels.guestLogin }}
+                  {{
+                    handoffIntent === "login"
+                      ? labels.redirecting
+                      : labels.guestLogin
+                  }}
                 </button>
               </div>
             </section>
@@ -2166,6 +2257,26 @@ function confirm(): void {
                 <h2>3. {{ labels.unverifiedStepTitle }}</h2>
                 <p>{{ labels.unverifiedStepSub }}</p>
               </header>
+              <div
+                v-if="total.duration > 0"
+                class="bk-step-recap"
+                data-booking-step-recap
+              >
+                <div class="bk-step-recap__top">
+                  <span class="bk-step-recap__title">{{ packageName }}</span>
+                  <strong class="bk-step-recap__price"
+                    >Rp {{ idrFormatter.format(total.price) }}</strong
+                  >
+                </div>
+                <p class="bk-step-recap__meta">
+                  <span
+                    >{{ modeLabel }} · {{ total.duration }}
+                    {{ tr("d.min") }}</span
+                  >
+                  <span aria-hidden="true">·</span>
+                  <span>{{ stepRecapSchedule }}</span>
+                </p>
+              </div>
               <p
                 v-if="user?.email"
                 class="bk-account-gate__reassure"
@@ -2238,7 +2349,9 @@ function confirm(): void {
                 >
                   {{
                     resendCooldown > 0
-                      ? `${tr("b.unverifiedResend")} (${resendCooldown}s)`
+                      ? tr("auth.verify.resendCooldown", {
+                          seconds: resendCooldown,
+                        })
                       : tr("b.unverifiedResend")
                   }}
                 </button>
@@ -2249,10 +2362,10 @@ function confirm(): void {
                   :disabled="
                     handoffBusy || checkingVerification || resendingVerification
                   "
-                  @click="postHandoff('register')"
+                  @click="postHandoff('change-email')"
                 >
                   {{
-                    handoffBusy
+                    handoffIntent === "change-email"
                       ? labels.redirecting
                       : tr("auth.verify.wrongEmail")
                   }}
@@ -2506,11 +2619,11 @@ function confirm(): void {
 .bk-form .field .bk-package {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
+  align-items: start;
   gap: 0.15rem 0.65rem;
   margin: 0;
   padding: 0.85rem 1rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--field-border);
   border-radius: 0.75rem;
   background: var(--paper);
   color: var(--ink);
@@ -2523,11 +2636,12 @@ function confirm(): void {
   background: var(--rose-soft);
 }
 .bk-form .field .bk-package input {
-  grid-row: span 2;
+  grid-row: span 3;
+  align-self: start;
   width: 1.1rem;
   height: 1.1rem;
   min-height: 0;
-  margin: 0;
+  margin: 0.22rem 0 0;
   padding: 0;
   accent-color: var(--rose);
 }
@@ -2539,6 +2653,12 @@ function confirm(): void {
   color: var(--text-muted);
   font-size: 0.85rem;
   font-weight: 500;
+}
+.bk-package__desc {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.4;
 }
 .bk-fields {
   display: grid;
@@ -2572,7 +2692,7 @@ function confirm(): void {
   gap: 0.1rem 0.65rem;
   margin: 0;
   padding: 0.85rem 1rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--field-border);
   border-radius: 0.75rem;
   background: var(--paper);
   cursor: pointer;
@@ -2631,9 +2751,14 @@ function confirm(): void {
 .bk-form .field input:focus,
 .bk-form .field select:focus,
 .bk-form .field textarea:focus {
-  outline: none;
   border-color: var(--rose);
   box-shadow: 0 0 0 3px var(--rose-soft);
+}
+.bk-form .field input:not([type="radio"]):focus-visible,
+.bk-form .field select:focus-visible,
+.bk-form .field textarea:focus-visible {
+  outline: 2px solid var(--rose-strong);
+  outline-offset: 2px;
 }
 .bk-form .field input[aria-invalid="true"],
 .bk-form .field select[aria-invalid="true"],
@@ -2744,11 +2869,65 @@ function confirm(): void {
   width: 1rem;
   height: 1rem;
 }
+.bk-phone-warning {
+  margin: 0.2rem 0 0;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--gold-deep) 40%, transparent);
+  border-radius: 0.625rem;
+  background: var(--gold-soft);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+.bk-step-recap {
+  display: none;
+}
 .bk-phone-total {
   display: none;
 }
 /* The summary drops below the form here, so the total and primary CTA stay reachable. */
 @media (max-width: 900px) {
+  .bk-step-recap {
+    display: grid;
+    gap: 0.2rem;
+    padding: 0.7rem 0.9rem;
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+    background: var(--surface);
+  }
+  .bk-step-recap__top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .bk-step-recap__title {
+    min-width: 0;
+    color: var(--ink);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+  .bk-step-recap__price {
+    flex: none;
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 0.95rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .bk-step-recap__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.1rem 0.4rem;
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+  }
   /* A sticky grid item could not leave its own row. */
   .bk-form {
     display: flex;

@@ -3177,6 +3177,7 @@
   --config-ink: var(--sj-ink);
   --config-muted: var(--sj-ink-muted);
   --config-border: var(--sj-control-line);
+  --config-control-border: var(--sj-control-line);
   --config-choice: var(--sj-surface);
   --config-selected: var(--sj-ink);
   padding: 0;

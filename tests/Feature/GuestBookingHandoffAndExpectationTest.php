@@ -129,6 +129,71 @@ class GuestBookingHandoffAndExpectationTest extends TestCase
         $this->assertNull(session('url.intended'));
     }
 
+    public function test_unverified_user_change_email_handoff_opens_email_editor_on_verify_page(): void
+    {
+        $user = User::factory()->unverified()->create();
+
+        $this->actingAs($user)
+            ->post('/booking/handoff', [
+                'intent' => 'change-email',
+                'service' => 'nezuko',
+                'mode' => 'regular',
+                'duration' => 60,
+                'date' => '2099-09-10',
+                'time' => '10:30',
+                'guests' => 1,
+            ])
+            ->assertStatus(303)
+            ->assertRedirect(route('verification.notice', ['change' => '1'], absolute: false));
+
+        $this->assertSame(
+            '/booking?service=nezuko&mode=regular&duration=60&date=2099-09-10&time=10%3A30&guests=1',
+            (string) session('url.intended'),
+        );
+
+        $this->actingAs($user)
+            ->get('/verify-email?change=1')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('auth/VerifyEmail')
+                ->where('openEmailChange', true)
+                ->where('bookingContext.slug', 'nezuko'));
+
+        $this->actingAs($user)
+            ->post('/booking/handoff', [
+                'intent' => 'register',
+                'service' => 'nezuko',
+                'mode' => 'regular',
+                'duration' => 60,
+            ])
+            ->assertStatus(303)
+            ->assertRedirect(route('verification.notice', absolute: false));
+
+        $this->actingAs($user)
+            ->get('/verify-email')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('auth/VerifyEmail')
+                ->where('openEmailChange', false));
+    }
+
+    public function test_booking_page_exposes_customer_emails_enabled_flag(): void
+    {
+        config(['booking.customer_notices_enabled' => false]);
+        $this->get('/booking')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Booking')
+                ->where('customerEmailsEnabled', false));
+
+        config(['booking.customer_notices_enabled' => true]);
+        $this->get('/booking')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Booking')
+                ->where('customerEmailsEnabled', true));
+    }
+
     public function test_independent_guest_sessions_do_not_share_one_actor_availability_bucket(): void
     {
         config(['booking.scheduling_enabled' => false]);

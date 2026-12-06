@@ -26,6 +26,7 @@ class EmailVerificationPromptController extends Controller
         return Inertia::render('auth/VerifyEmail', [
             'status' => $request->session()->get('status'),
             'bookingContext' => $context->resolve($request),
+            'openEmailChange' => $request->query('change') === '1',
         ]);
     }
 }

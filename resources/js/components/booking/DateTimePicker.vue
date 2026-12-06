@@ -580,6 +580,7 @@ const summary = computed(() =>
   --dtp-ink: var(--ink);
   --dtp-muted: var(--text-muted);
   --dtp-line: var(--line);
+  --dtp-control-border: var(--field-border);
   --dtp-paper: var(--paper);
   --dtp-accent: var(--rose);
   --dtp-on-accent: var(--panel);
@@ -590,6 +591,7 @@ const summary = computed(() =>
   --dtp-ink: var(--admin-ink);
   --dtp-muted: var(--admin-muted);
   --dtp-line: var(--admin-line);
+  --dtp-control-border: var(--admin-line);
   --dtp-paper: transparent;
   --dtp-accent: var(--admin-action);
   --dtp-on-accent: var(--admin-on-action);
@@ -643,7 +645,7 @@ const summary = computed(() =>
   place-items: center;
   width: 2.75rem;
   height: 2.75rem;
-  border: 1px solid var(--dtp-line);
+  border: 1px solid var(--dtp-control-border);
   border-radius: 0.625rem;
   background: transparent;
   color: var(--dtp-ink);
@@ -739,7 +741,7 @@ const summary = computed(() =>
 }
 /* Full day: still clickable so guests can inspect the full times or refresh. */
 .dtp__day--full {
-  border: 1px dashed var(--dtp-line);
+  border: 1px dashed var(--dtp-control-border);
   color: var(--dtp-muted);
   text-decoration: line-through;
   text-decoration-thickness: 1.5px;
@@ -761,7 +763,7 @@ const summary = computed(() =>
   display: inline-block;
   width: 1rem;
   height: 1rem;
-  border: 1px dashed var(--dtp-line);
+  border: 1px dashed var(--dtp-control-border);
   border-radius: 0.25rem;
 }
 .dtp__legend-swatch::after {
@@ -835,7 +837,7 @@ const summary = computed(() =>
   color: var(--dtp-on-accent);
 }
 .dtp__band-tab--full:not(.dtp__band-tab--active) {
-  border-color: var(--dtp-line);
+  border-color: var(--dtp-control-border);
   border-style: dashed;
   text-decoration: line-through;
   text-decoration-thickness: 1.2px;
@@ -878,7 +880,7 @@ const summary = computed(() =>
   min-width: 0;
   min-height: 2.75rem;
   padding: 0.5rem 0.75rem;
-  border: 1px solid var(--dtp-line);
+  border: 1px solid var(--dtp-control-border);
   border-radius: 0.625rem;
   background: transparent;
   color: var(--dtp-ink);
@@ -890,7 +892,7 @@ const summary = computed(() =>
 .dtp__today {
   min-height: 2.75rem;
   padding: 0 1rem;
-  border: 1px solid var(--dtp-line);
+  border: 1px solid var(--dtp-control-border);
   border-radius: 0.625rem;
   background: transparent;
   color: var(--dtp-ink);
@@ -925,7 +927,7 @@ const summary = computed(() =>
   display: grid;
   place-items: center;
   min-height: 2.75rem;
-  border: 1px solid var(--dtp-line);
+  border: 1px solid var(--dtp-control-border);
   border-radius: 0.625rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -984,7 +986,7 @@ const summary = computed(() =>
     gap: 0.2rem;
     margin-bottom: 0.65rem;
     padding: 0.2rem;
-    border: 1px solid var(--dtp-line);
+    border: 1px solid var(--dtp-control-border);
     border-radius: 0.6875rem;
     background: var(--surface, var(--dtp-soft));
   }

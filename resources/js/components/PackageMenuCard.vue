@@ -3,7 +3,6 @@ import { Link, router, usePage } from "@inertiajs/vue3";
 import { Calendar } from "lucide-vue-next";
 import { computed } from "vue";
 import { useLanguage } from "@/composables/useLanguage";
-import { applyImageFallback } from "@/lib/media";
 import { bookingUrl } from "@/lib/serviceSelection";
 import type { AppPageProps, PackageData, PackageVariantData } from "@/types";
 
@@ -209,16 +208,6 @@ function revealOpenedDisclosure(event: Event): void {
     data-package-card
     :data-package-variant="variant"
   >
-    <img
-      v-if="servicePackage.image"
-      :src="servicePackage.image"
-      alt=""
-      aria-hidden="true"
-      class="sr-only"
-      loading="lazy"
-      decoding="async"
-      @error="applyImageFallback"
-    />
     <p
       v-if="!isCompact"
       class="package-menu-card__starting-price sr-only"
