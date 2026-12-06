@@ -62,7 +62,7 @@ test("Nezuko VIP double therapist plus 30 minutes totals 90 minutes and Rp450.00
   await page.goto("/booking?service=nezuko-vip");
   const configurator = page.locator(".package-configurator");
   await configurator
-    .getByRole("radio", { name: /double therapist|dua terapis/i })
+    .getByRole("radio", { name: /2 therapists|2 terapis/i })
     .click();
   await configurator.getByRole("radio", { name: /60/ }).click();
   await configurator.getByRole("checkbox", { name: /30/ }).check();

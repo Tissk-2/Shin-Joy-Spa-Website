@@ -197,7 +197,7 @@ describe("customer booking index", () => {
     expect(wrapper.text()).toContain("Nezuko VIP");
     expect(wrapper.text()).toContain("VIP");
     expect(wrapper.text()).toContain("1 therapist");
-    expect(wrapper.text()).toContain("Double therapist");
+    expect(wrapper.text()).toContain("2 therapists");
     expect(wrapper.text()).toContain("6 September 2026");
     expect(wrapper.text()).toContain("09:00 WIB");
     expect(wrapper.text()).toContain("19 August 2026");
@@ -216,7 +216,7 @@ describe("customer booking index", () => {
     expect(wrapper.text()).toContain("Riwayat reservasi (2)");
     expect(wrapper.text()).toContain("Nezuko Tenang");
     expect(wrapper.text()).toContain("1 terapis");
-    expect(wrapper.text()).toContain("Dua terapis");
+    expect(wrapper.text()).toContain("2 terapis");
     expect(wrapper.text()).toContain("6 September 2026");
     expect(wrapper.text()).toContain("2 tamu");
     expect(wrapper.text()).toContain("150 menit");
@@ -280,7 +280,7 @@ describe("customer booking detail", () => {
     expect(wrapper.text()).toContain("Confirmed");
     expect(wrapper.text()).toContain("Nezuko VIP");
     expect(wrapper.text()).toContain("VIP");
-    expect(wrapper.text()).toContain("Double therapist");
+    expect(wrapper.text()).toContain("2 therapists");
     expect(wrapper.text()).toContain("7 October 2026");
     expect(wrapper.text()).toContain("13:30 WIB");
     expect(wrapper.text()).toContain("1 guest");
@@ -312,7 +312,7 @@ describe("customer booking detail", () => {
     await switchLocale(wrapper, "id");
 
     expect(wrapper.text()).toContain("Terkonfirmasi");
-    expect(wrapper.text()).toContain("Dua terapis");
+    expect(wrapper.text()).toContain("2 terapis");
     expect(wrapper.text()).toContain("7 Oktober 2026");
     expect(wrapper.text()).toContain("1 tamu");
     expect(wrapper.text()).toContain("Perawatan dasar");

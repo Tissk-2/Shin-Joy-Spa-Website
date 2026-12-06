@@ -4,6 +4,10 @@ import { computed, nextTick, onMounted, reactive, ref } from "vue";
 import { Eye, EyeOff } from "lucide-vue-next";
 import { useLanguage } from "@/composables/useLanguage";
 import AuthLayout from "@/layouts/AuthLayout.vue";
+import {
+  onUnexpectedVisitFailure,
+  type MutationFailureKind,
+} from "@/lib/inertiaMutationError";
 import type { BookingAuthContext } from "@/types";
 
 const props = defineProps<{
@@ -44,6 +48,7 @@ const clientErrors = reactive({
   email: "",
   password: "",
 });
+const submitFailureKind = ref<MutationFailureKind | null>(null);
 const pageTitle = computed(
   () => `${tr("auth.login.title")} · ${tr("auth.brand")}`,
 );
@@ -57,6 +62,7 @@ function fieldError(field: keyof typeof clientErrors): string {
 
 function clearField(field: keyof typeof clientErrors): void {
   clientErrors[field] = "";
+  submitFailureKind.value = null;
   form.clearErrors?.(field);
 }
 
@@ -91,14 +97,19 @@ function submit(): void {
     return;
   }
 
+  submitFailureKind.value = null;
   form
     .transform((data) => ({ ...data, email: data.email.trim() }))
     .post("/login", {
+      onSuccess: () => form.reset("password"),
       onError: (errors) => {
+        form.reset("password");
         const target = errors.email ? emailInput.value : passwordInput.value;
         void nextTick(() => focusField(target));
       },
-      onFinish: () => form.reset("password"),
+      ...onUnexpectedVisitFailure((kind) => {
+        submitFailureKind.value = kind;
+      }),
     });
 }
 </script>
@@ -193,6 +204,15 @@ function submit(): void {
           <span>{{ tr("auth.remember") }}</span>
         </label>
       </div>
+
+      <p
+        v-if="submitFailureKind"
+        class="err"
+        role="alert"
+        data-login-transport-error
+      >
+        {{ tr(`auth.error.${submitFailureKind}`) }}
+      </p>
 
       <button
         type="submit"

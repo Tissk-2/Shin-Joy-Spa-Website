@@ -2,9 +2,13 @@
 import { useForm } from "@inertiajs/vue3";
 import { Eye, EyeOff } from "lucide-vue-next";
 import { DialogContent, DialogOverlay, DialogPortal } from "radix-vue";
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useLanguage } from "@/composables/useLanguage";
+import {
+  onUnexpectedVisitFailure,
+  type MutationFailureKind,
+} from "@/lib/inertiaMutationError";
 
 const props = withDefaults(
   defineProps<{
@@ -20,21 +24,46 @@ const passwordInput = ref<HTMLInputElement | null>(null);
 const form = useForm({
   password: "",
 });
+const clientError = ref("");
+const submitFailureKind = ref<MutationFailureKind | null>(null);
+const passwordError = computed(
+  () => clientError.value || form.errors.password || "",
+);
+
+function clearPasswordError(): void {
+  clientError.value = "";
+  submitFailureKind.value = null;
+  form.clearErrors?.("password");
+}
 
 function close(): void {
   open.value = false;
   showPassword.value = false;
+  clientError.value = "";
+  submitFailureKind.value = null;
   form.clearErrors();
   form.reset();
 }
 
 function deleteUser(): void {
+  submitFailureKind.value = null;
+  if (!form.password) {
+    clientError.value = tr("profile.error.required");
+    passwordInput.value?.focus();
+    return;
+  }
+  clientError.value = "";
   form.delete("/settings/profile", {
     // Stay in place for a wrong password; a deleted account opens the home page at the top.
     preserveScroll: "errors",
     onSuccess: () => close(),
-    onError: () => passwordInput.value?.focus(),
-    onFinish: () => form.reset(),
+    onError: () => {
+      form.reset();
+      passwordInput.value?.focus();
+    },
+    ...onUnexpectedVisitFailure((kind) => {
+      submitFailureKind.value = kind;
+    }),
   });
 }
 </script>
@@ -82,7 +111,7 @@ function deleteUser(): void {
                 })
               }}
             </p>
-            <div class="field">
+            <div class="field" :class="{ invalid: Boolean(passwordError) }">
               <label for="delete-password">{{
                 tr("profile.delete.password")
               }}</label>
@@ -94,10 +123,11 @@ function deleteUser(): void {
                   :type="showPassword ? 'text' : 'password'"
                   name="password"
                   autocomplete="current-password"
-                  :aria-invalid="form.errors.password ? 'true' : undefined"
+                  :aria-invalid="passwordError ? 'true' : undefined"
                   :aria-describedby="
-                    form.errors.password ? 'delete-password-error' : undefined
+                    passwordError ? 'delete-password-error' : undefined
                   "
+                  @input="clearPasswordError"
                 />
                 <button
                   type="button"
@@ -115,12 +145,20 @@ function deleteUser(): void {
                 </button>
               </div>
               <span
-                v-if="form.errors.password"
+                v-if="passwordError"
                 id="delete-password-error"
                 class="err"
-                >{{ form.errors.password }}</span
+                >{{ passwordError }}</span
               >
             </div>
+            <p
+              v-if="submitFailureKind"
+              class="err"
+              role="alert"
+              data-delete-transport-error
+            >
+              {{ tr(`auth.error.${submitFailureKind}`) }}
+            </p>
             <div class="account-actions">
               <button type="button" class="btn btn--ghost" @click="close">
                 {{ tr("profile.delete.cancel") }}

@@ -4,6 +4,10 @@ import { computed, nextTick, onMounted, ref } from "vue";
 import { Eye, EyeOff } from "lucide-vue-next";
 import { useLanguage } from "@/composables/useLanguage";
 import AuthLayout from "@/layouts/AuthLayout.vue";
+import {
+  onUnexpectedVisitFailure,
+  type MutationFailureKind,
+} from "@/lib/inertiaMutationError";
 import type { BookingAuthContext } from "@/types";
 
 const props = defineProps<{
@@ -26,6 +30,7 @@ const form = useForm({
 const clientErrors = ref<
   Partial<Record<"password" | "password_confirmation", string>>
 >({});
+const submitFailureKind = ref<MutationFailureKind | null>(null);
 
 function focusField(el: HTMLElement | null): void {
   if (!el) return;
@@ -58,6 +63,7 @@ function clearFieldError(field: "password" | "password_confirmation"): void {
   if (clientErrors.value[field]) {
     delete clientErrors.value[field];
   }
+  submitFailureKind.value = null;
   form.clearErrors?.(field);
 }
 
@@ -101,8 +107,11 @@ function submit(): void {
     return;
   }
 
+  submitFailureKind.value = null;
   form.post("/reset-password", {
+    onSuccess: () => form.reset("password", "password_confirmation"),
     onError: (errors) => {
+      form.reset("password", "password_confirmation");
       void nextTick(() =>
         focusField(
           errors.password
@@ -113,7 +122,9 @@ function submit(): void {
         ),
       );
     },
-    onFinish: () => form.reset("password", "password_confirmation"),
+    ...onUnexpectedVisitFailure((kind) => {
+      submitFailureKind.value = kind;
+    }),
   });
 }
 </script>
@@ -207,6 +218,15 @@ function submit(): void {
           fieldError("password_confirmation")
         }}</span>
       </div>
+
+      <p
+        v-if="submitFailureKind"
+        class="err"
+        role="alert"
+        data-reset-transport-error
+      >
+        {{ tr(`auth.error.${submitFailureKind}`) }}
+      </p>
 
       <button
         type="submit"

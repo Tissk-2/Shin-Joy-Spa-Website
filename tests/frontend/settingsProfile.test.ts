@@ -207,6 +207,12 @@ describe("account page", () => {
     // Flow review F11: after deleting, the home page opens at the top, where the notice is read;
     // only a wrong password keeps the scroll position.
     inertia.options = [];
+    const passwordInput = dialog!.querySelector<HTMLInputElement>(
+      "#delete-password",
+    )!;
+    passwordInput.value = "secret123";
+    passwordInput.dispatchEvent(new Event("input"));
+    await flushPromises();
     submit!.click();
     await flushPromises();
     expect(inertia.options.at(-1)?.preserveScroll).toBe("errors");

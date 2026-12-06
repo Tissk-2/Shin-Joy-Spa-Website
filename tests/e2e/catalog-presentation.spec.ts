@@ -87,7 +87,7 @@ test("treatment menus compare published prices, disclose extras accessibly, and 
         ],
         optionalPrice: "Rp 250.000",
         extensions: [
-          "Dua terapis 30 menit Rp 100.000",
+          "2 terapis 30 menit Rp 100.000",
           "1 terapis 60 menit Rp 100.000",
         ],
       },
@@ -101,7 +101,7 @@ test("treatment menus compare published prices, disclose extras accessibly, and 
         ],
         optionalPrice: "Rp 350.000",
         extensions: [
-          "Dua terapis 30 menit Rp 100.000",
+          "2 terapis 30 menit Rp 100.000",
           "1 terapis 60 menit Rp 100.000",
         ],
       },
@@ -122,7 +122,7 @@ test("treatment menus compare published prices, disclose extras accessibly, and 
       await expect(comparison.getByRole("button")).toHaveCount(0);
 
       const bookingLink = card.getByRole("link", {
-        name: new RegExp(expected.name, "i"),
+        name: new RegExp(`:\\s*${expected.name}$`, "i"),
       });
       await expect(bookingLink).toHaveAttribute(
         "href",
@@ -275,7 +275,9 @@ test("treatment menus compare published prices, disclose extras accessibly, and 
           }),
         });
       await card
-        .getByRole("link", { name: /reservasi|book|pilih jadwal|choose time/i })
+        .getByRole("link", {
+          name: /^(reservasi|book|pilih jadwal|choose time):/i,
+        })
         .click();
       await expect(page).toHaveURL(
         new RegExp(`/booking\\?(?=.*service=${slug})`),
@@ -325,7 +327,7 @@ test("optional treatment sections show stateful indicators across locales and vi
         ] as const;
         const unit = locale === "id" ? "menit" : "min";
         const regularLabel = locale === "id" ? "1 terapis" : "1 therapist";
-        const doubleLabel = locale === "id" ? "Dua terapis" : "Double therapist";
+        const doubleLabel = locale === "id" ? "2 terapis" : "2 therapists";
 
         await expect(cards).toHaveCount(packages.length);
         for (const [index, expected] of packages.entries()) {
@@ -353,7 +355,7 @@ test("optional treatment sections show stateful indicators across locales and vi
           );
 
           const bookingLink = card.getByRole("link", {
-            name: new RegExp(expected.name, "i"),
+            name: new RegExp(`:\\s*${expected.name}$`, "i"),
           });
           await expect(bookingLink).toHaveAttribute(
             "href",

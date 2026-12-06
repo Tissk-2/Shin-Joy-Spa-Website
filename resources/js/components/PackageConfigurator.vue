@@ -136,9 +136,9 @@ function selectDurationFromKeyboard(duration: string): void {
 }
 
 function modeLabel(mode: TreatmentMode): string {
-  if (locale.value === "id")
-    return mode === "regular" ? "1 terapis" : "Dua terapis";
-  return mode === "regular" ? "1 therapist" : "Double therapist";
+  return mode === "double_therapist"
+    ? tr("menu.doubleTherapist")
+    : tr("menu.regular");
 }
 
 const labels = computed(() =>

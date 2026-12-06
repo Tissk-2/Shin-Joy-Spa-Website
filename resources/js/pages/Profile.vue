@@ -5,7 +5,10 @@ import { computed, nextTick, reactive, ref } from "vue";
 import DeleteUser from "@/components/DeleteUser.vue";
 import { useLanguage } from "@/composables/useLanguage";
 import MainLayout from "@/layouts/MainLayout.vue";
-import { onUnexpectedVisitFailure } from "@/lib/inertiaMutationError";
+import {
+  onUnexpectedVisitFailure,
+  type MutationFailureKind,
+} from "@/lib/inertiaMutationError";
 import { isValidPhoneNumber } from "@/lib/phone";
 import type { AppPageProps } from "@/types";
 
@@ -36,6 +39,7 @@ const emailInput = ref<HTMLInputElement | null>(null);
 const phoneInput = ref<HTMLInputElement | null>(null);
 const detailsPasswordInput = ref<HTMLInputElement | null>(null);
 const showDetailsPassword = ref(false);
+const detailsFailureKind = ref<MutationFailureKind | null>(null);
 
 // The server asks for the password whenever the email changes.
 const emailChanged = computed(
@@ -52,6 +56,7 @@ function detailError(
 
 function clearDetailError(field: keyof typeof detailsClientErrors): void {
   detailsClientErrors[field] = "";
+  detailsFailureKind.value = null;
   details.clearErrors?.(field);
 }
 
@@ -103,21 +108,27 @@ function saveDetails(): void {
     return;
   }
 
+  detailsFailureKind.value = null;
   details.email = email.toLowerCase();
+  const clearDetailsPassword = () => {
+    showDetailsPassword.value = false;
+    // A successful save copies the submitted data into the form's defaults,
+    // so clear the default too, or reset() would put the password back.
+    details.defaults("current_password", "").reset("current_password");
+  };
   details.patch("/settings/profile", {
     preserveScroll: true,
+    onSuccess: clearDetailsPassword,
     onError: (errors) => {
+      clearDetailsPassword();
       const serverFailing = firstInvalid.find(([key]) => Boolean(errors[key]));
       if (serverFailing) {
         void nextTick(() => focusField(serverFailing[1]));
       }
     },
-    // A successful save copies the submitted data into the form's defaults,
-    // so clear the default too, or reset() would put the password back.
-    onFinish: () => {
-      showDetailsPassword.value = false;
-      details.defaults("current_password", "").reset("current_password");
-    },
+    ...onUnexpectedVisitFailure((kind) => {
+      detailsFailureKind.value = kind;
+    }),
   });
 }
 
@@ -138,6 +149,7 @@ const showCurrentPassword = ref(false);
 const showNewPassword = ref(false);
 const showConfirmPassword = ref(false);
 const loggingOut = ref(false);
+const passwordFailureKind = ref<MutationFailureKind | null>(null);
 
 function passwordError(
   field: keyof typeof passwordClientErrors,
@@ -147,6 +159,7 @@ function passwordError(
 
 function clearPasswordError(field: keyof typeof passwordClientErrors): void {
   passwordClientErrors[field] = "";
+  passwordFailureKind.value = null;
   password.clearErrors?.(field);
 }
 
@@ -182,6 +195,7 @@ function savePassword(): void {
     return;
   }
 
+  passwordFailureKind.value = null;
   password.put("/settings/password", {
     preserveScroll: true,
     onSuccess: () => {
@@ -198,6 +212,9 @@ function savePassword(): void {
         void nextTick(() => focusField(newPasswordInput.value));
       }
     },
+    ...onUnexpectedVisitFailure((kind) => {
+      passwordFailureKind.value = kind;
+    }),
   });
 }
 
@@ -390,6 +407,15 @@ function logout(): void {
                 >
               </div>
 
+              <p
+                v-if="detailsFailureKind"
+                class="err"
+                role="alert"
+                data-profile-details-error
+              >
+                {{ tr(`auth.error.${detailsFailureKind}`) }}
+              </p>
+
               <div class="account-actions">
                 <button
                   type="submit"
@@ -565,6 +591,15 @@ function logout(): void {
                   >{{ passwordError("password_confirmation") }}</span
                 >
               </div>
+              <p
+                v-if="passwordFailureKind"
+                class="err"
+                role="alert"
+                data-profile-password-error
+              >
+                {{ tr(`auth.error.${passwordFailureKind}`) }}
+              </p>
+
               <div class="account-actions">
                 <button
                   type="submit"

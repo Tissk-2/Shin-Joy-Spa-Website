@@ -574,7 +574,7 @@ const cutoffHours = computed(
 const cancelDialogOpen = ref(false);
 const cancelProcessing = ref(false);
 const cancelError = ref(false);
-const cancelConfirmButton = ref<HTMLButtonElement | null>(null);
+const cancelKeepButton = ref<HTMLButtonElement | null>(null);
 const cancelBody = computed(() =>
   ["paid", "refund_due", "refund_requested", "refunded"].includes(
     paymentState.value ?? "",
@@ -587,7 +587,7 @@ async function openCancelDialog(): Promise<void> {
   cancelError.value = false;
   cancelDialogOpen.value = true;
   await nextTick();
-  cancelConfirmButton.value?.focus();
+  cancelKeepButton.value?.focus();
 }
 
 function closeCancelDialog(): void {
@@ -1292,7 +1292,6 @@ async function downloadCard(): Promise<void> {
               @submit.prevent="submitCancel"
             >
               <button
-                ref="cancelConfirmButton"
                 type="submit"
                 class="btn btn--primary"
                 :disabled="cancelProcessing"
@@ -1304,6 +1303,7 @@ async function downloadCard(): Promise<void> {
                 }}
               </button>
               <button
+                ref="cancelKeepButton"
                 type="button"
                 class="btn btn--ghost"
                 :disabled="cancelProcessing"

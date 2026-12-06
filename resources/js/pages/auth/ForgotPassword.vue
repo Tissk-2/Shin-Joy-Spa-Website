@@ -3,6 +3,10 @@ import { Head, Link, useForm } from "@inertiajs/vue3";
 import { computed, nextTick, onMounted, ref } from "vue";
 import { useLanguage } from "@/composables/useLanguage";
 import AuthLayout from "@/layouts/AuthLayout.vue";
+import {
+  onUnexpectedVisitFailure,
+  type MutationFailureKind,
+} from "@/lib/inertiaMutationError";
 import type { BookingAuthContext } from "@/types";
 
 const props = defineProps<{
@@ -38,11 +42,13 @@ const form = useForm({
   email: "",
 });
 const emailClientError = ref("");
+const submitFailureKind = ref<MutationFailureKind | null>(null);
 const emailError = computed(
   () => emailClientError.value || form.errors.email || "",
 );
 function clearEmailError(): void {
   emailClientError.value = "";
+  submitFailureKind.value = null;
   form.clearErrors?.("email");
 }
 const pageTitle = computed(
@@ -61,12 +67,16 @@ function submit(): void {
     return;
   }
 
+  submitFailureKind.value = null;
   form
     .transform((data) => ({ ...data, email: data.email.trim() }))
     .post("/forgot-password", {
       onError: () => {
         void nextTick(() => focusField(emailInput.value));
       },
+      ...onUnexpectedVisitFailure((kind) => {
+        submitFailureKind.value = kind;
+      }),
     });
 }
 </script>
@@ -109,6 +119,15 @@ function submit(): void {
           emailError
         }}</span>
       </div>
+
+      <p
+        v-if="submitFailureKind"
+        class="err"
+        role="alert"
+        data-forgot-transport-error
+      >
+        {{ tr(`auth.error.${submitFailureKind}`) }}
+      </p>
 
       <button
         type="submit"

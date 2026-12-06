@@ -335,7 +335,7 @@ describe("PackageConfigurator", () => {
     expect(wrapper.get("table").text()).toContain("Rp 199.000");
     expect(wrapper.get("table").text()).toContain("Rp 265.000");
     expect(wrapper.get("table").text()).toContain("Rp 315.000");
-    expect(wrapper.get("details summary").text()).toContain("Dua terapis");
+    expect(wrapper.get("details summary").text()).toContain("2 terapis");
     expect(wrapper.get("details summary").element.tagName).toBe("SUMMARY");
     expect(wrapper.get("details").text()).toContain("Rp 250.000");
     expect(wrapper.findAll("details")).toHaveLength(2);
@@ -452,7 +452,7 @@ describe("PackageConfigurator", () => {
       },
     });
 
-    expect(wrapper.text()).toContain("Double therapist");
+    expect(wrapper.text()).toContain("2 therapists");
     expect(wrapper.text()).toContain("45 min");
     expect(wrapper.text()).toContain("Rp 123.000");
     expect(wrapper.text()).not.toContain("Extra 30");
@@ -487,14 +487,14 @@ describe("PackageConfigurator", () => {
       },
     });
 
-    expect(wrapper.get("table").text()).toContain("Double therapist");
+    expect(wrapper.get("table").text()).toContain("2 therapists");
     expect(wrapper.get("table").text()).toContain("Rp 250.000");
     expect(wrapper.findAll("details")).toHaveLength(0);
   });
 
   it.each([
-    ["en", "Duration", "Price", "Double therapist", "Extension"],
-    ["id", "Durasi", "Harga", "Dua terapis", "Tambahan"],
+    ["en", "Duration", "Price", "2 therapists", "Extension"],
+    ["id", "Durasi", "Harga", "2 terapis", "Tambahan"],
   ] as const)(
     "localizes comparison and optional mode labels in %s",
     (locale, duration, price, doubleTherapist, extension) => {

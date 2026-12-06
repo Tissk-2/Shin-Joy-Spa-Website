@@ -255,7 +255,7 @@ export default {
     "menu.hotWaterPolicy":
       "Diskon 10% dapat berlaku saat terjadi gangguan air panas. Kebijakan ini bersifat informasi dan tidak dihitung otomatis; silakan konfirmasi kepada tim kami.",
     "menu.regular": "1 terapis",
-    "menu.doubleTherapist": "Dua terapis",
+    "menu.doubleTherapist": "2 terapis",
     "menu.doubleTherapistHint":
       "Dua terapis menangani satu tamu secara bersamaan dalam satu sesi.",
     "menu.duration": "Durasi",
@@ -345,13 +345,13 @@ export default {
     "b.handoffError":
       "Tidak dapat melanjutkan sekarang. Periksa koneksi Anda lalu coba lagi.",
     "b.submitError.network":
-      "Koneksi terputus saat mengirim reservasi. Periksa internet Anda lalu coba kirim lagi — kode pengiriman yang sama tetap dipakai agar tidak terjadi reservasi ganda.",
+      "Koneksi terputus saat mengirim reservasi. Periksa internet Anda lalu coba kirim lagi — reservasi Anda tidak akan tercatat ganda.",
     "b.submitError.rateLimit":
       "Terlalu banyak percobaan dalam waktu singkat. Tunggu sebentar lalu coba kirim lagi — reservasi tidak akan tercatat ganda.",
     "b.submitError.sessionExpired":
       "Sesi Anda telah berakhir. Muat ulang halaman lalu masuk kembali untuk mengirim reservasi.",
     "b.submitError.server":
-      "Permintaan belum dapat diproses saat ini. Coba kirim lagi sebentar — kode pengiriman yang sama tetap dipakai agar tidak terjadi reservasi ganda.",
+      "Permintaan belum dapat diproses saat ini. Coba kirim lagi sebentar — reservasi Anda tidak akan tercatat ganda.",
     "b.unverifiedError":
       "Gagal memeriksa status verifikasi. Coba lagi sebentar.",
     "b.unverifiedResend": "Kirim ulang email verifikasi",
@@ -476,7 +476,7 @@ export default {
     "bookings.status.no_show": "Tidak hadir",
     "bookings.status.awaiting_payment": "Menunggu pembayaran",
     "bookings.treatmentMode.regular": "1 terapis",
-    "bookings.treatmentMode.double_therapist": "Dua terapis",
+    "bookings.treatmentMode.double_therapist": "2 terapis",
     "bookings.date": "Tanggal",
     "bookings.time": "Waktu",
     "bookings.guests": "Tamu",
@@ -678,6 +678,8 @@ export default {
     "auth.verify.chatWhatsapp": "Chat di WhatsApp",
     "auth.verify.error":
       "Kami tidak dapat mengirim ulang email verifikasi. Silakan coba lagi sebentar lagi.",
+    "auth.verify.changeError":
+      "Alamat email belum dapat diperbarui sekarang. Periksa koneksi Anda lalu coba lagi.",
     "auth.verify.logout": "Keluar",
     "auth.verify.sentTo": "Dikirim ke",
     "auth.verify.wrongEmail": "Salah alamat email?",
@@ -712,6 +714,14 @@ export default {
     "auth.error.passwordMin":
       "Kata sandi minimal 8 karakter dengan huruf dan angka.",
     "auth.error.passwordMatch": "Konfirmasi kata sandi belum cocok.",
+    "auth.error.network":
+      "Koneksi terputus. Periksa internet Anda lalu coba lagi.",
+    "auth.error.rateLimit":
+      "Terlalu banyak percobaan dalam waktu singkat. Tunggu sebentar lalu coba lagi.",
+    "auth.error.sessionExpired":
+      "Sesi halaman telah berakhir. Muat ulang halaman lalu coba lagi.",
+    "auth.error.server":
+      "Permintaan belum dapat diproses saat ini. Silakan coba lagi sebentar.",
     "faq.eyebrow": "Pertanyaan umum",
     "faq.title": "Hal yang sering ditanyakan",
     "ad.panel": "Panel admin",
@@ -1594,7 +1604,7 @@ export default {
     "menu.hotWaterPolicy":
       "A 10% discount may apply if hot water is disrupted. This is an informational policy and is not calculated automatically; please confirm with our team.",
     "menu.regular": "1 therapist",
-    "menu.doubleTherapist": "Double therapist",
+    "menu.doubleTherapist": "2 therapists",
     "menu.doubleTherapistHint":
       "Two therapists attend one guest together in a single session.",
     "menu.duration": "Duration",
@@ -1682,13 +1692,13 @@ export default {
     "b.handoffError":
       "Couldn't continue right now. Check your connection and try again.",
     "b.submitError.network":
-      "Your connection dropped while sending your request. Check your internet and try again — the same submission key is kept so you won't be booked twice.",
+      "Your connection dropped while sending your request. Check your internet and try again — your request won't be booked twice.",
     "b.submitError.rateLimit":
       "Too many attempts in a short time. Wait a moment and try again — your request won't be duplicated.",
     "b.submitError.sessionExpired":
       "Your session has expired. Reload the page and sign in again to send your booking request.",
     "b.submitError.server":
-      "We couldn't process your request right now. Please try again in a moment — the same submission key is kept so you won't be booked twice.",
+      "We couldn't process your request right now. Please try again in a moment — your request won't be booked twice.",
     "b.unverifiedError":
       "Couldn't check verification status. Please try again in a moment.",
     "b.unverifiedResend": "Resend verification email",
@@ -1815,7 +1825,7 @@ export default {
     "bookings.status.no_show": "No-show",
     "bookings.status.awaiting_payment": "Awaiting payment",
     "bookings.treatmentMode.regular": "1 therapist",
-    "bookings.treatmentMode.double_therapist": "Double therapist",
+    "bookings.treatmentMode.double_therapist": "2 therapists",
     "bookings.date": "Date",
     "bookings.time": "Time",
     "bookings.guests": "Guests",
@@ -2015,6 +2025,8 @@ export default {
     "auth.verify.chatWhatsapp": "Chat on WhatsApp",
     "auth.verify.error":
       "We could not resend the verification email. Please try again shortly.",
+    "auth.verify.changeError":
+      "We could not update your email address right now. Check your connection and try again.",
     "auth.verify.logout": "Log out",
     "auth.verify.sentTo": "Sent to",
     "auth.verify.wrongEmail": "Wrong email address?",
@@ -2048,6 +2060,14 @@ export default {
     "auth.error.passwordMin":
       "Use at least 8 characters with letters and numbers.",
     "auth.error.passwordMatch": "Password confirmation does not match.",
+    "auth.error.network":
+      "Connection dropped. Check your internet and try again.",
+    "auth.error.rateLimit":
+      "Too many attempts in a short time. Wait a moment and try again.",
+    "auth.error.sessionExpired":
+      "This page session expired. Reload the page and try again.",
+    "auth.error.server":
+      "We could not process your request right now. Please try again shortly.",
     "faq.eyebrow": "Common questions",
     "faq.title": "Frequently asked",
     "ad.panel": "Admin panel",

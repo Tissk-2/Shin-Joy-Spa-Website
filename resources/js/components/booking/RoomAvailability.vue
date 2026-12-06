@@ -33,8 +33,25 @@ const props = defineProps<{
   needs?: "treatment" | "date";
   // Time restored after sign-in/verification that became full before the customer returned.
   restoredTimeLost?: string;
+  // Route expired-session sign-in through the parent's draft-preserving handoff on left click.
+  handoffSignIn?: boolean;
 }>();
-defineEmits<{ refresh: [] }>();
+const emit = defineEmits<{ refresh: []; signIn: [] }>();
+function onSignInClick(event: MouseEvent): void {
+  if (
+    !props.handoffSignIn ||
+    event.defaultPrevented ||
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey
+  ) {
+    return;
+  }
+  event.preventDefault();
+  emit("signIn");
+}
 const copy = computed(() =>
   props.language === "id"
     ? {
@@ -42,6 +59,7 @@ const copy = computed(() =>
         rooms: "Ruangan",
         refresh: "Muat ulang ketersediaan",
         refreshShort: "Muat ulang",
+        refreshing: "Memeriksa…",
         incomplete:
           "Pilih perawatan, tanggal, dan jumlah tamu untuk melihat ketersediaan.",
         treatment: "Pilih perawatan dan durasinya untuk melihat ketersediaan.",
@@ -90,6 +108,7 @@ const copy = computed(() =>
         rooms: "Rooms",
         refresh: "Refresh availability",
         refreshShort: "Refresh",
+        refreshing: "Checking…",
         incomplete:
           "Choose treatment, date and guest count to see availability.",
         treatment: "Choose a treatment and its length to see availability.",
@@ -279,6 +298,7 @@ const compactVisible = computed(
         href="/login"
         class="room-availability__refresh room-availability__login"
         data-availability-login
+        @click="onSignInClick"
       >
         {{ copy.signIn }}
       </a>
@@ -313,6 +333,16 @@ const compactVisible = computed(
       {{ waitingNote }}
     </p>
     <p
+      v-if="reviewing && status === 'loading'"
+      id="room-availability-loading"
+      class="room-availability__note"
+      role="status"
+      aria-live="polite"
+      data-availability-loading
+    >
+      {{ copy.loading }}
+    </p>
+    <p
       v-if="reviewing && status !== 'loading' && !selectedAvailable"
       id="room-availability-status"
       class="room-availability__waiting"
@@ -332,6 +362,15 @@ const compactVisible = computed(
           {{ copy.updated }}: {{ checkedAt.time }} WIB.</template
         >
       </p>
+      <a
+        v-if="status === 'auth'"
+        href="/login"
+        class="room-availability__refresh room-availability__login"
+        data-availability-login
+        @click="onSignInClick"
+      >
+        {{ copy.signIn }}
+      </a>
       <button
         v-if="status !== 'incomplete'"
         type="button"
@@ -340,7 +379,7 @@ const compactVisible = computed(
         :disabled="status === 'loading'"
         @click="$emit('refresh')"
       >
-        {{ copy.refresh }}
+        {{ status === "loading" ? copy.refreshing : copy.refresh }}
       </button>
     </div>
   </div>
@@ -448,6 +487,7 @@ const compactVisible = computed(
 }
 .room-availability--review {
   margin-top: 1.25rem;
+  min-height: 4.75rem;
   padding-top: 0.9rem;
   border-top: 1px solid var(--line);
 }
@@ -537,6 +577,18 @@ const compactVisible = computed(
   font-size: 0.85rem;
   font-weight: 600;
   line-height: 1.5;
+}
+.room-availability--docked .room-availability__waiting {
+  padding: 0.55rem 0 0.15rem;
+  border: 0;
+  border-top: 1px solid
+    color-mix(
+      in srgb,
+      var(--admin-warning, var(--gold-deep, currentColor)) 38%,
+      transparent
+    );
+  border-radius: 0;
+  background: transparent;
 }
 .availability-rooms {
   margin: 0;

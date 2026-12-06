@@ -21,6 +21,7 @@
   --plum: #221715;
   --plum-2: #221715;
   --line: #ebe4da;
+  --field-border: #8f8177;
   --line-wine: rgba(140, 59, 67, 0.12);
   --on-plum: #f7f0e9;
   --on-plum-muted: #c9b8ac;
@@ -300,7 +301,7 @@ p {
 .btn--ghost {
   background: transparent;
   color: var(--ink);
-  border-color: rgba(140, 59, 67, 0.3);
+  border-color: var(--field-border);
 }
 .btn--ghost:hover {
   background: var(--surface);
@@ -1700,7 +1701,7 @@ p {
   width: 100%;
   min-height: 48px;
   padding: 0.85rem 1rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--field-border);
   border-radius: var(--r-sm);
   background: var(--paper);
   transition:

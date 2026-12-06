@@ -255,8 +255,10 @@ function submitChange(): void {
       onSuccess: () => {
         changing.value = false;
         showChangePassword.value = false;
+        changeForm.defaults("current_password", "").reset("current_password");
       },
       onError: (errors) => {
+        changeForm.defaults("current_password", "").reset("current_password");
         const target = errors.email
           ? changeEmailInput.value
           : changePasswordInput.value;
@@ -266,10 +268,8 @@ function submitChange(): void {
         });
       },
       ...onUnexpectedVisitFailure(() => {
-        resendError.value = tr("auth.verify.error");
+        resendError.value = tr("auth.verify.changeError");
       }),
-      onFinish: () =>
-        changeForm.defaults("current_password", "").reset("current_password"),
     });
 }
 </script>

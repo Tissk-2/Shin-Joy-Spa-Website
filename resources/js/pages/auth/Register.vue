@@ -4,6 +4,10 @@ import { computed, nextTick, onMounted, reactive, ref } from "vue";
 import { Eye, EyeOff } from "lucide-vue-next";
 import { useLanguage } from "@/composables/useLanguage";
 import AuthLayout from "@/layouts/AuthLayout.vue";
+import {
+  onUnexpectedVisitFailure,
+  type MutationFailureKind,
+} from "@/lib/inertiaMutationError";
 import { isValidPhoneNumber } from "@/lib/phone";
 import type { BookingAuthContext } from "@/types";
 
@@ -56,6 +60,7 @@ const clientErrors = reactive({
   password: "",
   password_confirmation: "",
 });
+const submitFailureKind = ref<MutationFailureKind | null>(null);
 const pageTitle = computed(
   () => `${tr("auth.register.title")} · ${tr("auth.brand")}`,
 );
@@ -74,6 +79,7 @@ function fieldError(field: keyof typeof clientErrors): string {
 
 function clearField(field: keyof typeof clientErrors): void {
   clientErrors[field] = "";
+  submitFailureKind.value = null;
   form.clearErrors?.(field);
 }
 
@@ -130,6 +136,7 @@ function submit(): void {
     return;
   }
 
+  submitFailureKind.value = null;
   form.post("/register", {
     onSuccess: () => form.reset("password", "password_confirmation"),
     onError: (errors) => {
@@ -141,6 +148,9 @@ function submit(): void {
         void nextTick(() => focusField(firstServerError[1]));
       }
     },
+    ...onUnexpectedVisitFailure((kind) => {
+      submitFailureKind.value = kind;
+    }),
   });
 }
 </script>
@@ -284,6 +294,15 @@ function submit(): void {
           fieldError("password_confirmation")
         }}</span>
       </div>
+
+      <p
+        v-if="submitFailureKind"
+        class="err"
+        role="alert"
+        data-register-transport-error
+      >
+        {{ tr(`auth.error.${submitFailureKind}`) }}
+      </p>
 
       <button
         type="submit"

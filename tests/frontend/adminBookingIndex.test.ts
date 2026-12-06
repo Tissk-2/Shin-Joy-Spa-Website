@@ -313,7 +313,7 @@ describe("admin booking console", () => {
       expect(meta.match(/·/g)).toHaveLength(2);
       expect(meta).not.toMatch(/[^\u00a0]·|·\S/);
     }
-    expect(rows[0].text()).toContain("Double therapist");
+    expect(rows[0].text()).toContain("2 therapists");
     expect(rows[0].text()).toContain("90 min");
     expect(rows[1].text()).toContain("1 therapist");
     expect(rows[0].text()).toContain("VIP");
@@ -614,7 +614,7 @@ describe("admin booking console", () => {
       ])
         expect(view.text()).toContain(text);
     }
-    expect(wrapper.get(".admin-booking-table").text()).toContain("Dua terapis");
+    expect(wrapper.get(".admin-booking-table").text()).toContain("2 terapis");
     expect(wrapper.get(".admin-booking-table").text()).toContain("90 menit");
     expect(wrapper.get(".admin-pagination").text()).toContain("Sebelumnya");
     expect(wrapper.get(".admin-pagination").text()).toContain("Berikutnya");

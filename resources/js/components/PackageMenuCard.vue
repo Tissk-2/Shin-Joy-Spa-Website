@@ -138,6 +138,10 @@ function variantBookingUrl(variant: PackageVariantData): string {
   });
 }
 
+function variantBookingLabel(variant: PackageVariantData): string {
+  return `${tr("menu.cardCta")} ${name.value}, ${modeLabel(variant.mode)}, ${durationLabel(variant.duration)}, ${formatPriceFull(variant.price)}`;
+}
+
 function openVariantBooking(
   variant: PackageVariantData,
   event: MouseEvent,
@@ -309,6 +313,7 @@ function revealOpenedDisclosure(event: Event): void {
                 class="package-menu-card__row-link"
                 :href="variantBookingUrl(variant)"
                 :data-quick-book="variant.code"
+                :aria-label="variantBookingLabel(variant)"
               >
                 {{ durationLabel(variant.duration) }}
               </Link>
@@ -353,6 +358,7 @@ function revealOpenedDisclosure(event: Event): void {
                   class="package-menu-card__row-link"
                   :href="variantBookingUrl(variant)"
                   :data-quick-book="variant.code"
+                  :aria-label="variantBookingLabel(variant)"
                 >
                   {{ durationLabel(variant.duration) }}
                 </Link>

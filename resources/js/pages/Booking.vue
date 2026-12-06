@@ -1043,6 +1043,9 @@ onMounted(() => {
     syncCompactStack();
     compactStackMedia.addEventListener?.("change", syncCompactStack);
   }
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", onUnverifiedVisibilityChange);
+  }
 });
 watch(
   [resolvedAccountState, reviewing, detailsSection, gateSection, submitButton],
@@ -1094,6 +1097,12 @@ onUnmounted(() => {
     window.removeEventListener(
       "shinjoy:booking-handoff",
       onDrawerBookingHandoff,
+    );
+  }
+  if (typeof document !== "undefined") {
+    document.removeEventListener(
+      "visibilitychange",
+      onUnverifiedVisibilityChange,
     );
   }
   compactStackMedia?.removeEventListener?.("change", syncCompactStack);
@@ -1258,23 +1267,45 @@ function resendVerificationInline(): void {
     },
   );
 }
-function checkVerificationInline(): void {
+let lastUnverifiedVisibilityCheckAt = 0;
+function onUnverifiedVisibilityChange(): void {
+  if (
+    typeof document === "undefined" ||
+    document.visibilityState !== "visible" ||
+    !isUnverified.value ||
+    checkingVerification.value ||
+    resendingVerification.value ||
+    handoffBusy.value
+  ) {
+    return;
+  }
+  const now = Date.now();
+  if (now - lastUnverifiedVisibilityCheckAt < 4000) return;
+  lastUnverifiedVisibilityCheckAt = now;
+  checkVerificationInline(false);
+}
+function checkVerificationInline(manual = true): void {
   if (checkingVerification.value) return;
   checkingVerification.value = true;
-  unverifiedStillPending.value = false;
-  unverifiedError.value = false;
+  if (manual) {
+    unverifiedStillPending.value = false;
+    unverifiedError.value = false;
+  }
   router.reload({
     only: ["accountState", "auth"],
     onSuccess: () => {
-      if (!isVerified.value) {
+      if (isVerified.value) {
+        unverifiedStillPending.value = false;
+        unverifiedError.value = false;
+      } else if (manual) {
         unverifiedStillPending.value = true;
       }
     },
     onError: () => {
-      unverifiedError.value = true;
+      if (manual) unverifiedError.value = true;
     },
     ...onUnexpectedVisitFailure(() => {
-      unverifiedError.value = true;
+      if (manual) unverifiedError.value = true;
       checkingVerification.value = false;
     }),
     onFinish: () => {
@@ -1593,7 +1624,9 @@ function confirm(): void {
             :generated-at="availabilityGeneratedAt"
             compact
             reviewing
+            handoff-sign-in
             @refresh="refreshAvailability"
+            @sign-in="postHandoff('login')"
           />
           <p
             v-if="fieldError('submission_key')"
@@ -1843,7 +1876,9 @@ function confirm(): void {
                         :restored-time-lost="restoredTimeLost"
                         compact
                         docked
+                        handoff-sign-in
                         @refresh="refreshAvailability"
+                        @sign-in="postHandoff('login')"
                       />
                     </template>
                     <template
@@ -1860,7 +1895,9 @@ function confirm(): void {
                         :restored-time-lost="restoredTimeLost"
                         compact
                         docked
+                        handoff-sign-in
                         @refresh="refreshAvailability"
+                        @sign-in="postHandoff('login')"
                       />
                     </template>
                   </DateTimePicker>
@@ -1874,7 +1911,9 @@ function confirm(): void {
                     :needs="availabilityQuery ? 'date' : 'treatment'"
                     :restored-time-lost="restoredTimeLost"
                     compact
+                    handoff-sign-in
                     @refresh="refreshAvailability"
+                    @sign-in="postHandoff('login')"
                   />
                   <div class="field">
                     <span id="f-date-error" class="err">{{
@@ -2135,6 +2174,12 @@ function confirm(): void {
                 {{ tr("b.unverifiedSentTo") }} <strong>{{ user.email }}</strong>
               </p>
               <p
+                class="bk-account-gate__hint"
+                data-booking-unverified-spam
+              >
+                {{ tr("auth.verify.spamHint") }}
+              </p>
+              <p
                 v-if="unverifiedStillPending"
                 class="bk-time-notice"
                 role="status"
@@ -2171,7 +2216,7 @@ function confirm(): void {
                   :disabled="
                     checkingVerification || handoffBusy || resendingVerification
                   "
-                  @click="checkVerificationInline"
+                  @click="checkVerificationInline(true)"
                 >
                   {{
                     checkingVerification
@@ -2199,7 +2244,7 @@ function confirm(): void {
                 </button>
                 <button
                   type="button"
-                  class="btn btn--ghost btn--lg"
+                  class="bk-account-gate__link"
                   data-booking-handoff-verify
                   :disabled="
                     handoffBusy || checkingVerification || resendingVerification
@@ -2207,13 +2252,10 @@ function confirm(): void {
                   @click="postHandoff('register')"
                 >
                   {{
-                    handoffBusy ? labels.redirecting : labels.unverifiedAction
+                    handoffBusy
+                      ? labels.redirecting
+                      : tr("auth.verify.wrongEmail")
                   }}
-                  <ArrowRight
-                    v-if="!handoffBusy"
-                    class="bk-submit__icon"
-                    aria-hidden="true"
-                  />
                 </button>
               </div>
             </section>
@@ -2575,7 +2617,7 @@ function confirm(): void {
   width: 100%;
   min-height: 44px;
   padding: 0.7rem 0.9rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--field-border);
   border-radius: 0.75rem;
   background: var(--paper);
   color: var(--ink);
@@ -2590,8 +2632,8 @@ function confirm(): void {
 .bk-form .field select:focus,
 .bk-form .field textarea:focus {
   outline: none;
-  border-color: rgba(140, 59, 67, 0.45);
-  box-shadow: 0 0 0 3px rgba(140, 59, 67, 0.12);
+  border-color: var(--rose);
+  box-shadow: 0 0 0 3px var(--rose-soft);
 }
 .bk-form .field input[aria-invalid="true"],
 .bk-form .field select[aria-invalid="true"],
@@ -2645,6 +2687,36 @@ function confirm(): void {
   color: var(--ink);
   font-size: 0.875rem;
   font-weight: 600;
+}
+.bk-account-gate__hint {
+  margin: -0.35rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+.bk-account-gate__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--rose-strong);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.bk-account-gate__link:focus-visible {
+  outline: 3px solid var(--rose);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.bk-account-gate__link:disabled {
+  cursor: default;
+  opacity: 0.55;
 }
 .bk-time-notice {
   margin: 0 0 0.5rem;
