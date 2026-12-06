@@ -80,7 +80,7 @@ describe("booking validation helpers", () => {
       duration: 90,
       extension: "nezuko-regular-extra-60",
       date: "2026-08-20",
-      time: "09:00",
+      time: "10:30",
     };
 
     for (const phone of ["", "   "]) {
@@ -167,7 +167,7 @@ describe("booking validation helpers", () => {
           duration: 60,
           extension: "nezuko-regular-extra-60",
           date: "2026-08-20",
-          time: "09:00",
+          time: "10:30",
         },
         packages,
         "2026-08-20",
@@ -183,14 +183,16 @@ describe("booking validation helpers", () => {
           duration: 90,
           extension: "",
           date: "2026-08-20",
-          time: "09:00",
+          time: "10:30",
         },
         packages,
         "2026-08-20",
       ),
     ).toEqual({ service: "b.err.service" });
-    expect(timeSlots).toContain("09:00");
-    expect(timeSlots).toContain("20:00");
+    expect(timeSlots).toContain("10:30");
+    expect(timeSlots).toContain("21:00");
+    expect(timeSlots).not.toContain("10:00");
+    expect(timeSlots).toHaveLength(22);
   });
 
   it("accepts an exact active Nezuko regular 90-minute selection with its extension", () => {
@@ -204,7 +206,7 @@ describe("booking validation helpers", () => {
           duration: 90,
           extension: "nezuko-regular-extra-60",
           date: "2026-08-20",
-          time: "09:00",
+          time: "10:30",
         },
         packages,
         "2026-08-20",
@@ -212,7 +214,7 @@ describe("booking validation helpers", () => {
     ).toEqual({});
   });
 
-  it("rejects sessions ending after 21:00 including their extension", () => {
+  it("rejects sessions ending after 22:00 including their extension", () => {
     const booking = {
       name: "Nadia",
       phone: "",
@@ -221,7 +223,7 @@ describe("booking validation helpers", () => {
       duration: 90,
       extension: "",
       date: "2026-08-21",
-      time: "20:00",
+      time: "21:00",
     };
 
     expect(validateBooking(booking, packages, "2026-08-20")).toEqual({
@@ -229,13 +231,13 @@ describe("booking validation helpers", () => {
     });
     expect(
       validateBooking(
-        { ...booking, time: "19:00", extension: "nezuko-regular-extra-60" },
+        { ...booking, time: "20:00", extension: "nezuko-regular-extra-60" },
         packages,
         "2026-08-20",
       ),
     ).toEqual({ time: "b.err.time" });
     expect(
-      validateBooking({ ...booking, time: "19:30" }, packages, "2026-08-20"),
+      validateBooking({ ...booking, time: "20:30" }, packages, "2026-08-20"),
     ).toEqual({});
   });
 
@@ -247,7 +249,7 @@ describe("booking validation helpers", () => {
       mode: "regular" as const,
       duration: 90,
       extension: "nezuko-regular-extra-60",
-      time: "09:00",
+      time: "10:30",
     };
 
     for (const date of [
@@ -290,7 +292,7 @@ describe("booking validation helpers", () => {
       mode: "regular" as const,
       duration: 90,
       extension: "",
-      time: "09:00",
+      time: "10:30",
     };
 
     expect(latestBookingDate("2026-08-20")).toBe("2027-08-20");

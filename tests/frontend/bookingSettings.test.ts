@@ -232,7 +232,7 @@ describe("owner booking settings", () => {
     });
     const noteEn = en.get("[data-review-inactive-note]");
     expect(noteEn.text()).toContain("Not active yet");
-    expect(noteEn.text()).toContain("09:00–21:00 WIB");
+    expect(noteEn.text()).toContain("10:30–22:00 WIB");
     expect(en.text()).not.toContain("Days without hours count as closed");
 
     inertia.page.props.locale = "id";
@@ -244,7 +244,7 @@ describe("owner booking settings", () => {
     });
     const noteId = id.get("[data-review-inactive-note]");
     expect(noteId.text()).toContain("Belum aktif");
-    expect(noteId.text()).toContain("09.00–21.00 WIB");
+    expect(noteId.text()).toContain("10.30–22.00 WIB");
     expect(id.text()).not.toContain("Hari tanpa jam dianggap tutup");
   });
 });

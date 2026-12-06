@@ -156,8 +156,11 @@ describe("public contact information", () => {
     expect(
       wrapper.findAll("#contact a").map((link) => link.attributes("href")),
     ).toEqual([
-      "tel:+62895324748530",
-      "https://wa.me/62895324748530",
+      "tel:+6287777892888",
+      "https://wa.me/6287777892888",
+      "tel:+628113331232",
+      "https://wa.me/628113331232",
+      "https://wa.me/6287777892888",
       "https://www.google.com/maps?q=Shin+Joy+Spa%2C+Jalan+Terusan+Batubara+No.+12%2C+Lantai+2%2C+Malang",
     ]);
     expect(wrapper.get(".cta-band a").attributes("href")).toBe("/booking");
@@ -231,15 +234,18 @@ describe("public contact information", () => {
 
   it("uses the built-in address and phone consistently on the homepage, catalog footer, global footer, and map destinations", async () => {
     const address = "Jalan Terusan Batubara No. 12, Lantai 2";
-    const phone = "+62 895-3247-48530";
+    const phone = "+62 877-7789-2888";
+    const secondaryPhone = "+62 811-3331-232";
     const wrapper = mount(Home, { props: { categories: [] } });
     await wrapper.vm.$nextTick();
 
     expect(wrapper.get("#contact").text()).toContain(address);
     expect(wrapper.get("#contact").text()).toContain(phone);
+    expect(wrapper.get("#contact").text()).toContain(secondaryPhone);
     expect(wrapper.find(".catalog-menu-footer").exists()).toBe(false);
     expect(wrapper.get(".footer-contact").text()).toContain(address);
     expect(wrapper.get(".footer-contact").text()).toContain(phone);
+    expect(wrapper.get(".footer-contact").text()).toContain(secondaryPhone);
 
     const servicesWrapper = mount(Services, { props: { categories: [] } });
     expect(servicesWrapper.get(".catalog-menu-footer").text()).toContain(
@@ -287,10 +293,10 @@ describe("public contact information", () => {
 
   it("resolves localized hours for both Indonesian and English", () => {
     expect(resolveContactInformation("id").hours).toBe(
-      "Setiap hari · 09.00 – 21.00 WIB",
+      "Setiap hari · 10.30 – 22.00 WIB",
     );
     expect(resolveContactInformation("en").hours).toBe(
-      "Every day · 9:00 AM – 9:00 PM WIB",
+      "Every day · 10:30 AM – 10:00 PM WIB",
     );
   });
 
@@ -304,7 +310,7 @@ describe("public contact information", () => {
     });
     // The built-in number is the spa's own WhatsApp line.
     expect(wrapper.get(".summary-card__help a").attributes("href")).toBe(
-      "https://wa.me/62895324748530",
+      "https://wa.me/6287777892888",
     );
     wrapper.unmount();
   });

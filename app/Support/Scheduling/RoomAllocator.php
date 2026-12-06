@@ -167,15 +167,16 @@ final class RoomAllocator
             || $saved->appointment_timezone !== 'Asia/Jakarta'
             || ($type !== null && ! preg_match('/\A[\pL\pN][\pL\pN _-]{0,63}\z/u', $type))
             || ! preg_match('/\A\d{4}-\d{2}-\d{2}\z/', $date)
-            || ! preg_match('/\A(?:09|1[0-9]|20):(?:00|30)\z/', $saved->appointment_time)
-            || $saved->appointment_time > '20:00') {
+            || ! preg_match('/\A(?:1[0-9]|2[01]):(?:00|30)\z/', $saved->appointment_time)
+            || $saved->appointment_time < '10:30'
+            || $saved->appointment_time > '21:00') {
             $this->fail('The saved booking schedule or group size is invalid.');
         }
         try {
             $raw = $date.' '.$saved->appointment_time;
             $start = CarbonImmutable::createFromFormat('!Y-m-d H:i', $raw, 'Asia/Jakarta');
-            if ($start->format('Y-m-d H:i') !== $raw || $start->addMinutes((int) $saved->total_duration_minutes)->greaterThan($start->setTime(21, 0))) {
-                $this->fail('The saved treatment must finish by 21:00.');
+            if ($start->format('Y-m-d H:i') !== $raw || $start->addMinutes((int) $saved->total_duration_minutes)->greaterThan($start->setTime(22, 0))) {
+                $this->fail('The saved treatment must finish by 22:00.');
             }
 
             return $start->utc();

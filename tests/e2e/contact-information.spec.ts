@@ -10,7 +10,8 @@ test.beforeAll(resetTestingDatabase);
 
 const builtInAddress = "Jalan Terusan Batubara No. 12, Lantai 2";
 const builtInMapQuery = `Shin Joy Spa, ${builtInAddress}, Malang`;
-const builtInPhone = "+62 895-3247-48530";
+const builtInPhone = "+62 877-7789-2888";
+const builtInSecondaryPhone = "+62 811-3331-232";
 
 async function expectMapQuery(page: Page, address: string): Promise<void> {
   // The map loads automatically once the location section approaches the viewport.
@@ -76,12 +77,16 @@ test("built-in contact details reach public links, booking action, and the downl
   await page.goto("/");
   await expect(page.locator("#contact")).toContainText(builtInAddress);
   await expect(page.locator("#contact")).toContainText(builtInPhone);
+  await expect(page.locator("#contact")).toContainText(builtInSecondaryPhone);
   await expect(page.locator("[data-home-full-menu]")).toHaveAttribute(
     "href",
     "/services",
   );
   await expect(page.locator(".footer-contact")).toContainText(builtInAddress);
   await expect(page.locator(".footer-contact")).toContainText(builtInPhone);
+  await expect(page.locator(".footer-contact")).toContainText(
+    builtInSecondaryPhone,
+  );
   await expectMapQuery(page, builtInMapQuery);
 
   await page.getByRole("button", { name: "EN", exact: true }).click();
@@ -105,7 +110,7 @@ test("built-in contact details reach public links, booking action, and the downl
   await page.goto("/booking?service=nezuko");
   await expect(page.locator(".summary-card__help a")).toHaveAttribute(
     "href",
-    "https://wa.me/62895324748530",
+    "https://wa.me/6287777892888",
   );
   const configurator = page.locator(".package-configurator");
   await configurator.getByRole("radio", { name: /regular|reguler/i }).click();

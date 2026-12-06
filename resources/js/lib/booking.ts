@@ -40,8 +40,8 @@ export interface BookingSubmissionPayload {
 }
 
 export const timeSlots = Object.freeze(
-  Array.from({ length: 23 }, (_, index) => {
-    const minutes = 9 * 60 + index * 30;
+  Array.from({ length: 22 }, (_, index) => {
+    const minutes = 10 * 60 + 30 + index * 30;
     return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
   }),
 );
@@ -58,7 +58,7 @@ export function treatmentFitsBusinessHours(
     return false;
 
   const [hour, minute] = time.split(":").map(Number);
-  return hour * 60 + minute + durationMinutes <= 21 * 60;
+  return hour * 60 + minute + durationMinutes <= 22 * 60;
 }
 
 const jakartaFormatter = new Intl.DateTimeFormat("en-GB", {

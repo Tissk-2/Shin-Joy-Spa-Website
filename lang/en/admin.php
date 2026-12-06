@@ -55,7 +55,7 @@ return [
     ],
     'catalog' => [
         'validation' => [
-            'extension_total' => 'This extension plus the longest treatment in the same mode must fit within the 09:00–21:00 service day (at most :max minutes).',
+            'extension_total' => 'This extension plus the longest treatment in the same mode must fit within the 10:30–22:00 service day (at most :max minutes).',
         ],
     ],
     'manual' => [

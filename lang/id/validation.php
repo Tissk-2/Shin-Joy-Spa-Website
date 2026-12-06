@@ -32,7 +32,7 @@ return [
     'booking' => [
         'availability_unavailable' => 'Ketersediaan ruangan belum dapat diperiksa. Silakan coba lagi.',
         'slot_unavailable' => 'Waktu yang dipilih tidak lagi tersedia. Pilih waktu lain.',
-        'closing_time' => 'Pilih waktu agar perawatan selesai paling lambat pukul 21.00.',
+        'closing_time' => 'Pilih waktu agar perawatan selesai paling lambat pukul 22.00.',
         'future_time' => 'Pilih waktu yang belum lewat untuk reservasi hari ini.',
         'price_changed' => 'Harga perawatan berubah. Muat ulang halaman reservasi dan tinjau total baru sebelum mengonfirmasi.',
         'pricing_unverified' => 'Harga paket ini belum diverifikasi. Pilih paket lain atau hubungi kami.',

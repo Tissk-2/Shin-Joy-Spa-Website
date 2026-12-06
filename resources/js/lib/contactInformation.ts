@@ -1,12 +1,23 @@
 import { translate } from "@/composables/useLanguage";
 import type { Locale } from "@/types";
 
+export interface ContactPhone {
+  label: string;
+  phone: string;
+  phoneUrl: string;
+  whatsappUrl: string | null;
+}
+
 export interface ContactInformation {
   address: string;
   hours: string;
   phone: string;
   phoneUrl: string;
   whatsappUrl: string | null;
+  secondaryPhone: string;
+  secondaryPhoneUrl: string;
+  secondaryWhatsappUrl: string | null;
+  phones: readonly ContactPhone[];
   mapEmbedUrl: string;
   directionsUrl: string;
 }
@@ -75,14 +86,47 @@ function mapUrl(address: string, embed: boolean): string {
 export function resolveContactInformation(locale: Locale): ContactInformation {
   const address = translate(locale, "loc.address");
   const phone = translate(locale, "loc.phone");
+  const secondaryPhone = translate(locale, "loc.phoneSecondary");
   const normalizedPhone = normalizeContactPhone(phone);
+  const normalizedSecondary = normalizeContactPhone(secondaryPhone);
+  const phoneUrl = `tel:${phone.replace(/[^+\d]/g, "")}`;
+  const whatsappUrl = normalizedPhone
+    ? `https://wa.me/${normalizedPhone}`
+    : null;
+  const secondaryPhoneUrl = `tel:${secondaryPhone.replace(/[^+\d]/g, "")}`;
+  const secondaryWhatsappUrl = normalizedSecondary
+    ? `https://wa.me/${normalizedSecondary}`
+    : null;
+
+  const phones: ContactPhone[] = [
+    {
+      label: translate(locale, "loc.phoneAdmin1"),
+      phone,
+      phoneUrl,
+      whatsappUrl,
+    },
+    ...(secondaryPhone
+      ? [
+          {
+            label: translate(locale, "loc.phoneAdmin2"),
+            phone: secondaryPhone,
+            phoneUrl: secondaryPhoneUrl,
+            whatsappUrl: secondaryWhatsappUrl,
+          },
+        ]
+      : []),
+  ];
 
   return {
     address,
     hours: translate(locale, "loc.hours"),
     phone,
-    phoneUrl: `tel:${phone.replace(/[^+\d]/g, "")}`,
-    whatsappUrl: normalizedPhone ? `https://wa.me/${normalizedPhone}` : null,
+    phoneUrl,
+    whatsappUrl,
+    secondaryPhone,
+    secondaryPhoneUrl,
+    secondaryWhatsappUrl,
+    phones,
     mapEmbedUrl: mapUrl(address, true),
     directionsUrl: mapUrl(address, false),
   };

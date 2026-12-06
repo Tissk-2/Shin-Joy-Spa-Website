@@ -66,7 +66,7 @@ export default {
     "ad.settings.purpose":
       "Menyimpan pengaturan ini menyiapkan alur ketersediaan mendatang. Pengaturan ini belum mengubah batas pemesanan pelanggan atau mengaktifkan penjadwalan.",
     "ad.settings.purposeActive":
-      "Batas pemesanan ini sedang aktif dan berlaku langsung pada kalender reservasi pelanggan (09.00–21.00 WIB setiap hari). Target dan jam peninjauan di bawah disimpan untuk rilis berikutnya dan belum diberlakukan.",
+      "Batas pemesanan ini sedang aktif dan berlaku langsung pada kalender reservasi pelanggan (10.30–22.00 WIB setiap hari). Target dan jam peninjauan di bawah disimpan untuk rilis berikutnya dan belum diberlakukan.",
     "ad.settings.unconfigured":
       "Pengaturan pemesanan belum dikonfigurasi. Isi semua nilai wajib sebelum peluncuran.",
     "ad.settings.unavailable":
@@ -93,7 +93,7 @@ export default {
       "Bilangan bulat 1–60 menit. Batas pembayaran adalah 60 menit setelah persetujuan, paling lambat saat janji dimulai.",
     "ad.settings.hours": "Jam peninjauan mingguan (WIB)",
     "ad.settings.reviewInactiveNote":
-      "Belum aktif. Nilai ini disimpan untuk alur batas waktu peninjauan mendatang. Kalender reservasi pelanggan saat ini tetap buka setiap hari pukul 09.00–21.00 WIB, dan permintaan menunggu kedaluwarsa saat jam janji dimulai — menghapus hari di sini tidak menutup pemesanan.",
+      "Belum aktif. Nilai ini disimpan untuk alur batas waktu peninjauan mendatang. Kalender reservasi pelanggan saat ini tetap buka setiap hari pukul 10.30–22.00 WIB, dan permintaan menunggu kedaluwarsa saat jam janji dimulai — menghapus hari di sini tidak menutup pemesanan.",
     "ad.settings.hoursHelp":
       "Tulis jam seperti 09:00 sampai 17:00 (WIB). Jam yang lewat tengah malam dibagi ke dua hari, misalnya 22:00 sampai 24:00 lalu 00:00 sampai 02:00. Jam ini belum menutup kalender reservasi pelanggan.",
     "ad.settings.noHours":
@@ -223,9 +223,12 @@ export default {
     "loc.addresst": "Alamat",
     "loc.address": "Jalan Terusan Batubara No. 12, Lantai 2",
     "loc.hourst": "Jam buka",
-    "loc.hours": "Setiap hari · 09.00 – 21.00 WIB",
+    "loc.hours": "Setiap hari · 10.30 – 22.00 WIB",
     "loc.phonet": "Telepon / WhatsApp",
-    "loc.phone": "+62 895-3247-48530",
+    "loc.phone": "+62 877-7789-2888",
+    "loc.phoneSecondary": "+62 811-3331-232",
+    "loc.phoneAdmin1": "Admin 1",
+    "loc.phoneAdmin2": "Admin 2",
     "loc.directions": "Petunjuk arah",
     "loc.whatsapp": "WhatsApp",
     "loc.mapNote": "Memuat peta lokasi…",
@@ -298,7 +301,7 @@ export default {
     "dtp.today": "Hari ini",
     "dtp.morning": "Pagi",
     "dtp.afternoon": "Siang",
-    "dtp.evening": "Sore",
+    "dtp.evening": "Sore/Malam",
     "dtp.lastRoom": "Sisa 1",
     "dtp.full": "Penuh",
     "dtp.pickDay": "Pilih hari untuk melihat jamnya.",
@@ -1395,7 +1398,7 @@ export default {
     "ad.settings.purpose":
       "Saving these settings prepares the future availability flow. They do not yet change customer booking limits or activate scheduling.",
     "ad.settings.purposeActive":
-      "These booking limits are active and apply directly to the customer booking calendar. Booking horizon and minimum lead time govern the 09:00–21:00 WIB calendar; review target and weekly review hours are saved for a later release and are not enforced yet.",
+      "These booking limits are active and apply directly to the customer booking calendar. Booking horizon and minimum lead time govern the 10:30–22:00 WIB calendar; review target and weekly review hours are saved for a later release and are not enforced yet.",
     "ad.settings.unconfigured":
       "Booking settings are not configured. Complete all required values before launch.",
     "ad.settings.unavailable":
@@ -1421,7 +1424,7 @@ export default {
       "Whole number from 1–60 minutes. Payment is due 60 minutes after approval, capped at appointment start.",
     "ad.settings.hours": "Weekly review hours (WIB)",
     "ad.settings.reviewInactiveNote":
-      "Not active yet. Saved for a future review-deadline workflow. The customer booking calendar currently stays open 09:00–21:00 WIB every day, and pending requests expire at their appointment start time — removing a weekday here does not close bookings.",
+      "Not active yet. Saved for a future review-deadline workflow. The customer booking calendar currently stays open 10:30–22:00 WIB every day, and pending requests expire at their appointment start time — removing a weekday here does not close bookings.",
     "ad.settings.hoursHelp":
       "Write times like 09:00 to 17:00 (WIB). Hours past midnight go on two days, for example 22:00 to 24:00, then 00:00 to 02:00. These hours do not close the customer booking calendar yet.",
     "ad.settings.noHours": "No review hours yet. Add at least one time range.",
@@ -1549,9 +1552,12 @@ export default {
     "loc.addresst": "Address",
     "loc.address": "Jalan Terusan Batubara No. 12, Lantai 2",
     "loc.hourst": "Opening hours",
-    "loc.hours": "Every day · 9:00 AM – 9:00 PM WIB",
+    "loc.hours": "Every day · 10:30 AM – 10:00 PM WIB",
     "loc.phonet": "Phone / WhatsApp",
-    "loc.phone": "+62 895-3247-48530",
+    "loc.phone": "+62 877-7789-2888",
+    "loc.phoneSecondary": "+62 811-3331-232",
+    "loc.phoneAdmin1": "Admin 1",
+    "loc.phoneAdmin2": "Admin 2",
     "loc.directions": "Get directions",
     "loc.whatsapp": "WhatsApp",
     "loc.mapNote": "Loading location map…",

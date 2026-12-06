@@ -336,6 +336,39 @@ onUnmounted(() => {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.fact-phones {
+  display: grid;
+  gap: 0.1rem;
+}
+.fact-phones__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.55rem;
+}
+.fact-phones__label {
+  min-width: 4.5rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+.fact-phones__wa {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+@media (max-width: 360px) {
+  .fact-phones {
+    gap: 0.65rem;
+  }
+  .fact-phones__row {
+    gap: 0 0.75rem;
+  }
+  .fact-phones__label {
+    flex-basis: 100%;
+    min-width: 0;
+    line-height: 1.25;
+  }
+}
 .home-visit .fact-list {
   margin-top: 1.8rem;
 }
@@ -670,10 +703,26 @@ onUnmounted(() => {
             </div>
             <div>
               <dt>{{ tr("loc.phonet") }}</dt>
-              <dd>
-                <a :href="contactInformation.phoneUrl">{{
-                  contactInformation.phone
-                }}</a>
+              <dd class="fact-phones">
+                <span
+                  v-for="entry in contactInformation.phones"
+                  :key="entry.phoneUrl"
+                  class="fact-phones__row"
+                >
+                  <span class="fact-phones__label">{{ entry.label }}</span>
+                  <a :href="entry.phoneUrl">{{ entry.phone }}</a>
+                  <a
+                    v-if="entry.whatsappUrl"
+                    class="fact-phones__wa"
+                    :href="entry.whatsappUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    :aria-label="`${tr('loc.whatsapp')} ${entry.label}`"
+                  >
+                    {{ tr("loc.whatsapp")
+                    }}<span class="sr-only">{{ tr("bookings.newTab") }}</span>
+                  </a>
+                </span>
               </dd>
             </div>
           </dl>
@@ -683,17 +732,19 @@ onUnmounted(() => {
               class="btn btn--primary"
               :href="contactInformation.whatsappUrl"
               target="_blank"
-              rel="noopener"
+              rel="noopener noreferrer"
             >
-              {{ tr("loc.whatsapp") }}
+              {{ tr("loc.whatsapp")
+              }}<span class="sr-only">{{ tr("bookings.newTab") }}</span>
             </a>
             <a
               class="btn btn--ghost"
               :href="contactInformation.directionsUrl"
               target="_blank"
-              rel="noopener"
+              rel="noopener noreferrer"
             >
-              {{ tr("loc.directions") }}
+              {{ tr("loc.directions")
+              }}<span class="sr-only">{{ tr("bookings.newTab") }}</span>
             </a>
           </div>
         </div>

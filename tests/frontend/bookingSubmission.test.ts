@@ -201,7 +201,7 @@ async function completeDetails(
   await wrapper.get<HTMLInputElement>("#f-name").setValue(" Nadia Lestari ");
   await wrapper.get<HTMLInputElement>("#f-phone").setValue("+62 812-3456-7890");
   await wrapper.get('[data-date="2099-09-06"]').trigger("click");
-  await wrapper.get('#f-time input[value="09:00"]').setValue(true);
+  await wrapper.get('#f-time input[value="10:30"]').setValue(true);
   // Unconfirmed pricing renders a static single-guest line; verified multi-guest packages render a select.
   const guestSelect = wrapper.find<HTMLSelectElement>("#f-guests");
   if (guestSelect.exists()) {
@@ -222,7 +222,7 @@ describe("booking submission payload", () => {
       duration: 90,
       extension: "nezuko-regular-extra-60",
       date: "2099-09-06",
-      time: "09:00",
+      time: "10:30",
       guests: 2,
       notes: " Prefer quiet room. ",
       payment_preference: "online",
@@ -247,7 +247,7 @@ describe("booking submission payload", () => {
       duration: 90,
       extension: "nezuko-regular-extra-60",
       date: "2099-09-06",
-      time: "09:00",
+      time: "10:30",
       guests: 2,
       notes: " Prefer quiet room. ",
       payment_preference: "online",
@@ -380,7 +380,7 @@ describe("reviewed booking submission", () => {
           duration: 90,
           extension: "nezuko-regular-extra-60",
           date: "2099-09-06",
-          time: "09:00",
+          time: "10:30",
           guests: 1,
           notes: editedNotes,
           payment_preference: "at_spa",
@@ -525,7 +525,7 @@ describe("reviewed booking submission", () => {
         submissionKey,
         draft: {
           date: "2099-09-06",
-          time: "09:00",
+          time: "10:30",
           guests: 1,
           notes: "Quiet room",
         },
@@ -538,7 +538,7 @@ describe("reviewed booking submission", () => {
         .exists(),
     ).toBe(true);
     expect(
-      wrapper.get<HTMLInputElement>('#f-time input[value="09:00"]').element
+      wrapper.get<HTMLInputElement>('#f-time input[value="10:30"]').element
         .checked,
     ).toBe(true);
     expect(wrapper.get<HTMLTextAreaElement>("#f-notes").element.value).toBe(
@@ -669,9 +669,9 @@ describe("reviewed booking submission", () => {
       .findAll<HTMLInputElement>('#f-time input[type="radio"]')
       .map((item) => item.element.value);
 
-    expect(times).toContain("18:30");
-    expect(times).not.toContain("19:00");
+    expect(times).toContain("19:30");
     expect(times).not.toContain("20:00");
+    expect(times).not.toContain("21:00");
   });
 
   it("offers time choices before a treatment duration is selected", async () => {
@@ -693,14 +693,14 @@ describe("reviewed booking submission", () => {
         .findAll('#f-time input[type="radio"]')
         .map((radio) => radio.attributes("value"));
 
-    expect(times()).toContain("09:00");
-    expect(times()).toContain("20:00");
+    expect(times()).toContain("10:30");
+    expect(times()).toContain("21:00");
 
-    await wrapper.get('#f-time input[value="20:00"]').setValue(true);
+    await wrapper.get('#f-time input[value="21:00"]').setValue(true);
     await wrapper.get('button[data-mode="regular"]').trigger("click");
     await wrapper.get('button[data-duration="90"]').trigger("click");
 
-    expect(times()).not.toContain("20:00");
+    expect(times()).not.toContain("21:00");
     expect(wrapper.find("#f-time input:checked").exists()).toBe(false);
   });
 
@@ -884,7 +884,7 @@ describe("reviewed booking submission", () => {
     await wrapper.get<HTMLInputElement>("#f-name").setValue("Ayu Lestari");
     await wrapper.get<HTMLInputElement>("#f-phone").setValue("  ");
     await wrapper.get('[data-date="2099-09-06"]').trigger("click");
-    await wrapper.get('#f-time input[value="09:00"]').setValue(true);
+    await wrapper.get('#f-time input[value="10:30"]').setValue(true);
 
     await wrapper.get("form").trigger("submit");
     await wrapper.get("[data-booking-confirm]").trigger("click");

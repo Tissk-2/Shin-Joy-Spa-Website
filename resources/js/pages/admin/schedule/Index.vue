@@ -16,8 +16,8 @@ const props = defineProps<{ schedule: AdminScheduleData }>();
 const { tr, language } = useLanguage();
 
 // The working day the timetable always shows; anything outside it widens the view.
-const OPEN_MINUTES = 9 * 60;
-const CLOSE_MINUTES = 21 * 60;
+const OPEN_MINUTES = 10 * 60;
+const CLOSE_MINUTES = 22 * 60;
 
 const jakartaDay = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Asia/Jakarta",

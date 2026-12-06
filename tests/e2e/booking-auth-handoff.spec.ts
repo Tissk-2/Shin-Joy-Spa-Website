@@ -220,7 +220,7 @@ test("booking-context auth layouts and keyboard focus work at 320, 390, and 1440
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/booking?service=nezuko");
-  await pickScheduleAndHandoff(page, "login", futureDate(23), "10:00");
+  await pickScheduleAndHandoff(page, "login", futureDate(23), "10:30");
   await expect(page).toHaveURL(/\/login$/);
 
   for (const viewport of [

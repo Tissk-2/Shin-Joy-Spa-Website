@@ -63,9 +63,9 @@ const schedule = {
           guests: 2,
           packageNameId: "Pijat",
           packageNameEn: "Massage",
-          startsAt: "2026-12-01T03:00:00Z",
-          treatmentEndsAt: "2026-12-01T04:30:00Z",
-          endsAt: "2026-12-01T04:45:00Z",
+          startsAt: "2026-12-01T04:00:00Z",
+          treatmentEndsAt: "2026-12-01T05:30:00Z",
+          endsAt: "2026-12-01T05:45:00Z",
         },
       ],
     },
@@ -130,22 +130,22 @@ describe("room schedule", () => {
       /^Tuesday,? 1 December 2026$/,
     );
     const hours = w.findAll(".admin-timetable__hour").map((h) => h.text());
-    expect(hours[0]).toBe("09:00");
-    expect(hours.at(-1)).toBe("21:00");
+    expect(hours[0]).toBe("10:00");
+    expect(hours.at(-1)).toBe("22:00");
 
     const booking = w.get(
       '[data-schedule-room="A"] [data-schedule-item="booking"]',
     );
     const bookingText = booking.text();
-    expect(bookingText).toContain("10:00");
-    expect(bookingText).toContain("11:30");
-    expect(bookingText).toContain("cleaning until 11:45");
+    expect(bookingText).toContain("11:00");
+    expect(bookingText).toContain("12:30");
+    expect(bookingText).toContain("cleaning until 12:45");
     expect(bookingText).toContain("Confirmed");
     expect(bookingText).toContain("Sari");
     expect(bookingText).toContain("2 guests");
     expect(bookingText).toContain("Massage");
     expect(booking.get('a[href="/admin/bookings/SJ-ONE"]').exists()).toBe(true);
-    // 10:00 to 11:45 on a 09:00 to 21:00 scale.
+    // 11:00 to 12:45 on a 10:00 to 22:00 scale.
     expect(booking.attributes("style")).toContain("left: 8.333");
     expect(booking.attributes("style")).toContain("width: 14.58");
     expect(booking.classes()).toContain("admin-slot--confirmed");
@@ -283,7 +283,7 @@ describe("room schedule", () => {
       expect(w.get("h1").text()).toBe("Jadwal");
       expect(
         w.get('[data-schedule-room="A"] [data-schedule-item="booking"]').text(),
-      ).toContain("10.00");
+      ).toContain("11.00");
       const unassigned = w.get("[data-schedule-unassigned]").text();
       expect(unassigned).toContain("14.00");
       expect(unassigned).not.toContain("14:00");
@@ -302,7 +302,7 @@ describe("room schedule", () => {
               kind: "block",
               id: 22,
               reason: "Late maintenance",
-              startsAt: "2026-12-01T14:30:00Z", // 21:30 WIB
+              startsAt: "2026-12-01T15:30:00Z", // 22:30 WIB
               endsAt: "2026-12-01T16:30:00Z", // 23:30 WIB
             },
           ],

@@ -96,13 +96,13 @@ class BookingAvailabilityTest extends TestCase
         app(RoomAvailabilityQuery::class)->forSelection($this->selection());
     }
 
-    public function test_success_has_redacted_aggregate_projection_23_starts_and_preserves_occupied_slots(): void
+    public function test_success_has_redacted_aggregate_projection_22_starts_and_preserves_occupied_slots(): void
     {
         $room = $this->fixture();
-        RoomBlock::create(['room_id' => $room->id, 'starts_at' => '2026-10-26 02:00:00', 'ends_at' => '2026-10-26 03:00:00', 'reason' => 'Secret maintenance']);
+        RoomBlock::create(['room_id' => $room->id, 'starts_at' => '2026-10-26 03:30:00', 'ends_at' => '2026-10-26 04:30:00', 'reason' => 'Secret maintenance']);
         $this->room('small', 2);
         $response = $this->getJson($this->url());
-        $response->assertOk()->assertHeader('Cache-Control', 'no-store, private')->assertJsonCount(23, 'slots');
+        $response->assertOk()->assertHeader('Cache-Control', 'no-store, private')->assertJsonCount(22, 'slots');
         $data = $response->json();
         $this->assertSame(['generated_at', 'slots'], array_keys($data));
         $this->assertSame('2026-10-25T23:00:00.123456Z', $data['generated_at']);
@@ -110,8 +110,8 @@ class BookingAvailabilityTest extends TestCase
         $this->assertArrayNotHasKey('rooms', $data['slots'][0]);
         $this->assertArrayNotHasKey('waiting_requests_count', $data['slots'][0]);
         $this->assertFalse($data['slots'][0]['has_waiting_requests']);
-        $this->assertSame('2026-10-26T02:00:00.000000Z', $data['slots'][0]['start_at']);
-        $this->assertSame('2026-10-26T13:00:00.000000Z', $data['slots'][22]['start_at']);
+        $this->assertSame('2026-10-26T03:30:00.000000Z', $data['slots'][0]['start_at']);
+        $this->assertSame('2026-10-26T14:00:00.000000Z', $data['slots'][21]['start_at']);
         $this->assertSame(1, $data['slots'][0]['available_rooms']);
         $this->assertSame(2, $data['slots'][0]['total_rooms']);
         $this->assertSame(2, $data['slots'][2]['available_rooms']);
@@ -168,7 +168,7 @@ class BookingAvailabilityTest extends TestCase
         $this->assertInvalid($this->selection(['service' => 'LOCAL']), 'service');
         $this->actingAs(User::factory()->create())->getJson($this->url(['service' => 'LOCAL']))
             ->assertUnprocessable()->assertJsonValidationErrors('service');
-        $this->getJson($this->url())->assertOk()->assertJsonCount(23, 'slots');
+        $this->getJson($this->url())->assertOk()->assertJsonCount(22, 'slots');
     }
 
     public function test_room_type_selection_is_exact_under_case_insensitive_database_comparison(): void
@@ -199,8 +199,8 @@ class BookingAvailabilityTest extends TestCase
         $this->fixture();
         $extension = ServiceExtension::create(['service_id' => $this->variant->service_id, 'code' => 'extra', 'treatment_mode' => 'regular', 'duration_minutes' => 60, 'price_idr' => 999, 'display_order' => 0, 'is_active' => true, 'published_at' => now()]);
         $result = app(RoomAvailabilityQuery::class)->forSelection($this->selection(['extension' => 'extra']));
-        $this->assertCount(21, $result['slots']);
-        $this->assertSame('2026-10-26T12:00:00.000000Z', $result['slots'][20]['start_at']);
+        $this->assertCount(20, $result['slots']);
+        $this->assertSame('2026-10-26T13:00:00.000000Z', $result['slots'][19]['start_at']);
         foreach ([['is_active' => false], ['published_at' => null], ['treatment_mode' => 'double_therapist'], ['duration_minutes' => 0], ['duration_minutes' => 721]] as $change) {
             $extension->update($change);
             $this->assertInvalid($this->selection(['extension' => 'extra']), 'extension');
@@ -218,20 +218,20 @@ class BookingAvailabilityTest extends TestCase
     {
         $this->fixture();
         $query = app(RoomAvailabilityQuery::class);
-        $this->assertCount(23, $query->forSelection($this->selection(['date' => '2026-10-28']))['slots']);
+        $this->assertCount(22, $query->forSelection($this->selection(['date' => '2026-10-28']))['slots']);
         foreach (['2026-10-25', '2026-10-29'] as $date) {
             $this->assertInvalid($this->selection(['date' => $date]), 'date');
         }
-        foreach (['2026-10-26 02:00:00 UTC' => 22, '2026-10-26 01:59:59.999999 UTC' => 23] as $now => $count) {
+        foreach (['2026-10-26 03:30:00 UTC' => 21, '2026-10-26 03:29:59.999999 UTC' => 22] as $now => $count) {
             CarbonImmutable::setTestNow($now);
             $this->assertCount($count, $query->forSelection($this->selection())['slots']);
         }
         BookingSettings::whereKey(1)->update(['minimum_lead_minutes' => 30]);
-        CarbonImmutable::setTestNow('2026-10-26 01:30:00 UTC');
-        $this->assertCount(23, $query->forSelection($this->selection())['slots']);
-        CarbonImmutable::setTestNow('2026-10-26 01:30:00.000001 UTC');
+        CarbonImmutable::setTestNow('2026-10-26 03:00:00 UTC');
         $this->assertCount(22, $query->forSelection($this->selection())['slots']);
-        CarbonImmutable::setTestNow('2026-10-26 14:00:00 UTC');
+        CarbonImmutable::setTestNow('2026-10-26 03:00:00.000001 UTC');
+        $this->assertCount(21, $query->forSelection($this->selection())['slots']);
+        CarbonImmutable::setTestNow('2026-10-26 15:00:00 UTC');
         $this->assertSame([], $query->forSelection($this->selection())['slots']);
     }
 
@@ -249,7 +249,7 @@ class BookingAvailabilityTest extends TestCase
     public function test_terminal_rollout_absent_is_conservative_partial_fails_even_without_rooms(): void
     {
         $room = $this->fixture();
-        RoomBlock::create(['room_id' => $room->id, 'starts_at' => '2026-10-26 02:00:00', 'ends_at' => '2026-10-26 03:00:00', 'reason' => 'Secret']);
+        RoomBlock::create(['room_id' => $room->id, 'starts_at' => '2026-10-26 03:30:00', 'ends_at' => '2026-10-26 04:30:00', 'reason' => 'Secret']);
         Schema::drop('room_block_terminations');
         $this->assertFalse(app(RoomAvailabilityQuery::class)->forSelection($this->selection())['slots'][0]['rooms'][0]['available']);
         Schema::create('room_block_terminations', fn ($table) => $table->id());
@@ -262,7 +262,7 @@ class BookingAvailabilityTest extends TestCase
         $this->fixture();
         Schema::drop('schedule_guards');
         Schema::drop('staff_access_guards');
-        $this->assertCount(23, app(RoomAvailabilityQuery::class)->forSelection($this->selection())['slots']);
+        $this->assertCount(22, app(RoomAvailabilityQuery::class)->forSelection($this->selection())['slots']);
         foreach ([['services', 'display_order'], ['service_extensions', 'display_order'], ['service_variants', 'duration_minutes'],
             ['rooms', 'cleaning_minutes'], ['room_reservations', 'released_at'], ['room_reservations', 'booking_id'],
             ['bookings', 'starts_at'], ['bookings', 'treatment_ends_at'], ['bookings', 'service_variant_id'],
@@ -278,9 +278,9 @@ class BookingAvailabilityTest extends TestCase
         $room = $this->fixture();
         $room->update(['is_active' => false]);
         $slots = app(RoomAvailabilityQuery::class)->forSelection($this->selection())['slots'];
-        $this->assertCount(23, $slots);
+        $this->assertCount(22, $slots);
         $this->assertSame([], $slots[0]['rooms']);
-        CarbonImmutable::setTestNow('2026-10-26 14:00:00 UTC');
+        CarbonImmutable::setTestNow('2026-10-26 15:00:00 UTC');
         $this->assertSame([], app(RoomAvailabilityQuery::class)->forSelection($this->selection())['slots']);
         Schema::table('room_blocks', fn ($table) => $table->renameColumn('ends_at', 'missing_ends_at'));
         $this->assertUnavailable();
@@ -351,18 +351,18 @@ class BookingAvailabilityTest extends TestCase
     public function test_corrupt_original_intervals_fail_even_when_cutoff_leaves_no_starts(): void
     {
         $room = $this->fixture();
-        $block = RoomBlock::create(['room_id' => $room->id, 'starts_at' => '2026-10-26 03:00:00', 'ends_at' => '2026-10-26 04:00:00', 'reason' => 'Private']);
-        CarbonImmutable::setTestNow('2026-10-26 14:00:00 UTC');
-        foreach ([['starts_at' => '2026-10-26 04:00:00', 'ends_at' => '2026-10-26 03:00:00'],
-            ['starts_at' => '2026-10-26 03:00:00', 'ends_at' => '2026-10-26 04:99:00'],
-            ['starts_at' => '2026-10-26 03:00:00', 'ends_at' => '2026-10-26 03:00:00']] as $change) {
+        $block = RoomBlock::create(['room_id' => $room->id, 'starts_at' => '2026-10-26 04:00:00', 'ends_at' => '2026-10-26 05:00:00', 'reason' => 'Private']);
+        CarbonImmutable::setTestNow('2026-10-26 15:00:00 UTC');
+        foreach ([['starts_at' => '2026-10-26 05:00:00', 'ends_at' => '2026-10-26 04:00:00'],
+            ['starts_at' => '2026-10-26 04:00:00', 'ends_at' => '2026-10-26 05:99:00'],
+            ['starts_at' => '2026-10-26 04:00:00', 'ends_at' => '2026-10-26 04:00:00']] as $change) {
             DB::table('room_blocks')->where('id', $block->id)->update($change);
             $this->assertUnavailable();
         }
         $block->delete();
         RoomReservation::create(['room_id' => $room->id, 'booking_id' => Booking::factory()->create()->id,
-            'starts_at' => '2026-10-26 04:00:00', 'treatment_ends_at' => '2026-10-26 05:00:00',
-            'ends_at' => '2026-10-26 03:00:00', 'cleaning_minutes' => 0]);
+            'starts_at' => '2026-10-26 05:00:00', 'treatment_ends_at' => '2026-10-26 06:00:00',
+            'ends_at' => '2026-10-26 04:00:00', 'cleaning_minutes' => 0]);
         $this->assertUnavailable();
     }
 
@@ -376,26 +376,26 @@ class BookingAvailabilityTest extends TestCase
     public function test_cancel_future_and_fractional_end_now_match_interval_and_preserve_elapsed_occupancy(): void
     {
         $room = $this->fixture();
-        $block = RoomBlock::create(['room_id' => $room->id, 'starts_at' => '2026-10-26 02:00:00', 'ends_at' => '2026-10-26 03:00:00', 'reason' => 'Private']);
+        $block = RoomBlock::create(['room_id' => $room->id, 'starts_at' => '2026-10-26 03:30:00', 'ends_at' => '2026-10-26 04:30:00', 'reason' => 'Private']);
         $terminal = ['room_block_id' => $block->id, 'kind' => 'cancel_future', 'occurred_at' => '2026-10-26 01:00:00.000000',
             'reason' => 'Private terminal', 'actor_user_id' => null, 'actor_name' => 'Private actor', 'actor_role' => 'owner',
-            'room_id' => $room->id, 'original_starts_at' => '2026-10-26 02:00:00', 'original_ends_at' => '2026-10-26 03:00:00',
+            'room_id' => $room->id, 'original_starts_at' => '2026-10-26 03:30:00', 'original_ends_at' => '2026-10-26 04:30:00',
             'original_reason' => 'Private maintenance', 'previous_version' => 1, 'resulting_version' => 2];
         DB::table('room_block_terminations')->insert($terminal);
         $query = app(RoomAvailabilityQuery::class);
         $this->assertTrue($query->forSelection($this->selection())['slots'][0]['rooms'][0]['available']);
-        DB::table('room_block_terminations')->update(['kind' => 'end_now', 'occurred_at' => '2026-10-26 02:00:00.500000']);
+        DB::table('room_block_terminations')->update(['kind' => 'end_now', 'occurred_at' => '2026-10-26 03:30:00.500000']);
         $result = $query->forSelection($this->selection());
         $this->assertFalse($result['slots'][0]['rooms'][0]['available']);
         $this->assertTrue($result['slots'][1]['rooms'][0]['available']);
         foreach (array_slice($result['slots'], 0, 3) as $slot) {
             $this->assertSame($query->forInterval($this->variant, 1, CarbonImmutable::parse($slot['start_at']), 60), $slot['rooms']);
         }
-        DB::table('room_block_terminations')->update(['kind' => 'end_now', 'occurred_at' => '2026-10-26 02:00:00.000000']);
+        DB::table('room_block_terminations')->update(['kind' => 'end_now', 'occurred_at' => '2026-10-26 03:30:00.000000']);
         $this->assertTrue($query->forSelection($this->selection())['slots'][0]['rooms'][0]['available']);
-        CarbonImmutable::setTestNow('2026-10-26 14:00:00 UTC');
+        CarbonImmutable::setTestNow('2026-10-26 15:00:00 UTC');
         foreach ([['kind' => 'invalid'], ['kind' => 'end_now', 'occurred_at' => 'bad private timestamp'],
-            ['kind' => 'end_now', 'occurred_at' => '2026-10-26 03:00:00.000000']] as $change) {
+            ['kind' => 'end_now', 'occurred_at' => '2026-10-26 04:30:00.000000']] as $change) {
             DB::table('room_block_terminations')->update($change);
             $this->assertUnavailable();
         }
@@ -413,8 +413,8 @@ class BookingAvailabilityTest extends TestCase
         $this->assertSame(['room'], array_column($rooms, 'code'));
         $this->assertSame([], $query->forSelection($this->selection(['guests' => 3, 'room_type' => 'vip']))['slots'][0]['rooms']);
         $hold = RoomReservation::create(['room_id' => $room->id, 'booking_id' => Booking::factory()->create(['status' => 'cancelled'])->id,
-            'starts_at' => '2026-10-26 02:00:00', 'treatment_ends_at' => '2026-10-26 03:00:00',
-            'ends_at' => '2026-10-26 03:15:00', 'cleaning_minutes' => 15]);
+            'starts_at' => '2026-10-26 03:30:00', 'treatment_ends_at' => '2026-10-26 04:30:00',
+            'ends_at' => '2026-10-26 04:45:00', 'cleaning_minutes' => 15]);
         $this->assertFalse($query->forSelection($this->selection(['guests' => 3, 'room_type' => 'standard']))['slots'][0]['rooms'][0]['available']);
         $hold->update(['released_at' => '2026-10-26 01:00:00']);
         $this->assertTrue($query->forSelection($this->selection(['guests' => 3, 'room_type' => 'standard']))['slots'][0]['rooms'][0]['available']);
@@ -425,16 +425,16 @@ class BookingAvailabilityTest extends TestCase
         $this->fixture();
         CarbonImmutable::setTestNow('2028-02-28 23:00:00 UTC');
         $result = app(RoomAvailabilityQuery::class)->forSelection($this->selection(['date' => '2028-02-29']));
-        $this->assertCount(23, $result['slots']);
-        $this->assertTrue($result['slots'][22]['rooms'][0]['available']);
+        $this->assertCount(22, $result['slots']);
+        $this->assertTrue($result['slots'][21]['rooms'][0]['available']);
     }
 
     public function test_reads_are_batched_read_only_and_match_interval_with_room_cleaning(): void
     {
         $room = $this->fixture();
         $this->room('small', 2, ['cleaning_minutes' => 0]);
-        $block = RoomBlock::create(['room_id' => $room->id, 'starts_at' => '2026-10-26 03:00:00', 'ends_at' => '2026-10-26 04:00:00', 'reason' => 'Secret']);
-        RoomReservation::create(['room_id' => $room->id, 'booking_id' => Booking::factory()->create(['status' => 'cancelled'])->id, 'starts_at' => '2026-10-26 05:00:00', 'treatment_ends_at' => '2026-10-26 06:00:00', 'ends_at' => '2026-10-26 06:15:00', 'cleaning_minutes' => 15]);
+        $block = RoomBlock::create(['room_id' => $room->id, 'starts_at' => '2026-10-26 04:30:00', 'ends_at' => '2026-10-26 05:30:00', 'reason' => 'Secret']);
+        RoomReservation::create(['room_id' => $room->id, 'booking_id' => Booking::factory()->create(['status' => 'cancelled'])->id, 'starts_at' => '2026-10-26 06:30:00', 'treatment_ends_at' => '2026-10-26 07:30:00', 'ends_at' => '2026-10-26 07:45:00', 'cleaning_minutes' => 15]);
         Booking::factory()->create();
         $user = User::factory()->create();
         $tables = ['bookings', 'booking_settings', 'room_blocks', 'room_reservations', 'room_block_terminations', 'schedule_guards', 'staff_access_guards'];
@@ -496,16 +496,16 @@ class BookingAvailabilityTest extends TestCase
             'published_at' => now(),
         ]);
 
-        // Slot 0 = 09:00 WIB (02:00 UTC), 60 min treatment -> ends 03:00 UTC, +15m cleaning = 03:15 UTC.
-        // Slot 3 = 10:30 WIB (03:30 UTC), 60 min treatment -> ends 04:30 UTC, +15m cleaning = 04:45 UTC.
+        // Slot 0 = 10:30 WIB (03:30 UTC), 60 min treatment -> ends 04:30 UTC, +15m cleaning = 04:45 UTC.
+        // Slot 3 = 12:00 WIB (05:00 UTC), 60 min treatment -> ends 06:00 UTC, +15m cleaning = 06:15 UTC.
         $makePending = fn (array $overrides = []): Booking => Booking::factory()->create([
             'status' => 'pending',
             'service_id' => $this->variant->service_id,
             'service_variant_id' => $this->variant->id,
             'guests' => 1,
             'requested_room_type' => null,
-            'starts_at' => '2026-10-26 02:00:00',
-            'treatment_ends_at' => '2026-10-26 03:00:00',
+            'starts_at' => '2026-10-26 03:30:00',
+            'treatment_ends_at' => '2026-10-26 04:30:00',
             ...$overrides,
         ]);
 
@@ -514,9 +514,9 @@ class BookingAvailabilityTest extends TestCase
 
         // Noise that must NOT count for slot 0:
         // - adjacent pending booking ending 15 min before slot 0 starts (no cleaning overlap)
-        $makePending(['starts_at' => '2026-10-26 00:45:00', 'treatment_ends_at' => '2026-10-26 01:45:00']);
-        // - adjacent pending booking starting exactly when slot 0 cleaning finishes (03:15 UTC)
-        $makePending(['starts_at' => '2026-10-26 03:15:00', 'treatment_ends_at' => '2026-10-26 04:15:00']);
+        $makePending(['starts_at' => '2026-10-26 02:15:00', 'treatment_ends_at' => '2026-10-26 03:15:00']);
+        // - adjacent pending booking starting exactly when slot 0 cleaning finishes (04:45 UTC)
+        $makePending(['starts_at' => '2026-10-26 04:45:00', 'treatment_ends_at' => '2026-10-26 05:45:00']);
         // - incompatible variant (not linked to any room)
         $makePending(['service_variant_id' => $otherVariant->id]);
         // - group too large for every eligible room
@@ -535,9 +535,9 @@ class BookingAvailabilityTest extends TestCase
         RoomReservation::create([
             'room_id' => $unlinkedRoom->id,
             'booking_id' => $alreadyHeld->id,
-            'starts_at' => '2026-10-26 02:00:00',
-            'treatment_ends_at' => '2026-10-26 03:00:00',
-            'ends_at' => '2026-10-26 03:15:00',
+            'starts_at' => '2026-10-26 03:30:00',
+            'treatment_ends_at' => '2026-10-26 04:30:00',
+            'ends_at' => '2026-10-26 04:45:00',
             'cleaning_minutes' => 15,
         ]);
 
@@ -549,9 +549,9 @@ class BookingAvailabilityTest extends TestCase
         $this->assertFalse($staffBelow['has_waiting_requests']);
         $this->assertSame(1, $staffBelow['waiting_requests_count']);
 
-        // Add a 2nd pending booking overlapping only via cleaning tail (starts 03:14:59 < 03:15:00).
+        // Add a 2nd pending booking overlapping only via cleaning tail (starts 04:44:59 < 04:45:00).
         // Now 2 pending >= 2 free rooms -> contested!
-        $cleaningOverlap = $makePending(['starts_at' => '2026-10-26 03:14:59', 'treatment_ends_at' => '2026-10-26 04:14:59']);
+        $cleaningOverlap = $makePending(['starts_at' => '2026-10-26 04:44:59', 'treatment_ends_at' => '2026-10-26 05:44:59']);
         $guestAt = $query->forSelection($this->selection(), false)['slots'][0];
         $staffAt = $query->forSelection($this->selection(), true)['slots'][0];
         $this->assertTrue($guestAt['has_waiting_requests']);
@@ -559,16 +559,16 @@ class BookingAvailabilityTest extends TestCase
         $this->assertTrue($staffAt['has_waiting_requests']);
         $this->assertSame(2, $staffAt['waiting_requests_count']);
 
-        // Also test cleaning overlap on the leading side: pending ends 01:45:01 (+15m = 02:00:01 > 02:00:00).
+        // Also test cleaning overlap on the leading side: pending ends 03:15:01 (+15m = 03:30:01 > 03:30:00).
         $cleaningOverlap->delete();
-        $makePending(['starts_at' => '2026-10-26 00:45:01', 'treatment_ends_at' => '2026-10-26 01:45:01']);
+        $makePending(['starts_at' => '2026-10-26 02:15:01', 'treatment_ends_at' => '2026-10-26 03:15:01']);
         $staffLeading = $query->forSelection($this->selection(), true)['slots'][0];
         $this->assertTrue($staffLeading['has_waiting_requests']);
         $this->assertSame(2, $staffLeading['waiting_requests_count']);
 
         // When both rooms are occupied (0 free), the slot is full and has_waiting_requests is false.
         foreach ([$roomA, $roomB] as $room) {
-            RoomBlock::create(['room_id' => $room->id, 'starts_at' => '2026-10-26 02:00:00', 'ends_at' => '2026-10-26 03:00:00', 'reason' => 'Full']);
+            RoomBlock::create(['room_id' => $room->id, 'starts_at' => '2026-10-26 03:30:00', 'ends_at' => '2026-10-26 04:30:00', 'reason' => 'Full']);
         }
         $guestFull = $query->forSelection($this->selection(), false)['slots'][0];
         $staffFull = $query->forSelection($this->selection(), true)['slots'][0];
@@ -582,27 +582,27 @@ class BookingAvailabilityTest extends TestCase
         $roomA = $this->fixture(); // 2026-10-25 23:00 UTC = 2026-10-26 06:00 WIB; horizon 2 days -> Oct 26, 27, 28
         $roomB = $this->room('second', 2);
 
-        // Oct 26: completely blocked across both rooms (09:00–21:00 WIB = 02:00–14:00 UTC) -> FULL.
+        // Oct 26: completely blocked across both rooms (10:30–22:00 WIB = 03:30–15:00 UTC) -> FULL.
         foreach ([$roomA, $roomB] as $room) {
             RoomBlock::create([
                 'room_id' => $room->id,
-                'starts_at' => '2026-10-26 02:00:00',
-                'ends_at' => '2026-10-26 14:00:00',
+                'starts_at' => '2026-10-26 03:30:00',
+                'ends_at' => '2026-10-26 15:00:00',
                 'reason' => 'Full day maintenance',
             ]);
         }
 
-        // Oct 27: roomA blocked all day, roomB blocked until 13:00 UTC -> 20:00 WIB (13:00 UTC) is still free -> NOT full.
+        // Oct 27: roomA blocked all day, roomB blocked until 14:00 UTC -> 21:00 WIB (14:00 UTC) is still free -> NOT full.
         RoomBlock::create([
             'room_id' => $roomA->id,
-            'starts_at' => '2026-10-27 02:00:00',
-            'ends_at' => '2026-10-27 14:00:00',
+            'starts_at' => '2026-10-27 03:30:00',
+            'ends_at' => '2026-10-27 15:00:00',
             'reason' => 'Room A full',
         ]);
         RoomBlock::create([
             'room_id' => $roomB->id,
-            'starts_at' => '2026-10-27 02:00:00',
-            'ends_at' => '2026-10-27 13:00:00',
+            'starts_at' => '2026-10-27 03:30:00',
+            'ends_at' => '2026-10-27 14:00:00',
             'reason' => 'Room B almost full',
         ]);
 
@@ -610,8 +610,8 @@ class BookingAvailabilityTest extends TestCase
         foreach ([$roomA, $roomB] as $room) {
             RoomBlock::create([
                 'room_id' => $room->id,
-                'starts_at' => '2026-10-29 02:00:00',
-                'ends_at' => '2026-10-29 14:00:00',
+                'starts_at' => '2026-10-29 03:30:00',
+                'ends_at' => '2026-10-29 15:00:00',
                 'reason' => 'Outside horizon',
             ]);
         }
@@ -667,7 +667,7 @@ class BookingAvailabilityTest extends TestCase
         DB::disableQueryLog();
 
         // Today after closing (0 valid slots left) is not marked full.
-        CarbonImmutable::setTestNow('2026-10-26 14:00:00 UTC');
+        CarbonImmutable::setTestNow('2026-10-26 15:00:00 UTC');
         $this->actingAs($user)
             ->getJson('/booking/availability/month?'.http_build_query($monthParams))
             ->assertOk()

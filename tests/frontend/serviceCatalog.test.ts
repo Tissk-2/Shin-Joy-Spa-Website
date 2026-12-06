@@ -380,7 +380,7 @@ describe("authenticated package booking", () => {
     await wrapper.get('button[data-duration="90"]').trigger("click");
     await wrapper.get('input[value="nezuko-regular-extra-60"]').setValue(true);
     await wrapper.get('[data-date="2099-09-06"]').trigger("click");
-    await wrapper.get('#f-time input[value="09:00"]').setValue(true);
+    await wrapper.get('#f-time input[value="10:30"]').setValue(true);
     await wrapper.get("form").trigger("submit");
     expect(wrapper.text()).toContain("No reservation has been submitted yet");
     expect(wrapper.text()).toContain("Edit details");

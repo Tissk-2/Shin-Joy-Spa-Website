@@ -80,8 +80,8 @@ class RoomAssignmentAuditTest extends TestCase
         $service = $this->ready();
         $room = Room::query()->where('code', 'room')->firstOrFail();
 
-        $this->booking('SJ-OK', BookingStatus::Pending, '2026-11-10 05:00:00', '2026-11-10', '09:00', ['guests' => 2]);
-        $this->booking('SJ-TYPE', BookingStatus::Pending, '2026-11-10 05:00:00', '2026-11-10', '10:00', [
+        $this->booking('SJ-OK', BookingStatus::Pending, '2026-11-10 05:00:00', '2026-11-10', '10:30', ['guests' => 2]);
+        $this->booking('SJ-TYPE', BookingStatus::Pending, '2026-11-10 05:00:00', '2026-11-10', '10:30', [
             'guests' => 2, 'requested_room_type' => 'vip',
         ]);
         $this->booking('SJ-ORPHAN', BookingStatus::Pending, '2026-11-10 05:00:00', '2026-11-10', '11:00', [
@@ -102,7 +102,7 @@ class RoomAssignmentAuditTest extends TestCase
         $this->booking('SJ-ENDED', BookingStatus::Pending, '2026-11-06 00:00:00', '2026-11-06', '14:00');
 
         $this->assertSame([
-            '[pending] Booking SJ-TYPE on 2026-11-10 10:00 WIB has no offered treatment or active compatible room for 2 guests; approval will be refused.',
+            '[pending] Booking SJ-TYPE on 2026-11-10 10:30 WIB has no offered treatment or active compatible room for 2 guests; approval will be refused.',
             '[pending] Booking SJ-ORPHAN on 2026-11-10 11:00 WIB has no catalog treatment or an invalid group or duration; approval will be refused. Decline it and record a new booking.',
             '[pending] Booking SJ-RETIRED on 2026-11-10 12:00 WIB has no offered treatment or active compatible room for 1 guest; approval will be refused.',
         ], (new RoomAssignmentAudit)->pendingIssues(CarbonImmutable::now()));
@@ -140,14 +140,14 @@ class RoomAssignmentAuditTest extends TestCase
         $this->booking('SJ-NEED', BookingStatus::Confirmed, '2026-11-10 05:00:00', '2026-11-10', '12:00', ['guests' => 2]);
         $blocker = $this->booking('SJ-BLOCKER', BookingStatus::Confirmed, '2026-11-10 04:30:00', '2026-11-10', '11:00');
         $this->reserve($suite, $blocker, '2026-11-10 04:30:00', '2026-11-10 07:00:00');
-        $this->booking('SJ-LOST', BookingStatus::Confirmed, '2026-11-11 03:00:00', '2026-11-11', '10:00', [
+        $this->booking('SJ-LOST', BookingStatus::Confirmed, '2026-11-11 03:30:00', '2026-11-11', '10:30', [
             'service_variant_id' => null,
         ]);
         // Review additions: a real catalog booking that forInterval() rejects as input, and one no room can hold.
-        $this->booking('SJ-BADTYPE', BookingStatus::Confirmed, '2026-11-12 03:00:00', '2026-11-12', '10:00', [
+        $this->booking('SJ-BADTYPE', BookingStatus::Confirmed, '2026-11-12 03:30:00', '2026-11-12', '10:30', [
             'requested_room_type' => '!!',
         ]);
-        $this->booking('SJ-NOFIT', BookingStatus::Confirmed, '2026-11-13 03:00:00', '2026-11-13', '10:00', [
+        $this->booking('SJ-NOFIT', BookingStatus::Confirmed, '2026-11-13 03:30:00', '2026-11-13', '10:30', [
             'guests' => 2, 'requested_room_type' => 'vip',
         ]);
 
@@ -160,9 +160,9 @@ class RoomAssignmentAuditTest extends TestCase
         $output = Artisan::output();
         $this->assertStringContainsString('Bookings that need a room: 4', $output);
         $this->assertStringContainsString('- Booking SJ-NEED on 2026-11-10 12:00 WIB, 2 guests: free rooms room; busy rooms suite.', $output);
-        $this->assertStringContainsString('- Booking SJ-LOST on 2026-11-11 10:00 WIB has no catalog treatment or an invalid group or duration. Cancel it and record a new booking.', $output);
-        $this->assertStringContainsString('- Booking SJ-BADTYPE on 2026-11-12 10:00 WIB has no catalog treatment or an invalid group or duration. Cancel it and record a new booking.', $output);
-        $this->assertStringContainsString('- Booking SJ-NOFIT on 2026-11-13 10:00 WIB, 2 guests: no offered treatment or active compatible room. Cancel it and record a new booking.', $output);
+        $this->assertStringContainsString('- Booking SJ-LOST on 2026-11-11 10:30 WIB has no catalog treatment or an invalid group or duration. Cancel it and record a new booking.', $output);
+        $this->assertStringContainsString('- Booking SJ-BADTYPE on 2026-11-12 10:30 WIB has no catalog treatment or an invalid group or duration. Cancel it and record a new booking.', $output);
+        $this->assertStringContainsString('- Booking SJ-NOFIT on 2026-11-13 10:30 WIB, 2 guests: no offered treatment or active compatible room. Cancel it and record a new booking.', $output);
         $this->assertStringContainsString('Conflicts: 0', $output);
         // Review fix: no internal task codes in operator output.
         $this->assertStringContainsString('To assign one, rerun with --booking=REFERENCE --room=CODE to check it, then add --apply. This report changes nothing.', $output);
@@ -201,7 +201,7 @@ class RoomAssignmentAuditTest extends TestCase
         ]);
 
         // Disabled extension is caught as unavailable treatment.
-        $this->booking('SJ-EXT', BookingStatus::Pending, '2026-11-10 03:00:00', '2026-11-10', '10:00', [
+        $this->booking('SJ-EXT', BookingStatus::Pending, '2026-11-10 03:30:00', '2026-11-10', '10:30', [
             'service_extension_id' => $extension->id,
             'extension_choice_code' => 'retired-ext',
             'extension_duration_minutes' => 30,
@@ -209,15 +209,15 @@ class RoomAssignmentAuditTest extends TestCase
             'total_duration_minutes' => 90,
         ]);
 
-        // Treatment finishing past 21:00 WIB (20:00 + 90m) is caught as invalid schedule.
-        $this->booking('SJ-LATE', BookingStatus::Pending, '2026-11-10 13:00:00', '2026-11-10', '20:00', [
+        // Treatment finishing past 22:00 WIB (21:00 + 90m) is caught as invalid schedule.
+        $this->booking('SJ-LATE', BookingStatus::Pending, '2026-11-10 14:00:00', '2026-11-10', '21:00', [
             'total_duration_minutes' => 90,
         ]);
 
         $pendingIssues = (new RoomAssignmentAudit)->pendingIssues(CarbonImmutable::now());
         $this->assertSame([
-            '[pending] Booking SJ-EXT on 2026-11-10 10:00 WIB has no offered treatment or active compatible room for 1 guest; approval will be refused.',
-            '[pending] Booking SJ-LATE on 2026-11-10 20:00 WIB has no catalog treatment or an invalid group or duration; approval will be refused. Decline it and record a new booking.',
+            '[pending] Booking SJ-EXT on 2026-11-10 10:30 WIB has no offered treatment or active compatible room for 1 guest; approval will be refused.',
+            '[pending] Booking SJ-LATE on 2026-11-10 21:00 WIB has no catalog treatment or an invalid group or duration; approval will be refused. Decline it and record a new booking.',
         ], $pendingIssues);
 
         // Corrupt room_block_terminations row reports a [conflicts] issue instead of crashing.
@@ -262,7 +262,7 @@ class RoomAssignmentAuditTest extends TestCase
         return $service->refresh();
     }
 
-    private function booking(string $reference, BookingStatus $status, ?string $startsAt, string $date, string $time = '10:00', array $extra = []): Booking
+    private function booking(string $reference, BookingStatus $status, ?string $startsAt, string $date, string $time = '10:30', array $extra = []): Booking
     {
         return Booking::factory()->create([
             'reference' => $reference,

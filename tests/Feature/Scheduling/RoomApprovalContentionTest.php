@@ -59,8 +59,8 @@ class RoomApprovalContentionTest extends TestCase
             $this->assertSame(1, DB::table('booking_status_changes')->count());
             $row = DB::table('room_reservations')->first();
             $this->assertSame($first->id, $row->booking_id);
-            $this->assertSame('2026-10-25 03:00:00', $row->starts_at);
-            $this->assertSame('2026-10-25 04:45:00', $row->ends_at);
+            $this->assertSame('2026-10-25 03:30:00', $row->starts_at);
+            $this->assertSame('2026-10-25 05:15:00', $row->ends_at);
         } finally {
             foreach ($workers as $worker) {
                 if ($worker->isRunning()) {

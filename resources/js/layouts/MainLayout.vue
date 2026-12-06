@@ -740,7 +740,10 @@ onUnmounted(() => {
                 </svg>
                 <span>{{ contactInformation.address }}</span>
               </li>
-              <li>
+              <li
+                v-for="entry in contactInformation.phones"
+                :key="entry.phoneUrl"
+              >
                 <svg
                   viewBox="0 0 24 24"
                   fill="none"
@@ -753,9 +756,9 @@ onUnmounted(() => {
                     stroke-linejoin="round"
                   />
                 </svg>
-                <a :href="contactInformation.phoneUrl">{{
-                  contactInformation.phone
-                }}</a>
+                <a :href="entry.phoneUrl"
+                  >{{ entry.label }} · {{ entry.phone }}</a
+                >
               </li>
               <li v-if="contactInformation.whatsappUrl">
                 <svg
@@ -773,8 +776,11 @@ onUnmounted(() => {
                 <a
                   :href="contactInformation.whatsappUrl"
                   target="_blank"
-                  rel="noopener"
-                  >{{ tr("loc.whatsapp") }}</a
+                  rel="noopener noreferrer"
+                  >{{ tr("loc.whatsapp") }} ({{ tr("loc.phoneAdmin1") }})<span
+                    class="sr-only"
+                    >{{ tr("bookings.newTab") }}</span
+                  ></a
                 >
               </li>
               <li>

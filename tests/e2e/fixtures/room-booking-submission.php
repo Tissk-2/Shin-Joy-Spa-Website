@@ -28,7 +28,7 @@ if (! in_array($action, ['block', 'unblock', 'inspect'], true)) {
 $room = Room::query()->where('code', 'B3J-A')->sole();
 $customer = User::query()->where('email', 'b3j-customer@example.test')->sole();
 $date = CarbonImmutable::now('Asia/Jakarta')->addDays(2)->startOfDay();
-$start = $date->setTime(9, 0)->utc();
+$start = $date->setTime(10, 30)->utc();
 $blocks = RoomBlock::query()->where('room_id', $room->id)
     ->where('reason', 'B3K synthetic stale submission')->where('starts_at', $start);
 if ($action === 'block') {

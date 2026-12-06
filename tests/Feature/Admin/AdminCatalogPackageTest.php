@@ -598,7 +598,7 @@ class AdminCatalogPackageTest extends TestCase
         $this->assertDatabaseHas('service_variants', ['service_id' => $service->id, 'duration_minutes' => 480]);
     }
 
-    // Guard: a 720-minute extension fits the 09:00–21:00 service day exactly.
+    // Guard: a 690-minute extension fits the 10:30–22:00 service day exactly.
     public function test_save_accepts_an_extension_exactly_at_the_booking_total(): void
     {
         $admin = User::factory()->bookingStaff()->create();
@@ -608,10 +608,10 @@ class AdminCatalogPackageTest extends TestCase
         $this->actingAs($admin)->patch("/admin/catalog/packages/{$service->slug}", [
             ...$this->payload($category),
             'version' => 0,
-            'extensions' => [$this->choice(['code' => 'extra-regular-30', 'durationMinutes' => 720])],
+            'extensions' => [$this->choice(['code' => 'extra-regular-30', 'durationMinutes' => 690])],
         ])->assertStatus(303);
 
-        $this->assertDatabaseHas('service_extensions', ['service_id' => $service->id, 'duration_minutes' => 720]);
+        $this->assertDatabaseHas('service_extensions', ['service_id' => $service->id, 'duration_minutes' => 690]);
     }
 
     // Production break caught: a newly created package slug must stay within the identifier length every booking accepts.

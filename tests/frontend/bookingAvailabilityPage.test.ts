@@ -168,7 +168,7 @@ const data = {
   generated_at: "2099-09-05T12:00:00Z",
   slots: [
     {
-      start_at: "2099-09-06T02:00:00Z",
+      start_at: "2099-09-06T03:30:00Z",
       rooms: [
         {
           code: "A",
@@ -209,7 +209,7 @@ async function pickDate(wrapper: ReturnType<typeof mountPage>, iso: string) {
 }
 async function details(wrapper: ReturnType<typeof mountPage>) {
   await pickDate(wrapper, "2099-09-06");
-  await wrapper.get('#f-time input[value="09:00"]').setValue(true);
+  await wrapper.get('#f-time input[value="10:30"]').setValue(true);
 }
 beforeEach(() => {
   inertia.forms = [];
@@ -231,7 +231,7 @@ describe("booking page availability integration", () => {
     inertia.page.props.locale = "id";
     await wrapper.vm.$nextTick();
     expect(wrapper.get("[data-availability-summary]").text()).toBe(
-      "Tinggal 1 ruangan kosong untuk jam 09:00 WIB.",
+      "Tinggal 1 ruangan kosong untuk jam 10:30 WIB.",
     );
     expect(wrapper.find(".availability-rooms").exists()).toBe(false);
     inertia.page.props.locale = "en";
@@ -249,7 +249,7 @@ describe("booking page availability integration", () => {
       const wrapper = mountPage(enabled);
       await details(wrapper);
       expect(fetch).not.toHaveBeenCalled();
-      expect(wrapper.get("#f-time").text()).toContain("09:00");
+      expect(wrapper.get("#f-time").text()).toContain("10:30");
       expect(wrapper.find("[data-room-availability]").exists()).toBe(false);
       wrapper.unmount();
     },
@@ -259,7 +259,7 @@ describe("booking page availability integration", () => {
     expect(wrapper.findAll('#f-time input[type="radio"]')).toHaveLength(0);
     await details(wrapper);
     expect(wrapper.get("[data-room-availability]").text()).toContain(
-      "Only 1 room left for 09:00 WIB.",
+      "Only 1 room left for 10:30 WIB.",
     );
     expect(wrapper.get("[data-room-availability]").text()).not.toContain(
       "Occupied room",
@@ -307,7 +307,7 @@ describe("booking page availability integration", () => {
         "expected_total_price_idr",
       ].sort(),
     );
-    expect(inertia.posts[0].data.time).toBe("09:00");
+    expect(inertia.posts[0].data.time).toBe("10:30");
     wrapper.unmount();
   });
   it("refresh invalidates review, disables confirmation during loading/error and retains the draft", async () => {
@@ -403,7 +403,7 @@ describe("booking page availability integration", () => {
     expect(wrapper.findAll('#f-time input[type="radio"]')).toHaveLength(0);
     await wrapper.get("[data-availability-refresh]").trigger("click");
     await flushPromises();
-    expect(wrapper.get("#f-time").text()).toContain("09:00");
+    expect(wrapper.get("#f-time").text()).toContain("10:30");
     wrapper.unmount();
   });
   // Staff review 2026-11-26: guests could not see a time was nearly full, and full times vanished.

@@ -392,9 +392,9 @@ class AdminCatalogLifecycleTest extends TestCase
         ]);
         $extension = ServiceExtension::query()->create([
             'service_id' => $service->id,
-            'code' => 'service-day-extra-240',
+            'code' => 'service-day-extra-210',
             'treatment_mode' => 'regular',
-            'duration_minutes' => 240,
+            'duration_minutes' => 210,
             'price_idr' => 50000,
             'is_active' => true,
             'published_at' => null,

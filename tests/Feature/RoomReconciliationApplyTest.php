@@ -43,7 +43,7 @@ class RoomReconciliationApplyTest extends TestCase
     public function test_preview_checks_without_writing(): void
     {
         $this->ready();
-        $this->booking('SJ-NEED', BookingStatus::Confirmed, '2026-11-10 03:00:00', '2026-11-10', '10:00', ['guests' => 2]);
+        $this->booking('SJ-NEED', BookingStatus::Confirmed, '2026-11-10 03:30:00', '2026-11-10', '10:30', ['guests' => 2]);
 
         $sql = [];
         DB::listen(function ($query) use (&$sql): void {
@@ -56,7 +56,7 @@ class RoomReconciliationApplyTest extends TestCase
         ]));
         $this->assertStringContainsString(
             // Review fix: the allocator rechecks the saved schedule and catalog, so the preview must not promise more.
-            'Room big passes the checks for booking SJ-NEED on 2026-11-10 10:00 WIB. Rerun with --apply to assign it; --apply checks everything again under the schedule lock.',
+            'Room big passes the checks for booking SJ-NEED on 2026-11-10 10:30 WIB. Rerun with --apply to assign it; --apply checks everything again under the schedule lock.',
             Artisan::output(),
         );
 
@@ -70,7 +70,7 @@ class RoomReconciliationApplyTest extends TestCase
     public function test_apply_assigns_the_chosen_room_and_keeps_the_booking_unchanged(): void
     {
         $this->ready();
-        $this->booking('SJ-NEED', BookingStatus::Confirmed, '2026-11-10 03:00:00', '2026-11-10', '10:00', ['guests' => 2]);
+        $this->booking('SJ-NEED', BookingStatus::Confirmed, '2026-11-10 03:30:00', '2026-11-10', '10:30', ['guests' => 2]);
 
         Log::spy();
         $before = (array) DB::table('bookings')->where('reference', 'SJ-NEED')->first();
@@ -78,15 +78,15 @@ class RoomReconciliationApplyTest extends TestCase
 
         $this->assertSame(0, Artisan::call('bookings:reconcile-rooms', $options));
         $this->assertStringContainsString(
-            'Assigned room big to booking SJ-NEED on 2026-11-10 10:00 WIB. Status and price are unchanged.',
+            'Assigned room big to booking SJ-NEED on 2026-11-10 10:30 WIB. Status and price are unchanged.',
             Artisan::output(),
         );
 
         $reservation = RoomReservation::query()->sole();
         $this->assertSame('big', $reservation->room->code);
-        $this->assertSame('2026-11-10 03:00:00', $reservation->starts_at->format('Y-m-d H:i:s'));
-        $this->assertSame('2026-11-10 04:30:00', $reservation->treatment_ends_at->format('Y-m-d H:i:s'));
-        $this->assertSame('2026-11-10 04:45:00', $reservation->ends_at->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-11-10 03:30:00', $reservation->starts_at->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-11-10 05:00:00', $reservation->treatment_ends_at->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-11-10 05:15:00', $reservation->ends_at->format('Y-m-d H:i:s'));
         $this->assertNull($reservation->released_at);
 
         $this->assertSame($before, (array) DB::table('bookings')->where('reference', 'SJ-NEED')->first());
@@ -109,9 +109,9 @@ class RoomReconciliationApplyTest extends TestCase
         $small = Room::query()->where('code', 'small')->firstOrFail();
         $big = Room::query()->where('code', 'big')->firstOrFail();
 
-        $hold = $this->booking('SJ-HOLD', BookingStatus::Confirmed, '2026-11-10 03:00:00', '2026-11-10');
-        $this->reserve($big, $hold, '2026-11-10 03:00:00', '2026-11-10 04:45:00');
-        $need = $this->booking('SJ-NEED', BookingStatus::Confirmed, '2026-11-10 03:00:00', '2026-11-10', '10:00', ['guests' => 2]);
+        $hold = $this->booking('SJ-HOLD', BookingStatus::Confirmed, '2026-11-10 03:30:00', '2026-11-10');
+        $this->reserve($big, $hold, '2026-11-10 03:30:00', '2026-11-10 05:15:00');
+        $need = $this->booking('SJ-NEED', BookingStatus::Confirmed, '2026-11-10 03:30:00', '2026-11-10', '10:30', ['guests' => 2]);
 
         $this->assertSame(1, Artisan::call('bookings:reconcile-rooms', [
             '--booking' => 'SJ-NEED',
@@ -152,17 +152,17 @@ class RoomReconciliationApplyTest extends TestCase
             'is_active' => true, 'cleaning_minutes' => 15,
         ]);
 
-        $this->booking('SJ-NEED', BookingStatus::Confirmed, '2026-11-10 03:00:00', '2026-11-10', '10:00', ['guests' => 2]);
-        $this->booking('SJ-PEND', BookingStatus::Pending, '2026-11-11 03:00:00', '2026-11-11');
-        $this->booking('SJ-AWAIT', BookingStatus::AwaitingPayment, '2026-11-12 03:00:00', '2026-11-12');
-        $smallBooking = $this->booking('SJ-SMALL', BookingStatus::Confirmed, '2026-11-13 03:00:00', '2026-11-13');
-        $this->reserve($small, $smallBooking, '2026-11-13 03:00:00', '2026-11-13 04:45:00');
-        $released = $this->booking('SJ-REL', BookingStatus::Confirmed, '2026-11-14 03:00:00', '2026-11-14');
-        $this->reserve($small, $released, '2026-11-14 03:00:00', '2026-11-14 04:45:00', '2026-11-05 00:00:00');
+        $this->booking('SJ-NEED', BookingStatus::Confirmed, '2026-11-10 03:30:00', '2026-11-10', '10:30', ['guests' => 2]);
+        $this->booking('SJ-PEND', BookingStatus::Pending, '2026-11-11 03:30:00', '2026-11-11');
+        $this->booking('SJ-AWAIT', BookingStatus::AwaitingPayment, '2026-11-12 03:30:00', '2026-11-12');
+        $smallBooking = $this->booking('SJ-SMALL', BookingStatus::Confirmed, '2026-11-13 03:30:00', '2026-11-13');
+        $this->reserve($small, $smallBooking, '2026-11-13 03:30:00', '2026-11-13 05:15:00');
+        $released = $this->booking('SJ-REL', BookingStatus::Confirmed, '2026-11-14 03:30:00', '2026-11-14');
+        $this->reserve($small, $released, '2026-11-14 03:30:00', '2026-11-14 05:15:00', '2026-11-05 00:00:00');
         $this->booking('SJ-DONE', BookingStatus::Confirmed, '2026-11-06 00:00:00', '2026-11-06');
-        $this->booking('SJ-LOST', BookingStatus::Confirmed, '2026-11-15 03:00:00', '2026-11-15', '10:00', ['service_variant_id' => null]);
-        $this->booking('SJ-THREE', BookingStatus::Confirmed, '2026-11-16 03:00:00', '2026-11-16', '10:00', ['guests' => 3]);
-        $this->booking('SJ-VIP', BookingStatus::Confirmed, '2026-11-17 03:00:00', '2026-11-17', '10:00', ['requested_room_type' => 'vip']);
+        $this->booking('SJ-LOST', BookingStatus::Confirmed, '2026-11-15 03:30:00', '2026-11-15', '10:30', ['service_variant_id' => null]);
+        $this->booking('SJ-THREE', BookingStatus::Confirmed, '2026-11-16 03:30:00', '2026-11-16', '10:30', ['guests' => 3]);
+        $this->booking('SJ-VIP', BookingStatus::Confirmed, '2026-11-17 03:30:00', '2026-11-17', '10:30', ['requested_room_type' => 'vip']);
 
         $cases = [
             'only booking' => [['--booking' => 'SJ-NEED'], 'Pass both --booking=REFERENCE and --room=CODE.'],
@@ -200,8 +200,8 @@ class RoomReconciliationApplyTest extends TestCase
         $this->ready();
         $small = Room::query()->where('code', 'small')->firstOrFail();
         $big = Room::query()->where('code', 'big')->firstOrFail();
-        $same = $this->booking('SJ-SAME', BookingStatus::Confirmed, '2026-11-10 03:00:00', '2026-11-10');
-        $other = $this->booking('SJ-OTHER', BookingStatus::Confirmed, '2026-11-11 03:00:00', '2026-11-11');
+        $same = $this->booking('SJ-SAME', BookingStatus::Confirmed, '2026-11-10 03:30:00', '2026-11-10');
+        $other = $this->booking('SJ-OTHER', BookingStatus::Confirmed, '2026-11-11 03:30:00', '2026-11-11');
         Log::spy();
 
         foreach ([[$same, $big, 0, 'Booking SJ-SAME already holds room big. Nothing was changed.'],
@@ -231,12 +231,12 @@ class RoomReconciliationApplyTest extends TestCase
     public function test_report_names_awaiting_payment_bookings_and_the_next_step(): void
     {
         $this->ready();
-        $this->booking('SJ-AWAIT', BookingStatus::AwaitingPayment, '2026-11-10 03:00:00', '2026-11-10');
+        $this->booking('SJ-AWAIT', BookingStatus::AwaitingPayment, '2026-11-10 03:30:00', '2026-11-10');
 
         $this->assertSame(1, Artisan::call('bookings:reconcile-rooms'));
         $output = Artisan::output();
         $this->assertStringContainsString(
-            '- Booking SJ-AWAIT on 2026-11-10 10:00 WIB is awaiting payment; online bookings get a room after payment, which is not available yet.',
+            '- Booking SJ-AWAIT on 2026-11-10 10:30 WIB is awaiting payment; online bookings get a room after payment, which is not available yet.',
             $output,
         );
         $this->assertStringContainsString(
@@ -252,8 +252,8 @@ class RoomReconciliationApplyTest extends TestCase
 
         // Make only room "big" active so assigning it fills the last compatible room for a 3-guest pending booking.
         Room::query()->where('code', 'small')->update(['is_active' => false]);
-        $this->booking('SJ-CONFIRMED', BookingStatus::Confirmed, '2026-11-10 03:00:00', '2026-11-10', '10:00', ['guests' => 3]);
-        $pending = $this->booking('SJ-PENDING', BookingStatus::Pending, '2026-11-10 03:00:00', '2026-11-10', '10:00', ['guests' => 3]);
+        $this->booking('SJ-CONFIRMED', BookingStatus::Confirmed, '2026-11-10 03:30:00', '2026-11-10', '10:30', ['guests' => 3]);
+        $pending = $this->booking('SJ-PENDING', BookingStatus::Pending, '2026-11-10 03:30:00', '2026-11-10', '10:30', ['guests' => 3]);
 
         $this->assertSame(0, Artisan::call('bookings:reconcile-rooms', [
             '--booking' => 'SJ-CONFIRMED',
@@ -274,7 +274,7 @@ class RoomReconciliationApplyTest extends TestCase
             'is_active' => false,
             'published_at' => now(),
         ]);
-        $this->booking('SJ-BADEXT', BookingStatus::Confirmed, '2026-11-11 03:00:00', '2026-11-11', '10:00', [
+        $this->booking('SJ-BADEXT', BookingStatus::Confirmed, '2026-11-11 03:30:00', '2026-11-11', '10:30', [
             'service_extension_id' => $ext->id,
             'extension_choice_code' => 'old-ext',
             'extension_duration_minutes' => 30,
@@ -324,7 +324,7 @@ class RoomReconciliationApplyTest extends TestCase
         return $service->refresh();
     }
 
-    private function booking(string $reference, BookingStatus $status, ?string $startsAt, string $date, string $time = '10:00', array $extra = []): Booking
+    private function booking(string $reference, BookingStatus $status, ?string $startsAt, string $date, string $time = '10:30', array $extra = []): Booking
     {
         return Booking::factory()->create([
             'reference' => $reference,

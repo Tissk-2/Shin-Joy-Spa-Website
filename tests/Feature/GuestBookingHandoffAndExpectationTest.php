@@ -217,7 +217,7 @@ class GuestBookingHandoffAndExpectationTest extends TestCase
             'duration' => 60,
             'extension' => '',
             'date' => CarbonImmutable::now('Asia/Jakarta')->addDays(3)->format('Y-m-d'),
-            'time' => '10:00',
+            'time' => '10:30',
             'guests' => 1,
             'notes' => '',
             'payment_preference' => 'at_spa',

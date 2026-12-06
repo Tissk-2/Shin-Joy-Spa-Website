@@ -234,7 +234,7 @@ try {
             'duration' => 60,
             'extension' => null,
             'appointment_date' => '2026-10-26',
-            'appointment_time' => $role === 'first' ? '09:00' : '11:00',
+            'appointment_time' => $role === 'first' ? '10:30' : '11:00',
             'guests' => 1,
             'notes' => null,
             'payment_preference' => 'online',

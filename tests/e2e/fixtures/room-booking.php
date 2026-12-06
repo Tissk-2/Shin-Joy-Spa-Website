@@ -30,7 +30,7 @@ if (BookingSettings::query()->exists()) {
     throw new RuntimeException('Dedicated customer availability fixture requires fresh isolated settings.');
 }
 BookingSettings::create(['id' => 1, 'version' => 1, 'review_intervals' => [
-    ['weekday' => 1, 'start_minute' => 540, 'end_minute' => 1260]],
+    ['weekday' => 1, 'start_minute' => 630, 'end_minute' => 1320]],
     'review_target_minutes' => 30, 'booking_horizon_days' => 30,
     'minimum_lead_minutes' => 0, 'minimum_checkout_minutes' => 5]);
 $category = ServiceCategory::create(['slug' => 'b3j-category', 'name_id' => 'Kategori uji', 'name_en' => 'Test category', 'image_path' => '', 'display_order' => 99, 'is_active' => true, 'published_at' => now()]);
@@ -44,7 +44,7 @@ foreach (['A' => 'Quiet room', 'B' => 'Garden room'] as $code => $name) {
     $room->variants()->attach($variant);
     RoomBlock::create(['room_id' => $room->id, 'starts_at' => $occupiedDate->utc(), 'ends_at' => $occupiedDate->addDay()->utc(), 'reason' => 'Synthetic occupied day']);
     if ($code === 'B') {
-        RoomBlock::create(['room_id' => $room->id, 'starts_at' => $date->setTime(9, 0)->utc(), 'ends_at' => $date->setTime(10, 0)->utc(), 'reason' => 'Synthetic partial occupation']);
+        RoomBlock::create(['room_id' => $room->id, 'starts_at' => $date->setTime(10, 30)->utc(), 'ends_at' => $date->setTime(11, 30)->utc(), 'reason' => 'Synthetic partial occupation']);
     }
 }
 $customer = User::factory()->create(['email' => 'b3j-customer@example.test', 'password' => 'calmspa9']);

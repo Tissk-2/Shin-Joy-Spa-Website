@@ -266,14 +266,14 @@ class BookingSubmissionTest extends TestCase
         $this->assertDatabaseCount('bookings', 1);
     }
 
-    public function test_treatment_must_finish_by_2100_jakarta_time_including_any_extension(): void
+    public function test_treatment_must_finish_by_2200_jakarta_time_including_any_extension(): void
     {
         $user = User::factory()->create();
 
         $this->actingAs($user)
             ->from('/booking')
             ->post('/bookings', $this->validPayload([
-                'time' => '20:00',
+                'time' => '10:00',
                 'extension' => null,
             ]))
             ->assertRedirect('/booking')
@@ -282,7 +282,17 @@ class BookingSubmissionTest extends TestCase
         $this->actingAs($user)
             ->from('/booking')
             ->post('/bookings', $this->validPayload([
-                'time' => '19:00',
+                'time' => '21:00',
+                'extension' => null,
+                'submission_key' => Str::uuid()->toString(),
+            ]))
+            ->assertRedirect('/booking')
+            ->assertSessionHasErrors('time');
+
+        $this->actingAs($user)
+            ->from('/booking')
+            ->post('/bookings', $this->validPayload([
+                'time' => '20:00',
                 'submission_key' => Str::uuid()->toString(),
             ]))
             ->assertRedirect('/booking')
@@ -292,7 +302,7 @@ class BookingSubmissionTest extends TestCase
 
         $this->actingAs($user)
             ->post('/bookings', $this->validPayload([
-                'time' => '19:30',
+                'time' => '20:30',
                 'extension' => null,
                 'expected_total_price_idr' => 265000,
                 'submission_key' => Str::uuid()->toString(),
@@ -324,16 +334,16 @@ class BookingSubmissionTest extends TestCase
         $firstUser = User::factory()->create();
         $secondUser = User::factory()->create();
 
-        // First: 10:00, 120 min → interval 10:00–12:00.
+        // First: 10:30, 120 min → interval 10:30–12:30.
         $this->actingAs($firstUser)->post('/bookings', [
             ...$this->validPayload(),
-            'time' => '10:00',
+            'time' => '10:30',
             'duration' => 120,
             'extension' => null,
             'expected_total_price_idr' => 315000,
         ])->assertStatus(303);
 
-        // Second: 11:30, 90 min → interval 11:30–13:00, overlaps 11:30–12:00.
+        // Second: 11:30, 90 min → interval 11:30–13:00, overlaps 11:30–12:30.
         $this->actingAs($secondUser)
             ->post('/bookings', [
                 ...$this->validPayload(),

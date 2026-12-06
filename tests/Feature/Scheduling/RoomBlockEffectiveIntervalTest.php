@@ -64,21 +64,21 @@ class RoomBlockEffectiveIntervalTest extends TestCase
     public function test_fractional_end_preserves_elapsed_overlap_and_exact_adjacency(): void
     {
         [$booking, $room, $actor, $block] = $this->fixture();
-        DB::table('room_blocks')->where('id', $block->id)->update(['starts_at' => '2026-10-25 02:59:59.123456']);
-        CarbonImmutable::setTestNow('2026-10-25 03:00:00.500000 UTC');
+        DB::table('room_blocks')->where('id', $block->id)->update(['starts_at' => '2026-10-25 03:29:59.123456']);
+        CarbonImmutable::setTestNow('2026-10-25 03:30:00.500000 UTC');
         (new TerminateRoomBlock)($actor, $block->id, ['intent' => 'end_now', 'version' => 1, 'reason' => 'Finished']);
         $interval = new RoomBlockInterval;
         $row = DB::table('room_blocks')->first();
         $terminal = $interval->loadTerminations([$block->id])[$block->id];
-        foreach (['03:00:00' => true, '03:00:00.500000' => false, '03:00:01' => false] as $time => $expected) {
-            $this->assertSame($expected, $interval->overlaps($row, $terminal, CarbonImmutable::parse('2026-10-25 '.$time, 'UTC'), CarbonImmutable::parse('2026-10-25 04:00:00', 'UTC')));
+        foreach (['03:30:00' => true, '03:30:00.500000' => false, '03:30:01' => false] as $time => $expected) {
+            $this->assertSame($expected, $interval->overlaps($row, $terminal, CarbonImmutable::parse('2026-10-25 '.$time, 'UTC'), CarbonImmutable::parse('2026-10-25 04:30:00', 'UTC')));
         }
-        $this->assertFalse($interval->overlaps($row, $terminal, CarbonImmutable::parse('2026-10-25 02:00:00 UTC'), CarbonImmutable::parse('2026-10-25 02:59:59.123456 UTC')));
+        $this->assertFalse($interval->overlaps($row, $terminal, CarbonImmutable::parse('2026-10-25 02:30:00 UTC'), CarbonImmutable::parse('2026-10-25 03:29:59.123456 UTC')));
         $query = new RoomAvailabilityQuery;
-        $this->assertFalse($query->forInterval($booking->serviceVariant, 1, CarbonImmutable::parse('2026-10-25 03:00:00 UTC'), 90)[0]['available']);
-        $this->assertTrue($query->forInterval($booking->serviceVariant, 1, CarbonImmutable::parse('2026-10-25 03:00:01 UTC'), 90)[0]['available']);
+        $this->assertFalse($query->forInterval($booking->serviceVariant, 1, CarbonImmutable::parse('2026-10-25 03:30:00 UTC'), 90)[0]['available']);
+        $this->assertTrue($query->forInterval($booking->serviceVariant, 1, CarbonImmutable::parse('2026-10-25 03:30:01 UTC'), 90)[0]['available']);
         $this->assertSame(0, (new AdminRoomIndexQuery)->get()['rooms'][0]['currentBlockCount']);
-        $this->assertSame('2026-10-25T03:00:00.500000Z', (new RoomBlockManagementQuery)->form($actor, $block->id)['block']['effectiveEndsAt']);
+        $this->assertSame('2026-10-25T03:30:00.500000Z', (new RoomBlockManagementQuery)->form($actor, $block->id)['block']['effectiveEndsAt']);
         $this->expectException(ValidationException::class);
         (new ScheduleLock)->run(fn () => (new RoomAllocator)->allocateLocked($booking));
     }

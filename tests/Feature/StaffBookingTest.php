@@ -277,7 +277,7 @@ class StaffBookingTest extends TestCase
         $room = $this->enableScheduling();
         BookingSettings::query()->whereKey(1)->update(['minimum_lead_minutes' => 240]);
         $staff = User::factory()->bookingStaff()->create();
-        $data = $this->scheduledData(); // 09:00 WIB, three hours from now
+        $data = $this->scheduledData(); // 10:30 WIB, three hours from now
 
         try {
             app(BookingSubmissionAvailability::class)->validate($data);
@@ -299,15 +299,15 @@ class StaffBookingTest extends TestCase
         $this->enableScheduling();
         BookingSettings::query()->whereKey(1)->update(['minimum_lead_minutes' => 240]);
         $query = http_build_query(['service' => 'local', 'mode' => 'regular', 'duration' => 60, 'date' => '2026-10-26', 'guests' => 1]);
-        $nineWib = '2026-10-26T02:00:00.000000Z'; // three hours from now
+        $tenThirtyWib = '2026-10-26T03:30:00.000000Z'; // three hours from now
 
         $staffSlots = $this->actingAs(User::factory()->bookingStaff()->create())
             ->getJson('/admin/bookings/availability?'.$query)->assertOk()->json('slots');
         $guestSlots = $this->actingAs(User::factory()->create())
             ->getJson('/booking/availability?'.$query)->assertOk()->json('slots');
 
-        $this->assertContains($nineWib, array_column($staffSlots, 'start_at'));
-        $this->assertNotContains($nineWib, array_column($guestSlots, 'start_at'));
+        $this->assertContains($tenThirtyWib, array_column($staffSlots, 'start_at'));
+        $this->assertNotContains($tenThirtyWib, array_column($guestSlots, 'start_at'));
         $this->assertArrayHasKey('has_waiting_requests', $staffSlots[0]);
         $this->assertArrayHasKey('waiting_requests_count', $staffSlots[0]);
         $this->assertArrayHasKey('has_waiting_requests', $guestSlots[0]);
@@ -319,12 +319,12 @@ class StaffBookingTest extends TestCase
         // Month availability route obeys the same booking-capability check and skips customer lead notice.
         $monthQuery = http_build_query(['service' => 'local', 'mode' => 'regular', 'duration' => 60, 'month' => '2026-10', 'guests' => 1]);
         $room = Room::query()->firstOrFail();
-        // Block 10:15–21:00 WIB (03:15–14:00 UTC): 09:00 WIB (02:00–03:15 incl. 15m cleaning) is free for staff,
-        // while customers cannot book 09:00 due to 240-min notice -> customer sees Oct 26 full, staff sees it open.
+        // Block 11:45–22:00 WIB (04:45–15:00 UTC): 10:30 WIB (03:30–04:45 incl. 15m cleaning) is free for staff,
+        // while customers cannot book 10:30 due to 240-min notice -> customer sees Oct 26 full, staff sees it open.
         RoomBlock::create([
             'room_id' => $room->id,
-            'starts_at' => '2026-10-26 03:15:00',
-            'ends_at' => '2026-10-26 14:00:00',
+            'starts_at' => '2026-10-26 04:45:00',
+            'ends_at' => '2026-10-26 15:00:00',
             'reason' => 'Afternoon block',
         ]);
         $this->actingAs(User::factory()->bookingStaff()->create())
@@ -404,7 +404,7 @@ class StaffBookingTest extends TestCase
         $staff = User::factory()->bookingStaff()->create();
         $data = $this->scheduledData();
         unset($data['appointment_date'], $data['appointment_time']);
-        $payload = [...$data, 'date' => '2026-10-26', 'time' => '09:00', 'approve' => true];
+        $payload = [...$data, 'date' => '2026-10-26', 'time' => '10:30', 'approve' => true];
 
         $this->actingAs($staff)->from('/admin/bookings/create')
             ->post('/admin/bookings', $payload)
@@ -542,7 +542,7 @@ class StaffBookingTest extends TestCase
             'duration' => 60,
             'extension' => null,
             'appointment_date' => '2026-10-26',
-            'appointment_time' => '09:00',
+            'appointment_time' => '10:30',
             'expected_total_price_idr' => 100000,
             ...$overrides,
         ]);
@@ -555,7 +555,7 @@ class StaffBookingTest extends TestCase
 
     private function enableScheduling(): Room
     {
-        CarbonImmutable::setTestNow('2026-10-25 23:00:00.123456 UTC');
+        CarbonImmutable::setTestNow('2026-10-26 00:30:00.123456 UTC');
         config(['booking.scheduling_enabled' => true, 'services.telegram.booking_notifications_enabled' => true]);
         Bus::fake();
 

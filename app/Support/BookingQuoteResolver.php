@@ -71,7 +71,7 @@ class BookingQuoteResolver
             'Asia/Jakarta',
         );
         if ($appointment->addMinutes($variant->duration_minutes + ($extension?->duration_minutes ?? 0))
-            ->gt($appointment->setTime(21, 0))) {
+            ->gt($appointment->setTime(22, 0))) {
             throw ValidationException::withMessages([
                 'time' => __('validation.booking.closing_time'),
             ]);

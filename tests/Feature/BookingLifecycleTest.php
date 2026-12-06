@@ -184,7 +184,7 @@ class BookingLifecycleTest extends TestCase
             'starts_at' => CarbonImmutable::parse('2026-10-25 11:00', 'Asia/Jakarta')->utc(),
             'treatment_ends_at' => CarbonImmutable::parse('2026-10-25 12:30', 'Asia/Jakarta')->utc(),
         ])->save();
-        $this->travelTo(CarbonImmutable::parse('2026-10-25 10:15', 'Asia/Jakarta'));
+        $this->travelTo(CarbonImmutable::parse('2026-10-25 10:45', 'Asia/Jakarta'));
         (new CompleteBooking)($actor, $roomless->id, BookingStatus::Confirmed, $this->context());
 
         $this->assertRefusedForRoomless($actor, $next, 'A booking completed mid-treatment stopped blocking its room.');
@@ -194,25 +194,25 @@ class BookingLifecycleTest extends TestCase
     // blocking, so the refusal never outlives it (reconcile-rooms ignores finished bookings).
     public function test_a_booking_without_a_room_stops_blocking_once_its_cleaning_time_is_over(): void
     {
-        [, $next, $actor] = $this->roomlessAndNext('after-cleaning'); // treatment ends 11:30 WIB, cleaning 15 minutes
+        [, $next, $actor] = $this->roomlessAndNext('after-cleaning'); // treatment ends 12:00 WIB, cleaning 15 minutes
         $next->forceFill([
-            'appointment_time' => '11:30',
-            'starts_at' => CarbonImmutable::parse('2026-10-25 11:30', 'Asia/Jakarta')->utc(),
-            'treatment_ends_at' => CarbonImmutable::parse('2026-10-25 13:00', 'Asia/Jakarta')->utc(),
+            'appointment_time' => '12:00',
+            'starts_at' => CarbonImmutable::parse('2026-10-25 12:00', 'Asia/Jakarta')->utc(),
+            'treatment_ends_at' => CarbonImmutable::parse('2026-10-25 13:30', 'Asia/Jakarta')->utc(),
         ])->save();
 
-        $this->travelTo(CarbonImmutable::parse('2026-10-25 11:29', 'Asia/Jakarta'));
+        $this->travelTo(CarbonImmutable::parse('2026-10-25 11:59', 'Asia/Jakarta'));
         $this->assertRefusedForRoomless($actor, $next, 'A booking still in its treatment/cleaning time stopped blocking.');
 
         $later = $next->replicate(['reference', 'submission_key']);
         $later->reference = 'after-cleaning-later';
         $later->submission_key = 'after-cleaning-later';
-        $later->appointment_time = '12:00';
-        $later->starts_at = CarbonImmutable::parse('2026-10-25 12:00', 'Asia/Jakarta')->utc();
-        $later->treatment_ends_at = CarbonImmutable::parse('2026-10-25 13:30', 'Asia/Jakarta')->utc();
+        $later->appointment_time = '12:30';
+        $later->starts_at = CarbonImmutable::parse('2026-10-25 12:30', 'Asia/Jakarta')->utc();
+        $later->treatment_ends_at = CarbonImmutable::parse('2026-10-25 14:00', 'Asia/Jakarta')->utc();
         $later->save();
 
-        $this->travelTo(CarbonImmutable::parse('2026-10-25 11:45', 'Asia/Jakarta'));
+        $this->travelTo(CarbonImmutable::parse('2026-10-25 12:15', 'Asia/Jakarta'));
         (new ApproveBooking)($actor, $later->id, BookingStatus::Pending, $this->context(), true);
         $this->assertSame(1, RoomReservation::query()->where('booking_id', $later->id)->count());
     }
@@ -350,7 +350,7 @@ class BookingLifecycleTest extends TestCase
         DB::table('bookings')->where('id', $booking->id)->update(['status' => 'confirmed']);
         $hold = (new ScheduleLock)->run(fn () => (new RoomAllocator)->allocateLocked($booking->fresh()));
         $noShowFrom = (new BookingSchedule)->noShowFrom($booking->fresh());
-        $this->assertSame('2026-10-25 03:15:00', $noShowFrom->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-10-25 03:45:00', $noShowFrom->format('Y-m-d H:i:s'));
         $actor = User::factory()->bookingStaff()->create();
 
         $this->travelTo($noShowFrom->subSecond());
@@ -700,7 +700,7 @@ class BookingLifecycleTest extends TestCase
     /** A booking approved while scheduling was off, so it holds no room, and a pending copy at the same time. */
     private function roomlessAndNext(string $key): array
     {
-        // A day before the fixture's 10:00-11:30 WIB treatment, so neither booking has finished yet.
+        // A day before the fixture's 10:30-12:00 WIB treatment, so neither booking has finished yet.
         $this->travelTo(CarbonImmutable::parse('2026-10-24 09:00', 'Asia/Jakarta'));
         config(['booking.scheduling_enabled' => false]);
         [$roomless] = (new RoomAllocationTest('fixture'))->fixture();

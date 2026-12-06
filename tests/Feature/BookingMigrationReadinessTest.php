@@ -147,7 +147,7 @@ class BookingMigrationReadinessTest extends TestCase
             'release_reason' => 'cancelled_before_start',
         ]);
 
-        $this->booking('SJ-PENDING', BookingStatus::Pending, '2026-11-10 07:00:00', '2026-11-10', '10:00', [
+        $this->booking('SJ-PENDING', BookingStatus::Pending, '2026-11-10 07:00:00', '2026-11-10', '10:30', [
             'service_id' => Service::query()->where('slug', 'local')->value('id'),
             'service_variant_id' => ServiceVariant::query()->where('code', 'base')->value('id'),
         ]);

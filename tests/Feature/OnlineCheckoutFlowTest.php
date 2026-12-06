@@ -87,7 +87,7 @@ class OnlineCheckoutFlowTest extends TestCase
 
         $hold = RoomReservation::query()->where('booking_id', $booking->id)->sole();
         $this->assertNull($hold->released_at);
-        $this->assertSame('2026-10-26 03:15:00', $hold->getRawOriginal('ends_at'));
+        $this->assertSame('2026-10-26 04:45:00', $hold->getRawOriginal('ends_at'));
 
         // No booking.created / booking.received: unpaid checkouts stay quiet.
         $this->assertDatabaseCount('outbox_messages', 0);
@@ -99,7 +99,7 @@ class OnlineCheckoutFlowTest extends TestCase
 
         $this->actingAs($user)->post('/bookings', $this->payload())->assertStatus(303);
         $this->actingAs($user)
-            ->post('/bookings', $this->payload(['time' => '10:00']))
+            ->post('/bookings', $this->payload(['time' => '11:00']))
             ->assertSessionHasErrors([
                 'payment_preference' => __('validation.booking.unpaid_checkout_exists'),
             ]);
@@ -254,7 +254,7 @@ class OnlineCheckoutFlowTest extends TestCase
             'status' => BookingStatus::Confirmed,
             'payment_preference' => 'at_spa',
             'appointment_date' => '2026-10-28',
-            'appointment_time' => '10:00',
+            'appointment_time' => '10:30',
         ]);
 
         $this->actingAs($user)
@@ -379,7 +379,7 @@ class OnlineCheckoutFlowTest extends TestCase
             'duration' => 60,
             'extension' => null,
             'date' => '2026-10-26',
-            'time' => '09:00',
+            'time' => '10:30',
             'guests' => 1,
             'notes' => null,
             'payment_preference' => 'online',

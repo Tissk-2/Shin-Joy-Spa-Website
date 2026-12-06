@@ -27,8 +27,8 @@ class RoomAllocationTest extends TestCase
         $booking->total_duration_minutes = 1;
         $reservation = (new ScheduleLock)->run(fn () => (new RoomAllocator)->allocateLocked($booking));
         $this->assertSame($room->id, $reservation->room_id);
-        $this->assertSame('2026-10-25 03:00:00', $reservation->starts_at->format('Y-m-d H:i:s'));
-        $this->assertSame('2026-10-25 04:45:00', $reservation->ends_at->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-10-25 03:30:00', $reservation->starts_at->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-10-25 05:15:00', $reservation->ends_at->format('Y-m-d H:i:s'));
         DB::table('service_variants')->update(['is_active' => false]);
         $again = (new ScheduleLock)->run(fn () => (new RoomAllocator)->allocateLocked($booking));
         $this->assertSame($reservation->id, $again->id);
@@ -110,7 +110,7 @@ class RoomAllocationTest extends TestCase
     {
         [$booking] = $this->fixture();
         $original = DB::table('bookings')->where('id', $booking->id)->first();
-        foreach (['status' => 'cancelled', 'appointment_date' => '2026-02-30', 'appointment_time' => '20:30',
+        foreach (['status' => 'cancelled', 'appointment_date' => '2026-02-30', 'appointment_time' => '21:30',
             'appointment_timezone' => 'UTC', 'guests' => 0, 'total_duration_minutes' => 721,
             'requested_room_type' => '', 'service_variant_id' => null, 'treatment_mode' => 'invalid'] as $field => $value) {
             DB::table('bookings')->where('id', $booking->id)->update([$field => $value]);
@@ -129,10 +129,10 @@ class RoomAllocationTest extends TestCase
         [$booking, $room] = $this->fixture();
         $room->update(['type' => 'standard']);
         DB::table('bookings')->where('id', $booking->id)->update(['requested_room_type' => 'standard', 'guests' => 2]);
-        DB::table('room_blocks')->insert(['room_id' => $room->id, 'starts_at' => '2026-10-25 04:45:00', 'ends_at' => '2026-10-25 05:00:00', 'reason' => 'maintenance']);
+        DB::table('room_blocks')->insert(['room_id' => $room->id, 'starts_at' => '2026-10-25 05:15:00', 'ends_at' => '2026-10-25 05:30:00', 'reason' => 'maintenance']);
         $reservation = (new ScheduleLock)->run(fn () => (new RoomAllocator)->allocateLocked($booking));
         $this->assertSame($room->id, $reservation->room_id);
-        $this->assertSame('2026-10-25 04:45:00', $reservation->ends_at->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-10-25 05:15:00', $reservation->ends_at->format('Y-m-d H:i:s'));
     }
 
     public function test_allocator_rejects_unsaved_and_unguarded_models(): void
@@ -185,7 +185,7 @@ class RoomAllocationTest extends TestCase
         [$booking, $room] = $this->fixture();
         $first = (new ScheduleLock)->run(fn () => (new RoomAllocator)->allocateLocked($booking));
         DB::table('bookings')->where('id', $booking->id)->update(['status' => 'cancelled']);
-        $other = Booking::factory()->create(['service_id' => $booking->service_id, 'service_variant_id' => $booking->service_variant_id, 'appointment_date' => '2026-10-25', 'appointment_time' => '11:30']);
+        $other = Booking::factory()->create(['service_id' => $booking->service_id, 'service_variant_id' => $booking->service_variant_id, 'appointment_date' => '2026-10-25', 'appointment_time' => '12:00']);
         $this->expectException(ValidationException::class);
         (new ScheduleLock)->run(fn () => (new RoomAllocator)->allocateLocked($other));
     }
@@ -311,7 +311,7 @@ class RoomAllocationTest extends TestCase
         $variant = ServiceVariant::create(['service_id' => $service->id, 'code' => 'local', 'treatment_mode' => 'regular', 'duration_minutes' => 1, 'price_idr' => 1, 'display_order' => 0, 'is_active' => true, 'published_at' => now()]);
         $room = Room::create(['code' => 'small', 'name' => 'Small', 'capacity' => 2, 'cleaning_minutes' => 15]);
         $room->variants()->attach($variant);
-        $booking = Booking::factory()->create(['service_id' => $service->id, 'service_variant_id' => $variant->id, 'appointment_date' => '2026-10-25', 'appointment_time' => '10:00']);
+        $booking = Booking::factory()->create(['service_id' => $service->id, 'service_variant_id' => $variant->id, 'appointment_date' => '2026-10-25', 'appointment_time' => '10:30']);
 
         return [$booking, $room];
     }

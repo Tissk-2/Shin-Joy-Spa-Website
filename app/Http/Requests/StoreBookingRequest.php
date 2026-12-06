@@ -169,8 +169,8 @@ class StoreBookingRequest extends FormRequest
     public static function appointmentTimes(): array
     {
         $times = [];
-        $time = CarbonImmutable::create(2026, 1, 1, 9, 0, 0, 'Asia/Jakarta');
-        $last = CarbonImmutable::create(2026, 1, 1, 20, 0, 0, 'Asia/Jakarta');
+        $time = CarbonImmutable::create(2026, 1, 1, 10, 30, 0, 'Asia/Jakarta');
+        $last = CarbonImmutable::create(2026, 1, 1, 21, 0, 0, 'Asia/Jakarta');
 
         while ($time <= $last) {
             $times[] = $time->format('H:i');

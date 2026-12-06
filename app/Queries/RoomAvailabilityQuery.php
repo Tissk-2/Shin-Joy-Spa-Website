@@ -46,8 +46,8 @@ class RoomAvailabilityQuery
         $rooms = $this->rooms($variant, $selection['guests'], $selection['room_type'])
             ->filter(fn (Room $room) => $selection['room_type'] === null || $room->getRawOriginal('type') === $selection['room_type'])->values();
         $this->validateRooms($rooms);
-        $first = $date->setTime(9, 0)->utc();
-        $last = $date->setTime(20, 0)->utc();
+        $first = $date->setTime(10, 30)->utc();
+        $last = $date->setTime(21, 0)->utc();
         $maxCleaning = (int) $rooms->max('cleaning_minutes');
         try {
             // Coarse inclusive whole-day superset, even when the lead cutoff removes all starts.
@@ -58,7 +58,7 @@ class RoomAvailabilityQuery
         }
         $pending = $this->pendingRequests($rooms, $first->subMinutes($maxCleaning), $last->addMinutes($duration + $maxCleaning));
         $cutoff = $staffEntry ? $now : $now->addMinutes($settings['minimum_lead_minutes']);
-        $closing = $date->setTime(21, 0)->utc();
+        $closing = $date->setTime(22, 0)->utc();
         $slots = [];
         for ($start = $first; $start <= $last; $start = $start->addMinutes(30)) {
             if ($start > $now && $start >= $cutoff && $start->addMinutes($duration) <= $closing) {
@@ -113,8 +113,8 @@ class RoomAvailabilityQuery
         try {
             $occupancy = $this->occupancy(
                 $rooms,
-                $monthStart->setTime(9, 0)->utc(),
-                $monthEnd->setTime(20, 0)->utc()->addMinutes($duration + $maxCleaning),
+                $monthStart->setTime(10, 30)->utc(),
+                $monthEnd->setTime(21, 0)->utc()->addMinutes($duration + $maxCleaning),
             );
             $this->validateOccupancy($occupancy);
         } catch (ValidationException $error) {
@@ -127,9 +127,9 @@ class RoomAvailabilityQuery
         if ($rooms->isNotEmpty() && $fromDay <= $toDay) {
             $cutoff = $staffEntry ? $now : $now->addMinutes($settings['minimum_lead_minutes']);
             for ($day = $fromDay; $day <= $toDay; $day = $day->addDay()) {
-                $first = $day->setTime(9, 0)->utc();
-                $last = $day->setTime(20, 0)->utc();
-                $closing = $day->setTime(21, 0)->utc();
+                $first = $day->setTime(10, 30)->utc();
+                $last = $day->setTime(21, 0)->utc();
+                $closing = $day->setTime(22, 0)->utc();
                 $hasEligibleSlot = false;
                 $hasOpenSlot = false;
                 for ($start = $first; $start <= $last; $start = $start->addMinutes(30)) {
@@ -188,7 +188,7 @@ class RoomAvailabilityQuery
     public function forInterval(ServiceVariant $variant, int $guests, CarbonImmutable $startsAt, int $durationMinutes, ?string $roomType = null): array
     {
         (new RoomBlockTerminationSchema)->requireReadable();
-        // The existing quote resolver bounds treatment to the 09:00–21:00 business day.
+        // The existing quote resolver bounds treatment to the 10:30–22:00 business day.
         if (! $variant->exists || ! $variant->getKey() || $guests < 1 || $guests > 4
             || $durationMinutes < 1 || $durationMinutes > 720 || $startsAt->micro !== 0
             || ($roomType !== null && ! preg_match('/\A[\pL\pN][\pL\pN _-]{0,63}\z/u', $roomType))) {

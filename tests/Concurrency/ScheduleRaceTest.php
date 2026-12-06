@@ -49,8 +49,8 @@ class ScheduleRaceTest extends ConcurrencyTestCase
         $this->assertSame(1, DB::table('booking_status_changes')->count());
         $row = DB::table('room_reservations')->first();
         $this->assertSame($first->id, $row->booking_id);
-        $this->assertSame('2026-10-25 03:00:00', substr($row->starts_at, 0, 19));
-        $this->assertSame('2026-10-25 04:45:00', substr($row->ends_at, 0, 19));
+        $this->assertSame('2026-10-25 03:30:00', substr($row->starts_at, 0, 19));
+        $this->assertSame('2026-10-25 05:15:00', substr($row->ends_at, 0, 19));
     }
 
     public static function blockRaces(): array

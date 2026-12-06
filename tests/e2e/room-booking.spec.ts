@@ -73,19 +73,19 @@ test("customer observes real availability, keyboard time selection, safe review,
   );
   await pickCalendarDate(page, fixture.date);
   const payload = await (await apiResponse).json();
-  expect(payload.slots[0].start_at).toMatch(/T02:00:00/);
+  expect(payload.slots[0].start_at).toMatch(/T03:30:00/);
   expect(payload.slots[0]).toMatchObject({
     available_rooms: 1,
     total_rooms: 2,
     has_waiting_requests: false,
   });
   expect(payload.slots[0]).not.toHaveProperty("rooms");
-  await expect(page.locator('#f-time input[value="09:00"]')).toHaveCount(1);
-  // Times are radio buttons: pick 09:00 with the keyboard.
-  await page.locator('#f-time input[value="09:00"]').focus();
+  await expect(page.locator('#f-time input[value="10:30"]')).toHaveCount(1);
+  // Times are radio buttons: pick 10:30 with the keyboard.
+  await page.locator('#f-time input[value="10:30"]').focus();
   await page.keyboard.press("Space");
-  await expect(page.locator('#f-time input[value="09:00"]')).toBeChecked();
-  await expect(availability).toContainText("Only 1 room left for 09:00 WIB.");
+  await expect(page.locator('#f-time input[value="10:30"]')).toBeChecked();
+  await expect(availability).toContainText("Only 1 room left for 10:30 WIB.");
   await expect(availability).not.toContainText("Quiet room");
   await availability.scrollIntoViewIfNeeded();
   await screenshot(page, "desktop-en");
@@ -110,7 +110,7 @@ test("customer observes real availability, keyboard time selection, safe review,
   await expect(page.locator("[data-booking-confirm]")).toBeDisabled();
   await screenshot(page, "review-error");
   await page.locator("[data-availability-refresh]").click();
-  await expect(availability).toContainText("Only 1 room left for 09:00 WIB.");
+  await expect(availability).toContainText("Only 1 room left for 10:30 WIB.");
   await expect(page.locator("[data-booking-confirm]")).toBeEnabled();
   await expect(availability).toContainText("Staff approval reserves");
   await page.locator("[data-booking-edit]").click();
@@ -139,10 +139,10 @@ test("customer observes real availability, keyboard time selection, safe review,
   ).toBe(true);
   await screenshot(page, "mobile-id-occupied");
   await pickCalendarDate(page, fixture.date);
-  await expect(page.locator('#f-time input[value="09:00"]')).toHaveCount(1);
-  await page.locator('#f-time input[value="09:00"]').check();
+  await expect(page.locator('#f-time input[value="10:30"]')).toHaveCount(1);
+  await page.locator('#f-time input[value="10:30"]').check();
   await expect(availability).toContainText(
-    "Tinggal 1 ruangan kosong untuk jam 09:00 WIB.",
+    "Tinggal 1 ruangan kosong untuk jam 10:30 WIB.",
   );
   await availability.scrollIntoViewIfNeeded();
   expect(

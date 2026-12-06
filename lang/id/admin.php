@@ -55,7 +55,7 @@ return [
     ],
     'catalog' => [
         'validation' => [
-            'extension_total' => 'Tambahan ini ditambah perawatan terpanjang dengan mode yang sama harus muat dalam jam layanan 09.00–21.00 (maksimal :max menit).',
+            'extension_total' => 'Tambahan ini ditambah perawatan terpanjang dengan mode yang sama harus muat dalam jam layanan 10.30–22.00 (maksimal :max menit).',
         ],
     ],
     'manual' => [

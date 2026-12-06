@@ -73,7 +73,7 @@ class BookingSubmissionAvailabilityTest extends TestCase
     {
         $this->actingAs($this->customer)->getJson('/booking/availability?'.http_build_query($this->selection()))
             ->assertOk()->assertJsonPath('slots.0.available_rooms', 1)->assertJsonPath('slots.0.total_rooms', 1);
-        $this->block('02:00:00', '03:00:00');
+        $this->block('03:30:00', '04:30:00');
         $slots = app(RoomAvailabilityQuery::class)->forSelection($this->selection())['slots'];
         $this->assertFalse($slots[0]['rooms'][0]['available']);
         $this->assertTrue($slots[2]['rooms'][0]['available']);
@@ -86,7 +86,7 @@ class BookingSubmissionAvailabilityTest extends TestCase
 
     public function test_direct_rejection_precedes_price_mismatch_and_http_json_uses_422(): void
     {
-        $this->block('02:00:00', '03:00:00');
+        $this->block('03:30:00', '04:30:00');
         $before = $this->scheduleSnapshot();
         $this->assertInvalid(['expected_total_price_idr' => 1], 'time');
         $this->actingAs($this->customer)->postJson('/bookings', $this->httpPayload())
@@ -161,7 +161,7 @@ class BookingSubmissionAvailabilityTest extends TestCase
         });
         $booking = app(CreateBooking::class)($this->customer, $data);
         $this->assertSame('SJ-01K4DR9M7JQ2ABCD3EFGHJKB99', $booking->reference);
-        $this->block('02:00:00', '03:00:00');
+        $this->block('03:30:00', '04:30:00');
         $this->assertSame($booking->id, app(CreateBooking::class)($this->customer, $data)->id);
         $this->assertDatabaseCount('bookings', 1);
         $this->assertDatabaseCount('room_reservations', 0);
@@ -170,7 +170,7 @@ class BookingSubmissionAvailabilityTest extends TestCase
 
     public function test_occupied_slot_errors_are_fixed_in_both_supported_locales(): void
     {
-        $this->block('02:00:00', '03:00:00');
+        $this->block('03:30:00', '04:30:00');
         $before = $this->scheduleSnapshot();
         foreach (['en' => 'The selected time is no longer available. Choose another time.',
             'id' => 'Waktu yang dipilih tidak lagi tersedia. Pilih waktu lain.'] as $locale => $message) {
@@ -183,7 +183,7 @@ class BookingSubmissionAvailabilityTest extends TestCase
     public function test_direct_noncanonical_time_and_selection_errors_are_field_validation_without_writes(): void
     {
         $before = $this->scheduleSnapshot();
-        foreach ([null, [], true, '9:00', '09:00:00', '09:00Z', "09:00\n", '09:15', '08:30', '20:30', '24:00'] as $time) {
+        foreach ([null, [], true, '9:00', '10:30:00', '10:30Z', "10:30\n", '10:45', '10:00', '21:30', '24:00'] as $time) {
             $this->assertInvalid(['appointment_time' => $time], 'time');
         }
         foreach ([['appointment_date' => '2026-02-29', 'field' => 'date'], ['appointment_date' => '2026-10-026', 'field' => 'date'],
@@ -212,11 +212,11 @@ class BookingSubmissionAvailabilityTest extends TestCase
 
     public function test_half_open_cleaning_adjacency_and_cleaning_after_closing(): void
     {
-        $this->block('03:15:00', '04:00:00');
+        $this->block('04:45:00', '05:30:00');
         app(CreateBooking::class)($this->customer, $this->data());
-        $this->assertInvalid(['appointment_time' => '09:30'], 'time');
-        app(CreateBooking::class)($this->customer, $this->data(['appointment_time' => '11:00']));
-        app(CreateBooking::class)($this->customer, $this->data(['appointment_time' => '20:00']));
+        $this->assertInvalid(['appointment_time' => '11:00'], 'time');
+        app(CreateBooking::class)($this->customer, $this->data(['appointment_time' => '12:30']));
+        app(CreateBooking::class)($this->customer, $this->data(['appointment_time' => '21:00']));
         $this->assertDatabaseCount('bookings', 3);
         $this->assertDatabaseCount('room_reservations', 0);
     }
@@ -228,14 +228,14 @@ class BookingSubmissionAvailabilityTest extends TestCase
             $this->assertInvalid(['appointment_date' => $date], 'date');
         }
         BookingSettings::whereKey(1)->update(['minimum_lead_minutes' => 30]);
-        CarbonImmutable::setTestNow('2026-10-26 01:30:00 UTC');
+        CarbonImmutable::setTestNow('2026-10-26 03:00:00 UTC');
         app(CreateBooking::class)($this->customer, $this->data());
-        CarbonImmutable::setTestNow('2026-10-26 01:30:00.000001 UTC');
+        CarbonImmutable::setTestNow('2026-10-26 03:00:00.000001 UTC');
         $this->assertInvalid([], 'time');
         BookingSettings::whereKey(1)->update(['minimum_lead_minutes' => 0]);
-        CarbonImmutable::setTestNow('2026-10-26 01:59:59.999999 UTC');
+        CarbonImmutable::setTestNow('2026-10-26 03:29:59.999999 UTC');
         app(CreateBooking::class)($this->customer, $this->data());
-        CarbonImmutable::setTestNow('2026-10-26 02:00:00 UTC');
+        CarbonImmutable::setTestNow('2026-10-26 03:30:00 UTC');
         $this->assertInvalid([], 'time');
         $this->assertDatabaseCount('bookings', 3);
     }
@@ -243,38 +243,38 @@ class BookingSubmissionAvailabilityTest extends TestCase
     public function test_stale_settings_and_extension_closing_use_current_availability_before_price(): void
     {
         app(RoomAvailabilityQuery::class)->forSelection($this->selection());
-        BookingSettings::whereKey(1)->update(['minimum_lead_minutes' => 240]);
+        BookingSettings::whereKey(1)->update(['minimum_lead_minutes' => 300]);
         $this->assertInvalid([], 'time');
         BookingSettings::whereKey(1)->update(['minimum_lead_minutes' => 0, 'booking_horizon_days' => 1]);
         $this->assertInvalid(['appointment_date' => '2026-10-28'], 'date');
         ServiceExtension::create(['service_id' => $this->variant->service_id, 'code' => 'extra', 'treatment_mode' => 'regular',
             'duration_minutes' => 60, 'price_idr' => 50000, 'display_order' => 0, 'is_active' => true, 'published_at' => now()]);
-        $this->assertInvalid(['extension' => 'extra', 'appointment_time' => '19:30'], 'time');
+        $this->assertInvalid(['extension' => 'extra', 'appointment_time' => '20:30'], 'time');
         $this->assertDatabaseCount('bookings', 0);
-        app(CreateBooking::class)($this->customer, $this->data(['extension' => 'extra', 'appointment_time' => '19:00', 'expected_total_price_idr' => 150000]));
+        app(CreateBooking::class)($this->customer, $this->data(['extension' => 'extra', 'appointment_time' => '20:00', 'expected_total_price_idr' => 150000]));
         $this->assertSame(120, Booking::query()->sole()->total_duration_minutes);
     }
 
     public function test_terminal_cancel_and_fractional_reopening_and_released_holds_keep_existing_semantics(): void
     {
-        $block = $this->block('02:00:00', '03:00:00');
+        $block = $this->block('03:30:00', '04:30:00');
         DB::table('room_block_terminations')->insert(['room_block_id' => $block->id, 'kind' => 'cancel_future',
             'occurred_at' => '2026-10-26 01:00:00.000000', 'reason' => 'Synthetic', 'actor_user_id' => null,
             'actor_name' => 'Test', 'actor_role' => 'owner', 'room_id' => $this->room->id,
-            'original_starts_at' => '2026-10-26 02:00:00', 'original_ends_at' => '2026-10-26 03:00:00',
+            'original_starts_at' => '2026-10-26 03:30:00', 'original_ends_at' => '2026-10-26 04:30:00',
             'original_reason' => 'Synthetic', 'previous_version' => 1, 'resulting_version' => 2]);
         $booking = app(CreateBooking::class)($this->customer, $this->data());
-        DB::table('room_block_terminations')->update(['kind' => 'end_now', 'occurred_at' => '2026-10-26 02:00:00.500000']);
+        DB::table('room_block_terminations')->update(['kind' => 'end_now', 'occurred_at' => '2026-10-26 03:30:00.500000']);
         $this->assertInvalid([], 'time');
-        app(CreateBooking::class)($this->customer, $this->data(['appointment_time' => '09:30']));
+        app(CreateBooking::class)($this->customer, $this->data(['appointment_time' => '11:00']));
         $hold = RoomReservation::create(['room_id' => $this->room->id, 'booking_id' => $booking->id,
-            'starts_at' => '2026-10-26 03:00:00', 'treatment_ends_at' => '2026-10-26 04:00:00',
-            'ends_at' => '2026-10-26 04:15:00', 'cleaning_minutes' => 15]);
+            'starts_at' => '2026-10-26 04:30:00', 'treatment_ends_at' => '2026-10-26 05:30:00',
+            'ends_at' => '2026-10-26 05:45:00', 'cleaning_minutes' => 15]);
         $booking->forceFill(['status' => 'cancelled'])->save();
-        $this->assertInvalid(['appointment_time' => '10:00'], 'time');
+        $this->assertInvalid(['appointment_time' => '11:30'], 'time');
         $hold->update(['released_at' => '2026-10-26 01:00:00']);
         $before = $this->scheduleSnapshot();
-        app(CreateBooking::class)($this->customer, $this->data(['appointment_time' => '10:00']));
+        app(CreateBooking::class)($this->customer, $this->data(['appointment_time' => '11:30']));
         $this->assertSame($before, $this->scheduleSnapshot());
         $this->assertDatabaseCount('room_reservations', 1);
     }
@@ -284,7 +284,7 @@ class BookingSubmissionAvailabilityTest extends TestCase
         $data = $this->data();
         $booking = app(CreateBooking::class)($this->customer, $data);
         $snapshot = $booking->fresh()->getAttributes();
-        $this->block('02:00:00', '03:00:00');
+        $this->block('03:30:00', '04:30:00');
         BookingSettings::whereKey(1)->update(['minimum_lead_minutes' => 999]);
         $this->variant->update(['is_active' => false, 'price_idr' => 999999]);
         CarbonImmutable::setTestNow('2026-11-30 02:00:00 UTC');
@@ -336,7 +336,7 @@ class BookingSubmissionAvailabilityTest extends TestCase
     private function data(array $changes = []): array
     {
         return [...['service' => 'local', 'mode' => 'regular', 'duration' => 60, 'extension' => null,
-            'appointment_date' => '2026-10-26', 'appointment_time' => '09:00', 'guests' => 1,
+            'appointment_date' => '2026-10-26', 'appointment_time' => '10:30', 'guests' => 1,
             'name' => 'Test Customer', 'phone' => '', 'notes' => 'Keep this draft',
             'submission_key' => Str::uuid()->toString(), 'expected_total_price_idr' => 100000], ...$changes];
     }
@@ -346,7 +346,7 @@ class BookingSubmissionAvailabilityTest extends TestCase
         $data = $this->data();
         unset($data['appointment_date'], $data['appointment_time']);
 
-        return [...$data, 'date' => '2026-10-26', 'time' => '09:00', ...$changes];
+        return [...$data, 'date' => '2026-10-26', 'time' => '10:30', ...$changes];
     }
 
     private function selection(): array

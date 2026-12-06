@@ -135,8 +135,9 @@ describe("Laravel-owned public pages", () => {
       .map((link) => link.attributes("href"));
 
     expect(links).toEqual([
-      "tel:+62895324748530",
-      "https://wa.me/62895324748530",
+      "tel:+6287777892888",
+      "tel:+628113331232",
+      "https://wa.me/6287777892888",
     ]);
     expect(wrapper.find(".footer-meta").exists()).toBe(false);
   });
