@@ -339,6 +339,7 @@ onUnmounted(() => {
     <header
       class="site-header"
       :class="{
+        'site-header--overlay': isHome,
         scrolled: isScrolled || !isHome,
       }"
     >
