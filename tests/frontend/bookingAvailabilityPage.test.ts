@@ -254,7 +254,7 @@ describe("booking page availability integration", () => {
       wrapper.unmount();
     },
   );
-  it("replaces legacy times, hides internal room names from guests, clears synchronously on guests/treatment changes", async () => {
+  it("replaces legacy times, hides internal room names from guests, keeps open times across guest reloads, and clears on date change", async () => {
     const wrapper = mountPage(true);
     expect(wrapper.findAll('#f-time input[type="radio"]')).toHaveLength(0);
     await details(wrapper);
@@ -272,13 +272,16 @@ describe("booking page availability integration", () => {
       wrapper.findAll('input[name="room"],select[name="room"]'),
     ).toHaveLength(0);
     inertia.forms[0].guests = 2;
-    expect(inertia.forms[0].time).toBe("");
+    expect(inertia.forms[0].time).toBe("10:30");
     await flushPromises();
     expect(String(vi.mocked(fetch).mock.calls.at(-1)?.[0])).toContain(
       "guests=2",
     );
-    inertia.forms[0].duration = 60;
+    expect(inertia.forms[0].time).toBe("10:30");
+    inertia.forms[0].date = "2099-09-07";
     expect(inertia.forms[0].time).toBe("");
+    await flushPromises();
+    inertia.forms[0].duration = 60;
     await flushPromises();
     expect(wrapper.findAll('#f-time input[type="radio"]')).toHaveLength(0);
     wrapper.unmount();
@@ -504,12 +507,12 @@ describe("booking page availability integration", () => {
 
       await wrapper.get('#f-time input[value="15:30"]').setValue(true);
       expect(wrapper.get("[data-availability-waiting]").text()).toContain(
-        "Only 1 room is left for 15:30 WIB and another guest has already requested it.",
+        "Only 1 room is left for 15:30 WIB, and another request is also awaiting review. Staff confirm in order received, or you can pick another time to be surer.",
       );
 
       await wrapper.get("form").trigger("submit");
       expect(wrapper.get("[data-availability-waiting]").text()).toContain(
-        "Only 1 room is left for 15:30 WIB and another guest has already requested it.",
+        "Only 1 room is left for 15:30 WIB, and another request is also awaiting review. Staff confirm in order received, or you can pick another time to be surer.",
       );
 
       await wrapper.get("[data-booking-edit]").trigger("click");

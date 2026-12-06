@@ -56,15 +56,18 @@ describe("public grouped catalog page", () => {
     Element.prototype.scrollIntoView = vi.fn();
   });
 
-  it("keeps browsing cards focused on one detail action without booking controls", () => {
+  it("keeps browsing cards free of inline booking controls with quick-book duration rows and one primary CTA", () => {
     const wrapper = mount(PackageMenuCard, {
       props: { servicePackage: packageFixture },
     });
 
-    expect(wrapper.findAll("a")).toHaveLength(1);
-    expect(wrapper.get("a").attributes("href")).toBe(
-      "/booking?service=balinese-60",
-    );
+    expect(wrapper.findAll("a")).toHaveLength(2);
+    expect(
+      wrapper.get('[data-quick-book="balinese-60-regular-60"]').attributes("href"),
+    ).toBe("/booking?service=balinese-60&mode=regular&duration=60");
+    expect(
+      wrapper.get(".package-menu-card__booking-link").attributes("href"),
+    ).toBe("/booking?service=balinese-60");
     expect(wrapper.find('[role="radiogroup"]').exists()).toBe(false);
     expect(wrapper.find("button").exists()).toBe(false);
     expect(wrapper.get("[data-starting-price]").text()).toContain("199.000");
