@@ -200,7 +200,7 @@ async function captureBookingReview(
     expect(notesLayout.textAlign).toBe("left");
 
     if (viewport.width <= 390) {
-      for (const selector of [".summary-row--name", ".summary-row--phone"]) {
+      for (const selector of [".summary-row--payment", ".summary-row--phone"]) {
         const fieldBounds = await review.locator(selector).evaluate((row) => {
           const label = row.querySelector("span:first-child")!;
           const value = row.querySelector("span:last-child")!;
@@ -214,6 +214,22 @@ async function captureBookingReview(
           fieldBounds.labelBottom,
         );
       }
+      const nameBounds = await review
+        .locator(".summary-row--name")
+        .evaluate((row) => {
+          const label = row.querySelector("span:first-child")!.getBoundingClientRect();
+          const value = row.querySelector("span:last-child")!.getBoundingClientRect();
+          return {
+            labelRight: label.right,
+            labelBottom: label.bottom,
+            valueLeft: value.left,
+            valueTop: value.top,
+          };
+        });
+      expect(
+        nameBounds.valueLeft >= nameBounds.labelRight - 1 ||
+          nameBounds.valueTop >= nameBounds.labelBottom,
+      ).toBe(true);
     }
 
     const screenshotPath = path.join(
@@ -402,13 +418,14 @@ test("verified customers persist one booking and cannot view another customer's 
     name: /kirim permintaan reservasi|send booking request/i,
   });
 
+  await tabNaturallyUntilFocused(page, "[data-booking-confirm]");
   await page.keyboard.press("Tab");
   await expect
     .poll(() =>
       editButton.evaluate((element) => document.activeElement === element),
     )
     .toBe(true);
-  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
   await expect
     .poll(() =>
       confirmButton.evaluate((element) => document.activeElement === element),
