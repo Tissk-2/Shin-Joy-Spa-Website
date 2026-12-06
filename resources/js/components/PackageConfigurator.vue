@@ -195,9 +195,17 @@ const labels = computed(() =>
       </button>
     </div>
 
+    <p
+      v-if="selection.mode === 'double_therapist'"
+      class="package-configurator__mode-hint"
+      data-double-therapist-hint
+    >
+      {{ tr("menu.doubleTherapistHint") }}
+    </p>
+
     <div
       v-if="selection.mode"
-      class="package-configurator__group"
+      class="package-configurator__group package-configurator__group--durations"
       role="radiogroup"
       :aria-label="labels.duration"
     >

@@ -158,7 +158,7 @@ describe("public contact information", () => {
     ).toEqual([
       "tel:+62895324748530",
       "https://wa.me/62895324748530",
-      "https://www.google.com/maps?q=Jalan+Terusan+Batubara+No.+12%2C+Lantai+2",
+      "https://www.google.com/maps?q=Shin+Joy+Spa%2C+Jalan+Terusan+Batubara+No.+12%2C+Lantai+2%2C+Malang",
     ]);
     expect(wrapper.get(".cta-band a").attributes("href")).toBe("/booking");
   });
@@ -251,9 +251,38 @@ describe("public contact information", () => {
     const directions = new URL(
       wrapper.get('#contact a[href*="google.com/maps"]').attributes("href")!,
     );
-    expect(embed.searchParams.get("q")).toBe(address);
-    expect(directions.searchParams.get("q")).toBe(address);
+    const qualifiedQuery = `Shin Joy Spa, ${address}, Malang`;
+    expect(embed.searchParams.get("q")).toBe(qualifiedQuery);
+    expect(directions.searchParams.get("q")).toBe(qualifiedQuery);
     wrapper.unmount();
+  });
+
+  it("collapses the embedded map behind a compact toggle on phone viewports until opened", async () => {
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: query === "(max-width: 859px)",
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+
+    try {
+      const wrapper = mount(Home, { props: { categories: [] } });
+      await wrapper.vm.$nextTick();
+
+      const toggle = wrapper.get("[data-home-map-toggle]");
+      expect(toggle.attributes("aria-expanded")).toBe("false");
+      expect(wrapper.find("#contact iframe").exists()).toBe(false);
+
+      await toggle.trigger("click");
+      expect(toggle.attributes("aria-expanded")).toBe("true");
+      expect(wrapper.get("#contact iframe").attributes("src")).toContain(
+        "Shin+Joy+Spa",
+      );
+      wrapper.unmount();
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
   });
 
   it("resolves localized hours for both Indonesian and English", () => {

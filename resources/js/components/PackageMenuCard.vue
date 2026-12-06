@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { Link, usePage } from "@inertiajs/vue3";
+import { Link, router, usePage } from "@inertiajs/vue3";
 import { Calendar } from "lucide-vue-next";
 import { computed } from "vue";
 import { useLanguage } from "@/composables/useLanguage";
 import { applyImageFallback } from "@/lib/media";
+import { bookingUrl } from "@/lib/serviceSelection";
 import type { AppPageProps, PackageData, PackageVariantData } from "@/types";
 
 const props = withDefaults(
@@ -128,6 +129,35 @@ const pricingScopeLabel = computed(() => {
   });
 });
 
+function variantBookingUrl(variant: PackageVariantData): string {
+  return bookingUrl({
+    service: props.servicePackage.slug,
+    mode: variant.mode,
+    duration: variant.duration,
+    extension: "",
+  });
+}
+
+function openVariantBooking(
+  variant: PackageVariantData,
+  event: MouseEvent,
+): void {
+  if (
+    event.defaultPrevented ||
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey
+  ) {
+    return;
+  }
+  if ((event.target as HTMLElement | null)?.closest("a")) {
+    return;
+  }
+  router.visit(variantBookingUrl(variant));
+}
+
 function keepFocusedDisclosureVisible(event: FocusEvent): void {
   const summary = event.currentTarget;
   if (!(summary instanceof HTMLElement) || !summary.matches(":focus-visible")) {
@@ -140,6 +170,25 @@ function keepFocusedDisclosureVisible(event: FocusEvent): void {
       block: "nearest",
       inline: "nearest",
       behavior: "instant",
+    });
+  }
+}
+
+function revealOpenedDisclosure(event: Event): void {
+  const details = event.currentTarget;
+  if (!(details instanceof HTMLDetailsElement) || !details.open) {
+    return;
+  }
+
+  const reduced =
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const bounds = details.getBoundingClientRect();
+  if (bounds.bottom > window.innerHeight) {
+    details.scrollIntoView({
+      block: "nearest",
+      behavior: reduced ? "auto" : "smooth",
     });
   }
 }
@@ -232,7 +281,7 @@ function keepFocusedDisclosureVisible(event: FocusEvent): void {
       <table
         v-if="primaryVariants.length"
         class="package-menu-card__comparison"
-        :aria-label="`${tr('menu.duration')} & ${tr('menu.price')} — ${name}`"
+        :aria-label="`${tr('menu.duration')} & ${tr('menu.price')}, ${name}`"
       >
         <thead>
           <tr>
@@ -244,12 +293,27 @@ function keepFocusedDisclosureVisible(event: FocusEvent): void {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="variant in primaryVariants" :key="variant.code">
+          <tr
+            v-for="variant in primaryVariants"
+            :key="variant.code"
+            class="package-menu-card__row"
+            @click="openVariantBooking(variant, $event)"
+          >
             <td v-if="!regularVariants.length">
               {{ modeLabel(variant.mode) }}
             </td>
-            <th scope="row">{{ durationLabel(variant.duration) }}</th>
-            <td>{{ formatPriceFull(variant.price) }}</td>
+            <th scope="row">
+              <Link
+                class="package-menu-card__row-link"
+                :href="variantBookingUrl(variant)"
+                :data-quick-book="variant.code"
+              >
+                {{ durationLabel(variant.duration) }}
+              </Link>
+            </th>
+            <td class="package-menu-card__row-price">
+              {{ formatPriceFull(variant.price) }}
+            </td>
           </tr>
         </tbody>
       </table>
@@ -271,10 +335,14 @@ function keepFocusedDisclosureVisible(event: FocusEvent): void {
       <details
         v-if="regularVariants.length && doubleTherapistVariants.length"
         class="package-menu-card__optional"
+        @toggle="revealOpenedDisclosure"
       >
         <summary @focus="keepFocusedDisclosureVisible">
           {{ tr("menu.doubleTherapist") }}
         </summary>
+        <p class="package-menu-card__mode-hint" data-double-therapist-hint>
+          {{ tr("menu.doubleTherapistHint") }}
+        </p>
         <table class="package-menu-card__comparison">
           <thead>
             <tr>
@@ -283,15 +351,34 @@ function keepFocusedDisclosureVisible(event: FocusEvent): void {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="variant in doubleTherapistVariants" :key="variant.code">
-              <th scope="row">{{ durationLabel(variant.duration) }}</th>
-              <td>{{ formatPriceFull(variant.price) }}</td>
+            <tr
+              v-for="variant in doubleTherapistVariants"
+              :key="variant.code"
+              class="package-menu-card__row"
+              @click="openVariantBooking(variant, $event)"
+            >
+              <th scope="row">
+                <Link
+                  class="package-menu-card__row-link"
+                  :href="variantBookingUrl(variant)"
+                  :data-quick-book="variant.code"
+                >
+                  {{ durationLabel(variant.duration) }}
+                </Link>
+              </th>
+              <td class="package-menu-card__row-price">
+                {{ formatPriceFull(variant.price) }}
+              </td>
             </tr>
           </tbody>
         </table>
       </details>
 
-      <details v-if="extensions.length" class="package-menu-card__optional">
+      <details
+        v-if="extensions.length"
+        class="package-menu-card__optional"
+        @toggle="revealOpenedDisclosure"
+      >
         <summary @focus="keepFocusedDisclosureVisible">
           {{ tr("menu.extension") }}
         </summary>

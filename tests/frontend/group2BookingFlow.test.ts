@@ -734,4 +734,147 @@ describe("Booking detail pending states, 60s polling, and confirmed arrival lead
     );
     reg.unmount();
   });
+
+  it("scrolls guests to Step 3 from the sticky bar, keeps verified inline submit visible while yielding the sticky bar, and docks mobile waiting warnings under the chosen band", async () => {
+    let triggerVisible: ((visible: boolean) => void) | undefined;
+    class YieldObserver {
+      callback: IntersectionObserverCallback;
+      constructor(cb: IntersectionObserverCallback) {
+        this.callback = cb;
+      }
+      observe() {
+        triggerVisible = (visible) =>
+          this.callback(
+            [{ isIntersecting: visible } as IntersectionObserverEntry],
+            this as unknown as IntersectionObserver,
+          );
+      }
+      disconnect = vi.fn();
+    }
+    vi.stubGlobal("IntersectionObserver", YieldObserver);
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(max-width: 719px)",
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/booking/availability/month?")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              generated_at: "2099-09-05T12:00:00Z",
+              month: "2099-09",
+              full_dates: [],
+            }),
+          };
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            generated_at: "2099-09-05T12:00:00Z",
+            slots: [
+              {
+                start_at: "2099-09-06T07:00:00Z", // 14:00 WIB (afternoon, last room + waiting)
+                available_rooms: 1,
+                total_rooms: 2,
+                has_waiting_requests: true,
+              },
+              {
+                start_at: "2099-09-06T09:00:00Z", // 16:00 WIB (evening)
+                available_rooms: 2,
+                total_rooms: 2,
+                has_waiting_requests: false,
+              },
+            ],
+          }),
+        };
+      }),
+    );
+
+    inertia.routerPosts = [];
+    inertia.page.props.auth.user = null;
+    const guestWrapper = mount(Booking, {
+      props: {
+        packages,
+        selection: {
+          service: "nezuko",
+          mode: "regular",
+          duration: 60,
+          extension: "",
+        },
+        submissionKey: "",
+        availabilityEnabled: true,
+        accountState: "guest",
+      },
+    });
+    const gateScrollIntoView = vi.fn();
+    guestWrapper.get("[data-booking-guest-gate]").element.scrollIntoView =
+      gateScrollIntoView;
+
+    await guestWrapper.get('[data-date="2099-09-06"]').trigger("click");
+    await flushPromises();
+    await guestWrapper.get('#f-time input[value="14:00"]').setValue(true);
+    await nextTick();
+
+    // Waiting warning docks inside the afternoon band with strictly one availability region.
+    expect(guestWrapper.findAll("[data-room-availability]")).toHaveLength(1);
+    const docked = guestWrapper.get(
+      '[data-picker-group="afternoon"] [data-picker-group-status] [data-room-availability]',
+    );
+    expect(docked.get("[data-availability-waiting]").text()).toContain(
+      "Only 1 room is left for 14:00 WIB",
+    );
+
+    // Guest sticky CTA scrolls to Step 3 (register + login) instead of forcing /register.
+    const stickyCta = guestWrapper.get("[data-booking-phone-submit]");
+    expect(stickyCta.attributes("type")).toBe("button");
+    await stickyCta.trigger("click");
+    expect(inertia.routerPosts).toHaveLength(0);
+    expect(gateScrollIntoView).toHaveBeenCalledTimes(1);
+    guestWrapper.unmount();
+
+    // Verified customer keeps inline submit visible (no hide class) and yields sticky bar when submit is in view.
+    inertia.page.props.auth.user = {
+      id: 7,
+      name: "Nadia",
+      email: "nadia@example.test",
+      phone: "+6281234567890",
+      email_verified_at: "2099-09-01",
+    };
+    const verifiedWrapper = mount(Booking, {
+      props: {
+        packages,
+        selection: {
+          service: "nezuko",
+          mode: "regular",
+          duration: 60,
+          extension: "",
+        },
+        submissionKey: "018f2f7c-9d0a-7b1b-9a45-3c1f9d0b5a10",
+        accountState: "verified",
+      },
+    });
+    expect(
+      verifiedWrapper.get("form button.bk-submit").classes(),
+    ).not.toContain("bk-submit--has-phone-bar");
+    expect(
+      verifiedWrapper
+        .get("[data-booking-phone-total]")
+        .classes("bk-phone-total--hidden"),
+    ).toBe(false);
+    triggerVisible?.(true);
+    await nextTick();
+    expect(
+      verifiedWrapper
+        .get("[data-booking-phone-total]")
+        .classes("bk-phone-total--hidden"),
+    ).toBe(true);
+    verifiedWrapper.unmount();
+  });
 });

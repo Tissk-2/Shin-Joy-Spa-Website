@@ -183,7 +183,7 @@ export default {
     "nav.login": "Masuk",
     "nav.loginRegister": "Masuk / Daftar",
     "nav.bookings": "Reservasi Saya",
-    "nav.profile": "Akun saya",
+    "nav.profile": "Akun Saya",
     "nav.logout": "Keluar",
     "nav.account": "Menu akun",
     "nav.primary": "Navigasi utama",
@@ -228,6 +228,8 @@ export default {
     "loc.directions": "Buka di peta",
     "loc.whatsapp": "WhatsApp",
     "loc.mapNote": "Memuat peta lokasi…",
+    "loc.showMap": "Lihat peta lokasi",
+    "loc.hideMap": "Sembunyikan peta",
     "menu.title": "Pilihan perawatan",
     "menu.sub":
       "Pilih paket dan durasi yang sesuai untuk waktu istirahat Anda.",
@@ -250,6 +252,8 @@ export default {
       "Diskon 10% dapat berlaku saat terjadi gangguan air panas. Kebijakan ini bersifat informasi dan tidak dihitung otomatis; silakan konfirmasi kepada tim kami.",
     "menu.regular": "Reguler",
     "menu.doubleTherapist": "Dua terapis",
+    "menu.doubleTherapistHint":
+      "Dua terapis menangani satu tamu secara bersamaan dalam satu sesi.",
     "menu.duration": "Durasi",
     "menu.price": "Harga",
     "menu.mode": "Jenis perawatan",
@@ -318,6 +322,12 @@ export default {
     "b.total": "Perkiraan total",
     "b.totalGuest": "Untuk {count} tamu",
     "b.totalGuests": "Untuk {count} tamu",
+    "b.guestPayAtSpa": "Bayar di spa saat berkunjung · tanpa biaya sekarang.",
+    "b.timeClearedByChange":
+      "Jam {time} WIB tidak tersedia untuk pilihan perawatan baru. Pilih waktu lain di bawah.",
+    "b.unverifiedCheck": "Saya sudah verifikasi, lanjutkan",
+    "b.unverifiedNotYet":
+      "Email Anda belum terverifikasi. Buka tautan di kotak masuk Anda atau buka halaman verifikasi.",
     "menu.pricesPerPerson": "Harga per orang · {min}–{max} tamu",
     "menu.pricesPerPersonExact": "Harga per orang · {count} tamu",
     "menu.pricesPerBooking": "Harga per reservasi · {min}–{max} tamu",
@@ -349,6 +359,8 @@ export default {
     "profile.bookingsBody":
       "Reservasi yang tersimpan di akun Anda dapat dilihat dari halaman Reservasi Saya.",
     "profile.bookingsAction": "Lihat Reservasi Saya",
+    "profile.sessionHint": "Masuk sebagai {email}.",
+    "profile.error.required": "Bagian ini wajib diisi.",
     "profile.delete.title": "Hapus akun",
     "profile.delete.subtitle": "Hapus profil dan akses akun Anda.",
     "profile.delete.warning": "Perhatian",
@@ -357,7 +369,7 @@ export default {
     "profile.delete.dialogBody":
       "Data profil dan akses akun Anda akan dihapus. Riwayat reservasi tetap disimpan, termasuk nama, alamat email, nomor telepon, dan catatan yang tersimpan pada setiap reservasi. Masukkan kata sandi untuk mengonfirmasi.",
     "profile.delete.activeBookingsWarning":
-      "Anda masih memiliki {count} reservasi aktif. Menghapus akun tidak membatalkan reservasi tersebut — hubungi spa lewat WhatsApp bila ingin membatalkannya.",
+      "Anda masih memiliki {count} reservasi aktif. Menghapus akun tidak membatalkan reservasi tersebut. Hubungi spa lewat WhatsApp bila ingin membatalkannya.",
     "profile.delete.password": "Kata sandi",
     "profile.delete.cancel": "Batal",
     "profile.delete.confirm": "Hapus akun",
@@ -367,6 +379,7 @@ export default {
     "bookings.reference": "Kode reservasi",
     "bookings.copy": "Salin",
     "bookings.copied": "Disalin",
+    "bookings.copyFailed": "Gagal menyalin. Salin kode di atas secara manual.",
     "bookings.upcomingHeading": "Reservasi mendatang ({count})",
     "bookings.pastHeading": "Riwayat reservasi ({count})",
     "bookings.emptyUpcoming":
@@ -388,7 +401,7 @@ export default {
     "bookings.expect.inHoursNoTarget":
       "Staf meninjau permintaan pada jam layanan ({hours}).",
     "bookings.expect.outOfHours":
-      "Saat ini di luar jam konfirmasi. Staf mulai meninjau pada {nextOpen}.",
+      "Saat ini di luar jam konfirmasi. Staf mulai meninjau {nextOpen}.",
     "bookings.expect.fallback":
       "Staf meninjau permintaan Anda satu per satu sebelum mengonfirmasi ruangan dan terapis.",
     "bookings.expect.channelWa":
@@ -410,6 +423,8 @@ export default {
     "bookings.arrival.directions": "Petunjuk arah",
     "bookings.arrival.addCalendar": "Tambah ke kalender",
     "bookings.arrival.addressLabel": "Alamat",
+    "bookings.whatsappPrefill":
+      "Halo Shin Joy Spa, saya ingin bertanya atau memperbarui reservasi {reference} ({packageName}, {date} pukul {time}).",
     "bookings.detailsTitle": "Ringkasan reservasi",
     "bookings.backToBookings": "Kembali ke Reservasi Saya",
     "bookings.downloadCard": "Unduh ringkasan (PNG)",
@@ -574,6 +589,8 @@ export default {
       "Periksa email Anda dan buka tautan verifikasi. Setelah terverifikasi, pilihan ini menunggu saat Anda memilih jadwal.",
     "auth.booking.verify.withSchedule":
       "Buka tautan verifikasi di email Anda. Setelah terverifikasi, jadwal ini siap dikirim.",
+    "auth.booking.forgot.next":
+      "Setelah mengatur ulang kata sandi dan masuk kembali, pilihan ini tetap menunggu Anda.",
     "auth.remember": "Ingat saya",
     "auth.register.title": "Buat akun Anda",
     "auth.register.sub": "Daftar untuk menyimpan detail reservasi Anda.",
@@ -618,6 +635,13 @@ export default {
       "Alamat email tersebut sudah menjadi email akun Anda saat ini. Gunakan tombol kirim ulang di bawah jika perlu tautan baru.",
     "auth.verify.resend": "Kirim ulang email verifikasi",
     "auth.verify.resending": "Mengirim ulang...",
+    "auth.verify.resendCooldown": "Kirim ulang dalam {seconds} dtk",
+    "auth.verify.verifiedContinue": "Saya sudah verifikasi, lanjutkan",
+    "auth.verify.checking": "Memeriksa status...",
+    "auth.verify.notYetVerified":
+      "Email Anda belum terverifikasi. Buka tautan verifikasi di kotak masuk atau folder Spam, lalu ketuk lagi.",
+    "auth.verify.needHelp": "Butuh bantuan?",
+    "auth.verify.chatWhatsapp": "Chat di WhatsApp",
     "auth.verify.error":
       "Kami tidak dapat mengirim ulang email verifikasi. Silakan coba lagi sebentar lagi.",
     "auth.verify.logout": "Keluar",
@@ -646,6 +670,11 @@ export default {
     "auth.demo.asideAlt": "Ruang perawatan Shin Joy Spa",
     "auth.error.storage":
       "Penyimpanan browser tidak tersedia. Silakan coba lagi.",
+    "auth.error.required": "Bagian ini wajib diisi.",
+    "auth.error.email": "Masukkan alamat email yang valid.",
+    "auth.error.passwordMin":
+      "Kata sandi minimal 8 karakter dengan huruf dan angka.",
+    "auth.error.passwordMatch": "Konfirmasi kata sandi belum cocok.",
     "faq.eyebrow": "Pertanyaan umum",
     "faq.title": "Hal yang sering ditanyakan",
     "ad.panel": "Panel admin",
@@ -1500,6 +1529,8 @@ export default {
     "loc.directions": "Open in maps",
     "loc.whatsapp": "WhatsApp",
     "loc.mapNote": "Loading location map…",
+    "loc.showMap": "Show location map",
+    "loc.hideMap": "Hide map",
     "menu.title": "Treatment choices",
     "menu.sub":
       "Choose the package and duration that best suits your time to rest.",
@@ -1523,6 +1554,8 @@ export default {
       "A 10% discount may apply if hot water is disrupted. This is an informational policy and is not calculated automatically; please confirm with our team.",
     "menu.regular": "Regular",
     "menu.doubleTherapist": "Double therapist",
+    "menu.doubleTherapistHint":
+      "Two therapists attend one guest together in a single session.",
     "menu.duration": "Duration",
     "menu.price": "Price",
     "menu.mode": "Treatment type",
@@ -1589,6 +1622,12 @@ export default {
     "b.total": "Estimated total",
     "b.totalGuest": "For {count} guest",
     "b.totalGuests": "For {count} guests",
+    "b.guestPayAtSpa": "Pay at the spa on your visit · no charge now.",
+    "b.timeClearedByChange":
+      "{time} WIB is not available for the new treatment selection. Choose another time below.",
+    "b.unverifiedCheck": "I've verified, continue",
+    "b.unverifiedNotYet":
+      "Your email is not verified yet. Open the link in your inbox or open the verification page.",
     "menu.pricesPerPerson": "Prices per person · {min}–{max} guests",
     "menu.pricesPerPersonExact":
       "Prices per person · {count} guest|Prices per person · {count} guests",
@@ -1622,6 +1661,8 @@ export default {
     "profile.bookingsBody":
       "Bookings saved to your account are available on the My Bookings page.",
     "profile.bookingsAction": "View My Bookings",
+    "profile.sessionHint": "Signed in as {email}.",
+    "profile.error.required": "This field is required.",
     "profile.delete.title": "Delete account",
     "profile.delete.subtitle": "Remove your profile and account access.",
     "profile.delete.warning": "Warning",
@@ -1631,7 +1672,7 @@ export default {
     "profile.delete.dialogBody":
       "Your profile and account access will be removed. Booking history will remain, including the name, email address, phone number, and notes saved with each booking. Enter your password to confirm.",
     "profile.delete.activeBookingsWarning":
-      "You still have {count} active booking(s). Deleting your account does not cancel them — contact the spa on WhatsApp if you need to cancel.",
+      "You still have {count} active booking(s). Deleting your account does not cancel them. Contact the spa on WhatsApp if you need to cancel.",
     "profile.delete.password": "Password",
     "profile.delete.cancel": "Cancel",
     "profile.delete.confirm": "Delete account",
@@ -1641,6 +1682,7 @@ export default {
     "bookings.reference": "Booking code",
     "bookings.copy": "Copy",
     "bookings.copied": "Copied",
+    "bookings.copyFailed": "Could not copy. Please copy the code above manually.",
     "bookings.upcomingHeading": "Upcoming bookings ({count})",
     "bookings.pastHeading": "Past bookings ({count})",
     "bookings.emptyUpcoming":
@@ -1661,7 +1703,7 @@ export default {
     "bookings.expect.inHoursNoTarget":
       "Staff review requests during service hours ({hours}).",
     "bookings.expect.outOfHours":
-      "We are currently outside review hours. Staff begin reviewing at {nextOpen}.",
+      "We are currently outside review hours. Staff begin reviewing {nextOpen}.",
     "bookings.expect.fallback":
       "Staff review each request before confirming a room and therapist.",
     "bookings.expect.channelWa":
@@ -1683,6 +1725,8 @@ export default {
     "bookings.arrival.directions": "Get directions",
     "bookings.arrival.addCalendar": "Add to calendar",
     "bookings.arrival.addressLabel": "Address",
+    "bookings.whatsappPrefill":
+      "Hello Shin Joy Spa, I would like to ask about or update booking {reference} ({packageName}, {date} at {time}).",
     "bookings.detailsTitle": "Booking summary",
     "bookings.backToBookings": "Back to My Bookings",
     "bookings.downloadCard": "Download booking card (PNG)",
@@ -1846,6 +1890,8 @@ export default {
       "Check your email and open the verification link. Once verified, this selection will be waiting while you choose an appointment time.",
     "auth.booking.verify.withSchedule":
       "Open the verification link in your email. Once verified, this schedule is ready to send.",
+    "auth.booking.forgot.next":
+      "After resetting your password and signing back in, this selection stays saved for you.",
     "auth.remember": "Remember me",
     "auth.register.title": "Create your account",
     "auth.register.sub": "Register to save your reservation details.",
@@ -1889,6 +1935,13 @@ export default {
       "That is already your current email address. Use Resend below if you need a new link.",
     "auth.verify.resend": "Resend verification email",
     "auth.verify.resending": "Resending...",
+    "auth.verify.resendCooldown": "Resend in {seconds}s",
+    "auth.verify.verifiedContinue": "I've verified, continue",
+    "auth.verify.checking": "Checking status...",
+    "auth.verify.notYetVerified":
+      "Your email isn't verified yet. Open the verification link in your inbox or Spam folder, then tap again.",
+    "auth.verify.needHelp": "Need help?",
+    "auth.verify.chatWhatsapp": "Chat on WhatsApp",
     "auth.verify.error":
       "We could not resend the verification email. Please try again shortly.",
     "auth.verify.logout": "Log out",
@@ -1916,6 +1969,11 @@ export default {
     "auth.demo.asideQuote": "Make time for yourself.",
     "auth.demo.asideAlt": "Shin Joy Spa treatment room",
     "auth.error.storage": "Browser storage is unavailable. Please try again.",
+    "auth.error.required": "This field is required.",
+    "auth.error.email": "Enter a valid email address.",
+    "auth.error.passwordMin":
+      "Use at least 8 characters with letters and numbers.",
+    "auth.error.passwordMatch": "Password confirmation does not match.",
     "faq.eyebrow": "Common questions",
     "faq.title": "Frequently asked",
     "ad.panel": "Admin panel",

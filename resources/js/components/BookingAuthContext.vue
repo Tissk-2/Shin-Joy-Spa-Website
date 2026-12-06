@@ -6,7 +6,7 @@ import type { BookingAuthContext as BookingAuthContextData } from "@/types";
 
 const props = defineProps<{
   bookingContext: BookingAuthContextData;
-  step: "login" | "register" | "verify";
+  step: "login" | "register" | "verify" | "forgot";
 }>();
 
 const { language, tr } = useLanguage();
@@ -90,12 +90,12 @@ const formattedPrice = computed(() => {
         <h2>{{ treatmentName }}</h2>
         <p v-if="modeText || minutesText" class="auth-booking-context__meta">
           <span v-if="modeText">{{ modeText }}</span
-          ><template v-if="modeText && minutesText">{{ " " }}</template
+          ><span v-if="modeText && minutesText" aria-hidden="true">·</span
           ><span v-if="minutesText">{{ minutesText }}</span>
         </p>
       </div>
       <Link
-        v-if="bookingContext.returnUrl && step !== 'verify'"
+        v-if="bookingContext.returnUrl"
         :href="bookingContext.returnUrl"
         class="auth-booking-context__change"
         :aria-label="tr('auth.booking.changeSelection')"
@@ -133,6 +133,9 @@ const formattedPrice = computed(() => {
       </div>
       <p v-else-if="step === 'register'" class="auth-booking-context__steps">
         {{ tr("auth.booking.register.next") }}
+      </p>
+      <p v-else-if="step === 'forgot'" class="auth-booking-context__steps">
+        {{ tr("auth.booking.forgot.next") }}
       </p>
       <p v-else class="auth-booking-context__steps">
         {{ tr("auth.booking.verify.next") }}

@@ -3,9 +3,11 @@ import { Head, Link, useForm } from "@inertiajs/vue3";
 import { computed, onMounted, ref } from "vue";
 import { useLanguage } from "@/composables/useLanguage";
 import AuthLayout from "@/layouts/AuthLayout.vue";
+import type { BookingAuthContext } from "@/types";
 
 defineProps<{
   status?: string;
+  bookingContext?: BookingAuthContext | null;
 }>();
 
 const { tr } = useLanguage();
@@ -22,11 +24,26 @@ onMounted(() => {
 const form = useForm({
   email: "",
 });
+const emailClientError = ref("");
+const emailError = computed(
+  () => emailClientError.value || form.errors.email || "",
+);
 const pageTitle = computed(
   () => `${tr("auth.forgot.title")} · ${tr("auth.brand")}`,
 );
 
 function submit(): void {
+  const email = form.email.trim();
+  emailClientError.value = !email
+    ? tr("auth.error.required")
+    : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+      ? ""
+      : tr("auth.error.email");
+  if (emailClientError.value) {
+    emailInput.value?.focus();
+    return;
+  }
+
   form
     .transform((data) => ({ ...data, email: data.email.trim() }))
     .post("/forgot-password");
@@ -39,6 +56,8 @@ function submit(): void {
   <AuthLayout
     :title="tr('auth.forgot.title')"
     :description="tr('auth.forgot.sub')"
+    :booking-context="bookingContext"
+    booking-step="forgot"
   >
     <p
       v-if="status"
@@ -51,7 +70,7 @@ function submit(): void {
     </p>
 
     <form class="auth-form" novalidate @submit.prevent="submit">
-      <div class="field" :class="{ invalid: form.errors.email }">
+      <div class="field" :class="{ invalid: emailError }">
         <label for="email">{{ tr("auth.email") }}</label>
         <input
           id="email"
@@ -61,11 +80,12 @@ function submit(): void {
           type="email"
           autocomplete="email"
           required
-          :aria-invalid="Boolean(form.errors.email)"
+          :aria-invalid="Boolean(emailError)"
           :aria-describedby="'email-error'"
+          @input="emailClientError = ''"
         />
         <span id="email-error" class="err" aria-live="polite">{{
-          form.errors.email || ""
+          emailError
         }}</span>
       </div>
 

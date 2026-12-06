@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link } from "@inertiajs/vue3";
-import { MapPin, Pause, Play } from "lucide-vue-next";
+import { ChevronDown, ChevronUp, MapPin, Pause, Play } from "lucide-vue-next";
 import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
 import PackageMenuCard from "@/components/PackageMenuCard.vue";
 import { useContactInformation } from "@/composables/useContactInformation";
@@ -20,7 +20,50 @@ const visibleCategories = computed(() =>
 );
 const title = computed(() => tr("meta.tagline"));
 
+const mapContainer = ref<HTMLElement | null>(null);
+const mapLoaded = ref(false);
 const mapFrameReady = ref(false);
+const compactMap = ref(false);
+const mapExpanded = ref(false);
+let mapObserver: IntersectionObserver | null = null;
+let mapMediaQuery: MediaQueryList | null = null;
+
+const showMapFrame = computed(() => !compactMap.value || mapExpanded.value);
+
+function setupMapObserver(): void {
+  if (compactMap.value || mapLoaded.value) return;
+  const container = mapContainer.value;
+  if (!container) return;
+  if (typeof IntersectionObserver === "undefined") {
+    mapLoaded.value = true;
+    return;
+  }
+  mapObserver?.disconnect();
+  mapObserver = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      mapLoaded.value = true;
+      mapObserver?.disconnect();
+      mapObserver = null;
+    },
+    { rootMargin: "250px 0px" },
+  );
+  mapObserver.observe(container);
+}
+
+function handleMapViewportChange(event: MediaQueryListEvent): void {
+  compactMap.value = event.matches;
+  if (!event.matches) {
+    setupMapObserver();
+  }
+}
+
+function toggleCompactMap(): void {
+  mapExpanded.value = !mapExpanded.value;
+  if (mapExpanded.value) {
+    mapLoaded.value = true;
+  }
+}
 
 // Keep the tour clip off the initial load and respect reduced motion.
 const tourVideo = ref<HTMLVideoElement | null>(null);
@@ -106,10 +149,20 @@ function setupTourObserver(): void {
 }
 
 onMounted(() => {
+  if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
+    mapMediaQuery = window.matchMedia("(max-width: 859px)");
+    compactMap.value = mapMediaQuery.matches;
+    mapMediaQuery.addEventListener?.("change", handleMapViewportChange);
+  }
+  setupMapObserver();
   setupTourObserver();
 });
 
 onUnmounted(() => {
+  mapMediaQuery?.removeEventListener?.("change", handleMapViewportChange);
+  mapMediaQuery = null;
+  mapObserver?.disconnect();
+  mapObserver = null;
   tourObserver?.disconnect();
   tourObserver = null;
 });
@@ -290,7 +343,56 @@ onUnmounted(() => {
 
 /* Same box as the map it replaces, so nothing moves when the map loads. */
 .home-visit__map {
+  display: grid;
+  gap: 0.75rem;
+}
+.home-visit__map-frame {
   position: relative;
+}
+.home-visit__map-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+.home-visit__map-toggle:hover {
+  border-color: var(--gold-deep);
+  background: var(--surface);
+}
+.home-visit__map-toggle:focus-visible {
+  outline: 2px solid var(--rose-strong);
+  outline-offset: 2px;
+}
+.home-visit__map-toggle-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.home-visit__map-toggle-icon {
+  width: 1.05rem;
+  height: 1.05rem;
+  flex: none;
+  color: var(--gold-deep);
+}
+.home-visit__map-toggle-chevron {
+  width: 1.05rem;
+  height: 1.05rem;
+  flex: none;
+  color: var(--text-muted);
 }
 .map-placeholder,
 .home-visit__map iframe {
@@ -570,23 +672,57 @@ onUnmounted(() => {
             </a>
           </div>
         </div>
-        <div class="home-visit__map reveal">
-          <div
-            class="map-placeholder map-placeholder--underlay"
-            aria-hidden="true"
+        <div ref="mapContainer" class="home-visit__map reveal">
+          <button
+            v-if="compactMap"
+            type="button"
+            class="home-visit__map-toggle"
+            data-home-map-toggle
+            :aria-expanded="mapExpanded"
+            aria-controls="home-location-map"
+            @click="toggleCompactMap"
           >
-            <MapPin class="map-placeholder__pin" aria-hidden="true" />
-            <span class="map-placeholder__address">{{
-              contactInformation.address
-            }}</span>
+            <span class="home-visit__map-toggle-label">
+              <MapPin class="home-visit__map-toggle-icon" aria-hidden="true" />
+              <span>{{
+                mapExpanded ? tr("loc.hideMap") : tr("loc.showMap")
+              }}</span>
+            </span>
+            <ChevronUp
+              v-if="mapExpanded"
+              class="home-visit__map-toggle-chevron"
+              aria-hidden="true"
+            />
+            <ChevronDown
+              v-else
+              class="home-visit__map-toggle-chevron"
+              aria-hidden="true"
+            />
+          </button>
+          <div
+            v-if="showMapFrame"
+            id="home-location-map"
+            class="home-visit__map-frame"
+          >
+            <div
+              class="map-placeholder"
+              :class="{ 'map-placeholder--underlay': mapLoaded }"
+              aria-hidden="true"
+            >
+              <MapPin class="map-placeholder__pin" aria-hidden="true" />
+              <span class="map-placeholder__address">{{
+                contactInformation.address
+              }}</span>
+            </div>
+            <iframe
+              v-if="mapLoaded"
+              :title="tr('loc.title')"
+              :src="contactInformation.mapEmbedUrl"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              @load="mapFrameReady = true"
+            ></iframe>
           </div>
-          <iframe
-            :title="tr('loc.title')"
-            :src="contactInformation.mapEmbedUrl"
-            loading="lazy"
-            referrerpolicy="no-referrer-when-downgrade"
-            @load="mapFrameReady = true"
-          ></iframe>
         </div>
       </div>
     </section>

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { Head, router, useForm, usePage } from "@inertiajs/vue3";
-import { computed, nextTick, ref } from "vue";
+import { Eye, EyeOff } from "lucide-vue-next";
+import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
+import { useContactInformation } from "@/composables/useContactInformation";
 import { useLanguage } from "@/composables/useLanguage";
 import AuthLayout from "@/layouts/AuthLayout.vue";
 import type { AppPageProps, BookingAuthContext } from "@/types";
@@ -11,6 +13,7 @@ const props = defineProps<{
 }>();
 
 const { tr } = useLanguage();
+const contactInformation = useContactInformation();
 const page = usePage<AppPageProps>();
 const account = computed(() => page.props.auth?.user ?? null);
 
@@ -22,11 +25,18 @@ const changeForm = useForm({
   current_password: "",
 });
 const changing = ref(false);
+const showChangePassword = ref(false);
 const changeToggle = ref<HTMLButtonElement | null>(null);
 const changeEmailInput = ref<HTMLInputElement | null>(null);
 
 const form = useForm({});
 const resendError = ref("");
+const checking = ref(false);
+const notVerifiedYet = ref(false);
+const resendCooldown = ref(0);
+let cooldownTimer: ReturnType<typeof setInterval> | null = null;
+let lastVisibilityCheckAt = 0;
+
 const pageTitle = computed(
   () => `${tr("auth.verify.title")} · ${tr("auth.brand")}`,
 );
@@ -37,10 +47,109 @@ const statusMessage = computed(() => {
     ? tr("auth.verify.sent")
     : props.status;
 });
+const noticeMessage = computed(() =>
+  notVerifiedYet.value ? tr("auth.verify.notYetVerified") : statusMessage.value,
+);
+const changePasswordLabel = computed(() =>
+  showChangePassword.value ? tr("auth.hidePassword") : tr("auth.showPassword"),
+);
+const resendLabel = computed(() => {
+  if (form.processing) return tr("auth.verify.resending");
+  if (resendCooldown.value > 0) {
+    return tr("auth.verify.resendCooldown", { seconds: resendCooldown.value });
+  }
+  return tr("auth.verify.resend");
+});
+
+function clearCooldownTimer(): void {
+  if (cooldownTimer !== null) {
+    clearInterval(cooldownTimer);
+    cooldownTimer = null;
+  }
+}
+
+function startResendCooldown(seconds = 60): void {
+  clearCooldownTimer();
+  resendCooldown.value = seconds;
+  cooldownTimer = setInterval(() => {
+    if (resendCooldown.value <= 1) {
+      resendCooldown.value = 0;
+      clearCooldownTimer();
+      return;
+    }
+    resendCooldown.value -= 1;
+  }, 1000);
+}
+
+function checkVerification(manual = true): void {
+  if (checking.value || changing.value || form.processing) return;
+  if (typeof router.get !== "function") return;
+  if (manual) {
+    notVerifiedYet.value = false;
+    resendError.value = "";
+  }
+  router.get(
+    "/verify-email",
+    {},
+    {
+      preserveScroll: true,
+      preserveState: true,
+      onStart: () => {
+        checking.value = true;
+      },
+      onSuccess: (visitPage) => {
+        if (
+          manual &&
+          (!visitPage || visitPage.component === "auth/VerifyEmail")
+        ) {
+          notVerifiedYet.value = true;
+        }
+      },
+      onFinish: () => {
+        checking.value = false;
+      },
+    },
+  );
+}
+
+function onVisibilityChange(): void {
+  if (
+    typeof document === "undefined" ||
+    document.visibilityState !== "visible" ||
+    sendFailed.value ||
+    changing.value ||
+    checking.value ||
+    form.processing
+  ) {
+    return;
+  }
+  const now = Date.now();
+  if (now - lastVisibilityCheckAt < 4000) return;
+  lastVisibilityCheckAt = now;
+  checkVerification(false);
+}
+
+onMounted(() => {
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", onVisibilityChange);
+  }
+});
+
+onUnmounted(() => {
+  clearCooldownTimer();
+  if (typeof document !== "undefined") {
+    document.removeEventListener("visibilitychange", onVisibilityChange);
+  }
+});
 
 function submit(): void {
+  if (form.processing || resendCooldown.value > 0) return;
   resendError.value = "";
+  notVerifiedYet.value = false;
   form.post("/email/verification-notification", {
+    onSuccess: () => {
+      startResendCooldown();
+    },
     onError: () => {
       resendError.value = tr("auth.verify.error");
     },
@@ -53,11 +162,13 @@ function logout(): void {
 
 function openChange(): void {
   changing.value = true;
+  notVerifiedYet.value = false;
   void nextTick(() => changeEmailInput.value?.focus());
 }
 
 function closeChange(): void {
   changing.value = false;
+  showChangePassword.value = false;
   changeForm.clearErrors();
   changeForm.reset();
   void nextTick(() => changeToggle.value?.focus());
@@ -82,6 +193,7 @@ function submitChange(): void {
       preserveScroll: true,
       onSuccess: () => {
         changing.value = false;
+        showChangePassword.value = false;
       },
       onFinish: () =>
         changeForm.defaults("current_password", "").reset("current_password"),
@@ -103,13 +215,13 @@ function submitChange(): void {
     booking-step="verify"
   >
     <p
-      v-if="statusMessage"
+      v-if="noticeMessage"
       class="auth-notice"
       role="status"
       aria-live="polite"
       aria-atomic="true"
     >
-      {{ statusMessage }}
+      {{ noticeMessage }}
     </p>
     <p
       v-if="sendFailed"
@@ -131,9 +243,11 @@ function submitChange(): void {
       {{ resendError }}
     </p>
 
-    <p v-if="account?.email" class="verify-address">
-      {{ tr(sendFailed ? "auth.verify.addressLabel" : "auth.verify.sentTo") }}
-      <strong>{{ account.email }}</strong>
+    <div v-if="account?.email" class="verify-address">
+      <p class="verify-address__text">
+        {{ tr(sendFailed ? "auth.verify.addressLabel" : "auth.verify.sentTo") }}
+        <strong>{{ account.email }}</strong>
+      </p>
       <button
         v-if="!changing"
         ref="changeToggle"
@@ -144,7 +258,7 @@ function submitChange(): void {
       >
         {{ tr("auth.verify.wrongEmail") }}
       </button>
-    </p>
+    </div>
 
     <p v-if="!sendFailed && !changing" class="verify-spam-hint">
       {{ tr("auth.verify.spamHint") }}
@@ -153,6 +267,7 @@ function submitChange(): void {
     <form
       v-if="changing"
       class="auth-form"
+      novalidate
       data-verify-change-form
       @submit.prevent="submitChange"
     >
@@ -183,21 +298,33 @@ function submitChange(): void {
         :class="{ invalid: changeForm.errors.current_password }"
       >
         <label for="verify-password">{{ tr("auth.password") }}</label>
-        <input
-          id="verify-password"
-          v-model="changeForm.current_password"
-          type="password"
-          required
-          autocomplete="current-password"
-          :aria-invalid="
-            changeForm.errors.current_password ? 'true' : undefined
-          "
-          :aria-describedby="
-            changeForm.errors.current_password
-              ? 'verify-password-error'
-              : undefined
-          "
-        />
+        <div class="input-wrap">
+          <input
+            id="verify-password"
+            v-model="changeForm.current_password"
+            :type="showChangePassword ? 'text' : 'password'"
+            required
+            autocomplete="current-password"
+            :aria-invalid="
+              changeForm.errors.current_password ? 'true' : undefined
+            "
+            :aria-describedby="
+              changeForm.errors.current_password
+                ? 'verify-password-error'
+                : undefined
+            "
+          />
+          <button
+            type="button"
+            class="pw-toggle"
+            :aria-pressed="showChangePassword"
+            :aria-label="changePasswordLabel"
+            @click="showChangePassword = !showChangePassword"
+          >
+            <Eye v-if="!showChangePassword" aria-hidden="true" />
+            <EyeOff v-else aria-hidden="true" />
+          </button>
+        </div>
         <span
           v-if="changeForm.errors.current_password"
           id="verify-password-error"
@@ -219,34 +346,69 @@ function submitChange(): void {
 
     <form v-else class="auth-form" @submit.prevent="submit">
       <button
-        type="submit"
+        v-if="!sendFailed"
+        type="button"
         class="btn btn--primary btn--block"
-        :disabled="form.processing"
+        data-verify-check
+        :disabled="checking || form.processing"
+        @click="checkVerification(true)"
       >
         {{
-          form.processing
-            ? tr("auth.verify.resending")
-            : tr("auth.verify.resend")
+          checking
+            ? tr("auth.verify.checking")
+            : tr("auth.verify.verifiedContinue")
         }}
       </button>
 
       <button
-        type="button"
-        class="auth-forgot"
-        :disabled="form.processing"
-        @click="logout"
+        type="submit"
+        class="btn btn--block"
+        :class="sendFailed ? 'btn--primary' : 'btn--ghost'"
+        data-verify-resend
+        :disabled="form.processing || checking || resendCooldown > 0"
       >
-        {{ tr("auth.verify.logout") }}
+        {{ resendLabel }}
       </button>
+
+      <div class="verify-footer">
+        <p v-if="contactInformation.whatsappUrl" class="verify-help">
+          <span>{{ tr("auth.verify.needHelp") }}</span>
+          <a
+            :href="contactInformation.whatsappUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-verify-whatsapp
+          >
+            {{ tr("auth.verify.chatWhatsapp") }}
+          </a>
+        </p>
+
+        <button
+          type="button"
+          class="auth-forgot"
+          :disabled="form.processing || checking"
+          @click="logout"
+        >
+          {{ tr("auth.verify.logout") }}
+        </button>
+      </div>
     </form>
   </AuthLayout>
 </template>
 
 <style scoped>
 .verify-address {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.65rem;
+  row-gap: 0.1rem;
   margin: 0.75rem 0 0.5rem;
   color: var(--text-muted);
   overflow-wrap: anywhere;
+}
+.verify-address__text {
+  margin: 0;
 }
 .verify-address strong {
   color: var(--ink);
@@ -254,13 +416,13 @@ function submitChange(): void {
 .verify-spam-hint {
   margin: 0 0 1.15rem;
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   line-height: 1.5;
 }
 .verify-hint {
   margin: 0;
   color: var(--text-muted);
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
 .verify-link {
   display: inline-flex;
@@ -277,7 +439,32 @@ function submitChange(): void {
   cursor: pointer;
 }
 .verify-link--inline {
-  margin-left: 0.35rem;
+  margin-left: 0;
+}
+.verify-footer {
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+  margin-top: 0.25rem;
+}
+.verify-help {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+.verify-help a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--rose-strong);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .auth-form .verify-link,
 .auth-form .auth-forgot {

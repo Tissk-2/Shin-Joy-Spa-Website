@@ -128,7 +128,10 @@ describe("customer booking presentation", () => {
     expect(changes).toContain("can't be changed online");
 
     const contact = wrapper.get("a[data-booking-contact]");
-    expect(contact.attributes("href")).toMatch(/^https:\/\/wa\.me\//);
+    const contactHref = contact.attributes("href") ?? "";
+    expect(contactHref).toMatch(/^https:\/\/wa\.me\//);
+    expect(decodeURIComponent(contactHref)).toContain("SJ-DETAIL");
+    expect(decodeURIComponent(contactHref)).toContain("Calm Nezuko");
     expect(contact.attributes("rel")).toBe("noopener noreferrer");
     expect(contact.text()).toContain("(opens in a new tab)");
     // Review fix: one booking cannot be moved; another time is a new booking.

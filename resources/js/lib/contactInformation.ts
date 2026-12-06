@@ -46,9 +46,28 @@ export function normalizeContactPhone(value: string): string | null {
   return digits;
 }
 
+const MAP_VENUE_PREFIX = "Shin Joy Spa";
+const MAP_CITY_SUFFIX = "Malang";
+
+export function formatMapQuery(address: string): string {
+  const trimmed = address.trim();
+  if (!trimmed) return `${MAP_VENUE_PREFIX}, ${MAP_CITY_SUFFIX}`;
+
+  const hasVenue = /\bshin joy spa\b/i.test(trimmed);
+  const hasCity = /\bmalang\b/i.test(trimmed);
+
+  return [
+    hasVenue ? null : MAP_VENUE_PREFIX,
+    trimmed,
+    hasCity ? null : MAP_CITY_SUFFIX,
+  ]
+    .filter((part): part is string => Boolean(part))
+    .join(", ");
+}
+
 function mapUrl(address: string, embed: boolean): string {
   const url = new URL("https://www.google.com/maps");
-  url.searchParams.set("q", address);
+  url.searchParams.set("q", formatMapQuery(address));
   if (embed) url.searchParams.set("output", "embed");
   return url.toString();
 }

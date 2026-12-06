@@ -279,4 +279,45 @@ describe("date and time picker", () => {
     expect(wrapper.find("[data-picker-full-legend]").exists()).toBe(false);
     wrapper.unmount();
   });
+
+  it("exposes Morning/Afternoon/Evening tabs, skips a completely full morning band by default, and follows a selected time", async () => {
+    const wrapper = render({
+      date: "2026-11-20",
+      time: "",
+      times: ["09:00", "10:00", "14:00", "16:30"],
+      timeStates: { "09:00": "full", "10:00": "full" },
+      groupTimes: true,
+    });
+
+    expect(
+      wrapper
+        .findAll("[data-picker-tab]")
+        .map((button) => button.attributes("data-picker-tab")),
+    ).toEqual(["morning", "afternoon", "evening"]);
+    // Morning is completely full, so Afternoon is active by default.
+    expect(
+      wrapper.get('[data-picker-tab="afternoon"]').attributes("aria-pressed"),
+    ).toBe("true");
+    expect(
+      wrapper.get('[data-picker-group="morning"]').classes(),
+    ).toContain("dtp__group--inactive");
+    expect(
+      wrapper.get('[data-picker-group="afternoon"]').classes(),
+    ).not.toContain("dtp__group--inactive");
+
+    await wrapper.get('[data-picker-tab="evening"]').trigger("click");
+    expect(
+      wrapper.get('[data-picker-tab="evening"]').attributes("aria-pressed"),
+    ).toBe("true");
+    expect(
+      wrapper.get('[data-picker-group="evening"]').classes(),
+    ).not.toContain("dtp__group--inactive");
+
+    // Restoring a morning/afternoon time follows its band automatically.
+    await wrapper.setProps({ time: "14:00" });
+    expect(
+      wrapper.get('[data-picker-tab="afternoon"]').attributes("aria-pressed"),
+    ).toBe("true");
+    wrapper.unmount();
+  });
 });

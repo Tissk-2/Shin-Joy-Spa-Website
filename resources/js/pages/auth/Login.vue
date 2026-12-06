@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from "@inertiajs/vue3";
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, reactive, ref } from "vue";
 import { Eye, EyeOff } from "lucide-vue-next";
 import { useLanguage } from "@/composables/useLanguage";
 import AuthLayout from "@/layouts/AuthLayout.vue";
@@ -23,6 +23,7 @@ const headingDescription = computed(() =>
   tr(hasBookingIntent.value ? "auth.login.bookingSub" : "auth.login.sub"),
 );
 const emailInput = ref<HTMLInputElement | null>(null);
+const passwordInput = ref<HTMLInputElement | null>(null);
 const showPassword = ref(false);
 onMounted(() => {
   if (
@@ -39,6 +40,10 @@ const form = useForm({
   password: "",
   remember: false,
 });
+const clientErrors = reactive({
+  email: "",
+  password: "",
+});
 const pageTitle = computed(
   () => `${tr("auth.login.title")} · ${tr("auth.brand")}`,
 );
@@ -46,7 +51,28 @@ const passwordLabel = computed(() =>
   showPassword.value ? tr("auth.hidePassword") : tr("auth.showPassword"),
 );
 
+function fieldError(field: keyof typeof clientErrors): string {
+  return clientErrors[field] || form.errors[field] || "";
+}
+
 function submit(): void {
+  const email = form.email.trim();
+  clientErrors.email = !email
+    ? tr("auth.error.required")
+    : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+      ? ""
+      : tr("auth.error.email");
+  clientErrors.password = form.password ? "" : tr("auth.error.required");
+
+  if (clientErrors.email) {
+    emailInput.value?.focus();
+    return;
+  }
+  if (clientErrors.password) {
+    passwordInput.value?.focus();
+    return;
+  }
+
   form
     .transform((data) => ({ ...data, email: data.email.trim() }))
     .post("/login", {
@@ -75,7 +101,7 @@ function submit(): void {
     </p>
 
     <form class="auth-form" novalidate @submit.prevent="submit">
-      <div class="field" :class="{ invalid: form.errors.email }">
+      <div class="field" :class="{ invalid: fieldError('email') }">
         <label for="email">{{ tr("auth.email") }}</label>
         <input
           id="email"
@@ -85,15 +111,16 @@ function submit(): void {
           type="email"
           autocomplete="email"
           required
-          :aria-invalid="Boolean(form.errors.email)"
+          :aria-invalid="Boolean(fieldError('email'))"
           :aria-describedby="'email-error'"
+          @input="clientErrors.email = ''"
         />
         <span id="email-error" class="err" aria-live="polite">{{
-          form.errors.email || ""
+          fieldError("email")
         }}</span>
       </div>
 
-      <div class="field" :class="{ invalid: form.errors.password }">
+      <div class="field" :class="{ invalid: fieldError('password') }">
         <div class="auth-row">
           <label for="password">{{ tr("auth.password") }}</label>
           <Link
@@ -107,13 +134,15 @@ function submit(): void {
         <div class="input-wrap">
           <input
             id="password"
+            ref="passwordInput"
             v-model="form.password"
             name="password"
             :type="showPassword ? 'text' : 'password'"
             autocomplete="current-password"
             required
-            :aria-invalid="Boolean(form.errors.password)"
+            :aria-invalid="Boolean(fieldError('password'))"
             :aria-describedby="'password-error'"
+            @input="clientErrors.password = ''"
           />
           <button
             type="button"
@@ -127,7 +156,7 @@ function submit(): void {
           </button>
         </div>
         <span id="password-error" class="err" aria-live="polite">{{
-          form.errors.password || ""
+          fieldError("password")
         }}</span>
       </div>
 

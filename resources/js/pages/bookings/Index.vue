@@ -173,9 +173,10 @@ function paymentBadge(booking: BookingSummaryData): string | null {
                   </span>
                   <span class="booking-row__meta">
                     <span>{{ modeLabel(booking) }}</span
-                    >{{ " " }}<span>{{ formatGuests(booking.guests) }}</span
-                    >{{ " "
-                    }}<span>{{
+                    ><span aria-hidden="true">·</span
+                    ><span>{{ formatGuests(booking.guests) }}</span
+                    ><span aria-hidden="true">·</span
+                    ><span>{{
                       formatDuration(booking.totalDurationMinutes)
                     }}</span>
                   </span>

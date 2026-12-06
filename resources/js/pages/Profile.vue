@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Head, Link, useForm, usePage } from "@inertiajs/vue3";
-import { computed, ref } from "vue";
+import { Head, Link, router, useForm, usePage } from "@inertiajs/vue3";
+import { Eye, EyeOff, LogOut } from "lucide-vue-next";
+import { computed, reactive, ref } from "vue";
 import DeleteUser from "@/components/DeleteUser.vue";
 import { useLanguage } from "@/composables/useLanguage";
 import MainLayout from "@/layouts/MainLayout.vue";
@@ -22,6 +23,17 @@ const details = useForm({
   phone: account.value?.phone ?? "",
   current_password: "",
 });
+const detailsClientErrors = reactive({
+  name: "",
+  email: "",
+  phone: "",
+  current_password: "",
+});
+const nameInput = ref<HTMLInputElement | null>(null);
+const emailInput = ref<HTMLInputElement | null>(null);
+const phoneInput = ref<HTMLInputElement | null>(null);
+const detailsPasswordInput = ref<HTMLInputElement | null>(null);
+const showDetailsPassword = ref(false);
 
 // The server asks for the password whenever the email changes.
 const emailChanged = computed(
@@ -30,14 +42,50 @@ const emailChanged = computed(
     (account.value?.email ?? "").trim().toLowerCase(),
 );
 
+function detailError(
+  field: keyof typeof detailsClientErrors,
+): string | undefined {
+  return detailsClientErrors[field] || details.errors[field];
+}
+
 function saveDetails(): void {
+  detailsClientErrors.name = details.name.trim()
+    ? ""
+    : tr("profile.error.required");
+  detailsClientErrors.email = details.email.trim()
+    ? ""
+    : tr("profile.error.required");
+  detailsClientErrors.phone = details.phone.trim()
+    ? ""
+    : tr("profile.error.required");
+  detailsClientErrors.current_password =
+    emailChanged.value && !details.current_password
+      ? tr("profile.error.required")
+      : "";
+
+  const firstInvalid: Array<
+    [keyof typeof detailsClientErrors, HTMLInputElement | null]
+  > = [
+    ["name", nameInput.value],
+    ["email", emailInput.value],
+    ["current_password", detailsPasswordInput.value],
+    ["phone", phoneInput.value],
+  ];
+  const failing = firstInvalid.find(([key]) => Boolean(detailsClientErrors[key]));
+  if (failing) {
+    failing[1]?.focus();
+    return;
+  }
+
   details.email = details.email.trim().toLowerCase();
   details.patch("/settings/profile", {
     preserveScroll: true,
     // A successful save copies the submitted data into the form's defaults,
     // so clear the default too, or reset() would put the password back.
-    onFinish: () =>
-      details.defaults("current_password", "").reset("current_password"),
+    onFinish: () => {
+      showDetailsPassword.value = false;
+      details.defaults("current_password", "").reset("current_password");
+    },
   });
 }
 
@@ -46,24 +94,88 @@ const password = useForm({
   password: "",
   password_confirmation: "",
 });
+const passwordClientErrors = reactive({
+  current_password: "",
+  password: "",
+  password_confirmation: "",
+});
 const currentPasswordInput = ref<HTMLInputElement | null>(null);
 const newPasswordInput = ref<HTMLInputElement | null>(null);
+const confirmPasswordInput = ref<HTMLInputElement | null>(null);
+const showCurrentPassword = ref(false);
+const showNewPassword = ref(false);
+const showConfirmPassword = ref(false);
+const loggingOut = ref(false);
+
+function passwordError(
+  field: keyof typeof passwordClientErrors,
+): string | undefined {
+  return passwordClientErrors[field] || password.errors[field];
+}
 
 function savePassword(): void {
+  passwordClientErrors.current_password = password.current_password
+    ? ""
+    : tr("profile.error.required");
+  passwordClientErrors.password = !password.password
+    ? tr("profile.error.required")
+    : password.password.length < 8 ||
+        !/[A-Za-z]/.test(password.password) ||
+        !/\d/.test(password.password)
+      ? tr("auth.error.passwordMin")
+      : "";
+  passwordClientErrors.password_confirmation = !password.password_confirmation
+    ? tr("profile.error.required")
+    : password.password !== password.password_confirmation
+      ? tr("auth.error.passwordMatch")
+      : "";
+
+  const firstInvalid: Array<
+    [keyof typeof passwordClientErrors, HTMLInputElement | null]
+  > = [
+    ["current_password", currentPasswordInput.value],
+    ["password", newPasswordInput.value],
+    ["password_confirmation", confirmPasswordInput.value],
+  ];
+  const failing = firstInvalid.find(([key]) =>
+    Boolean(passwordClientErrors[key]),
+  );
+  if (failing) {
+    failing[1]?.focus();
+    return;
+  }
+
   password.put("/settings/password", {
     preserveScroll: true,
-    onSuccess: () => password.reset(),
+    onSuccess: () => {
+      showCurrentPassword.value = false;
+      showNewPassword.value = false;
+      showConfirmPassword.value = false;
+      password.reset();
+    },
     onError: (errors) => {
-      if (errors.password) {
-        password.reset("password", "password_confirmation");
-        newPasswordInput.value?.focus();
-      }
       if (errors.current_password) {
         password.reset("current_password");
         currentPasswordInput.value?.focus();
+      } else if (errors.password) {
+        newPasswordInput.value?.focus();
       }
     },
   });
+}
+
+function logout(): void {
+  if (loggingOut.value) return;
+  loggingOut.value = true;
+  router.post(
+    "/logout",
+    {},
+    {
+      onFinish: () => {
+        loggingOut.value = false;
+      },
+    },
+  );
 }
 </script>
 
@@ -86,85 +198,127 @@ function savePassword(): void {
             aria-labelledby="account-details-title"
           >
             <h2 id="account-details-title">{{ tr("profile.details") }}</h2>
-            <form class="account-form" @submit.prevent="saveDetails">
-              <div class="field">
+            <form
+              class="account-form"
+              novalidate
+              @submit.prevent="saveDetails"
+            >
+              <div class="field" :class="{ invalid: detailError('name') }">
                 <label for="name">{{ tr("profile.name") }}</label>
                 <input
                   id="name"
+                  ref="nameInput"
                   v-model="details.name"
                   type="text"
                   required
                   autocomplete="name"
-                  :aria-invalid="details.errors.name ? 'true' : undefined"
+                  :aria-invalid="detailError('name') ? 'true' : undefined"
                   :aria-describedby="
-                    details.errors.name ? 'name-error' : undefined
+                    detailError('name') ? 'name-error' : undefined
                   "
+                  @input="detailsClientErrors.name = ''"
                 />
-                <span v-if="details.errors.name" id="name-error" class="err">{{
-                  details.errors.name
+                <span v-if="detailError('name')" id="name-error" class="err">{{
+                  detailError("name")
                 }}</span>
               </div>
 
-              <div class="field">
+              <div class="field" :class="{ invalid: detailError('email') }">
                 <label for="email">{{ tr("profile.email") }}</label>
                 <input
                   id="email"
+                  ref="emailInput"
                   v-model="details.email"
                   type="email"
                   required
                   autocomplete="username"
-                  :aria-invalid="details.errors.email ? 'true' : undefined"
+                  :aria-invalid="detailError('email') ? 'true' : undefined"
                   :aria-describedby="
-                    details.errors.email ? 'email-error' : undefined
+                    detailError('email') ? 'email-error' : undefined
                   "
+                  @input="detailsClientErrors.email = ''"
                 />
                 <span
-                  v-if="details.errors.email"
+                  v-if="detailError('email')"
                   id="email-error"
                   class="err"
-                  >{{ details.errors.email }}</span
+                  >{{ detailError("email") }}</span
                 >
               </div>
 
-              <div v-if="emailChanged" class="field">
+              <div
+                v-if="emailChanged"
+                class="field"
+                :class="{ invalid: detailError('current_password') }"
+              >
                 <label for="current_password">{{
                   tr("profile.currentPassword")
                 }}</label>
-                <input
-                  id="current_password"
-                  v-model="details.current_password"
-                  type="password"
-                  required
-                  autocomplete="current-password"
-                  aria-describedby="current_password_hint"
-                />
+                <div class="input-wrap">
+                  <input
+                    id="current_password"
+                    ref="detailsPasswordInput"
+                    v-model="details.current_password"
+                    :type="showDetailsPassword ? 'text' : 'password'"
+                    required
+                    autocomplete="current-password"
+                    :aria-invalid="
+                      detailError('current_password') ? 'true' : undefined
+                    "
+                    :aria-describedby="
+                      detailError('current_password')
+                        ? 'current_password_hint current_password_error'
+                        : 'current_password_hint'
+                    "
+                    @input="detailsClientErrors.current_password = ''"
+                  />
+                  <button
+                    type="button"
+                    class="pw-toggle"
+                    :aria-pressed="showDetailsPassword"
+                    :aria-label="
+                      showDetailsPassword
+                        ? tr('auth.hidePassword')
+                        : tr('auth.showPassword')
+                    "
+                    @click="showDetailsPassword = !showDetailsPassword"
+                  >
+                    <Eye v-if="!showDetailsPassword" aria-hidden="true" />
+                    <EyeOff v-else aria-hidden="true" />
+                  </button>
+                </div>
                 <p id="current_password_hint" class="account-hint">
                   {{ tr("profile.emailPasswordHint") }}
                 </p>
-                <span v-if="details.errors.current_password" class="err">{{
-                  details.errors.current_password
-                }}</span>
+                <span
+                  v-if="detailError('current_password')"
+                  id="current_password_error"
+                  class="err"
+                  >{{ detailError("current_password") }}</span
+                >
               </div>
 
-              <div class="field">
+              <div class="field" :class="{ invalid: detailError('phone') }">
                 <label for="phone">{{ tr("profile.phone") }}</label>
                 <input
                   id="phone"
+                  ref="phoneInput"
                   v-model="details.phone"
                   type="tel"
                   inputmode="tel"
                   required
                   autocomplete="tel"
-                  :aria-invalid="details.errors.phone ? 'true' : undefined"
+                  :aria-invalid="detailError('phone') ? 'true' : undefined"
                   :aria-describedby="
-                    details.errors.phone ? 'phone-error' : undefined
+                    detailError('phone') ? 'phone-error' : undefined
                   "
+                  @input="detailsClientErrors.phone = ''"
                 />
                 <span
-                  v-if="details.errors.phone"
+                  v-if="detailError('phone')"
                   id="phone-error"
                   class="err"
-                  >{{ details.errors.phone }}</span
+                  >{{ detailError("phone") }}</span
                 >
               </div>
 
@@ -195,55 +349,152 @@ function savePassword(): void {
             <h2 id="account-password-title">
               {{ tr("profile.passwordTitle") }}
             </h2>
-            <form class="account-form" @submit.prevent="savePassword">
-              <div class="field">
+            <form
+              class="account-form"
+              novalidate
+              @submit.prevent="savePassword"
+            >
+              <div
+                class="field"
+                :class="{ invalid: passwordError('current_password') }"
+              >
                 <label for="password_current">{{
                   tr("profile.currentPassword")
                 }}</label>
-                <input
-                  id="password_current"
-                  ref="currentPasswordInput"
-                  v-model="password.current_password"
-                  type="password"
-                  autocomplete="current-password"
-                  :aria-invalid="
-                    password.errors.current_password ? 'true' : undefined
-                  "
-                />
-                <span v-if="password.errors.current_password" class="err">{{
-                  password.errors.current_password
-                }}</span>
+                <div class="input-wrap">
+                  <input
+                    id="password_current"
+                    ref="currentPasswordInput"
+                    v-model="password.current_password"
+                    :type="showCurrentPassword ? 'text' : 'password'"
+                    autocomplete="current-password"
+                    :aria-invalid="
+                      passwordError('current_password') ? 'true' : undefined
+                    "
+                    :aria-describedby="
+                      passwordError('current_password')
+                        ? 'password-current-error'
+                        : undefined
+                    "
+                    @input="passwordClientErrors.current_password = ''"
+                  />
+                  <button
+                    type="button"
+                    class="pw-toggle"
+                    :aria-pressed="showCurrentPassword"
+                    :aria-label="
+                      showCurrentPassword
+                        ? tr('auth.hidePassword')
+                        : tr('auth.showPassword')
+                    "
+                    @click="showCurrentPassword = !showCurrentPassword"
+                  >
+                    <Eye v-if="!showCurrentPassword" aria-hidden="true" />
+                    <EyeOff v-else aria-hidden="true" />
+                  </button>
+                </div>
+                <span
+                  v-if="passwordError('current_password')"
+                  id="password-current-error"
+                  class="err"
+                  >{{ passwordError("current_password") }}</span
+                >
               </div>
-              <div class="field">
+              <div
+                class="field"
+                :class="{ invalid: passwordError('password') }"
+              >
                 <label for="password_new">{{
                   tr("profile.newPassword")
                 }}</label>
-                <input
-                  id="password_new"
-                  ref="newPasswordInput"
-                  v-model="password.password"
-                  type="password"
-                  autocomplete="new-password"
-                  :aria-invalid="password.errors.password ? 'true' : undefined"
-                />
-                <span v-if="password.errors.password" class="err">{{
-                  password.errors.password
+                <div class="input-wrap">
+                  <input
+                    id="password_new"
+                    ref="newPasswordInput"
+                    v-model="password.password"
+                    :type="showNewPassword ? 'text' : 'password'"
+                    autocomplete="new-password"
+                    :aria-invalid="
+                      passwordError('password') ? 'true' : undefined
+                    "
+                    :aria-describedby="
+                      passwordError('password')
+                        ? 'password-new-hint password-new-error'
+                        : 'password-new-hint'
+                    "
+                    @input="passwordClientErrors.password = ''"
+                  />
+                  <button
+                    type="button"
+                    class="pw-toggle"
+                    :aria-pressed="showNewPassword"
+                    :aria-label="
+                      showNewPassword
+                        ? tr('auth.hidePassword')
+                        : tr('auth.showPassword')
+                    "
+                    @click="showNewPassword = !showNewPassword"
+                  >
+                    <Eye v-if="!showNewPassword" aria-hidden="true" />
+                    <EyeOff v-else aria-hidden="true" />
+                  </button>
+                </div>
+                <span id="password-new-hint" class="field-hint">{{
+                  tr("auth.register.passwordHint")
                 }}</span>
+                <span
+                  v-if="passwordError('password')"
+                  id="password-new-error"
+                  class="err"
+                  >{{ passwordError("password") }}</span
+                >
               </div>
-              <div class="field">
+              <div
+                class="field"
+                :class="{ invalid: passwordError('password_confirmation') }"
+              >
                 <label for="password_confirmation">{{
                   tr("profile.confirmPassword")
                 }}</label>
-                <input
-                  id="password_confirmation"
-                  v-model="password.password_confirmation"
-                  type="password"
-                  autocomplete="new-password"
-                />
+                <div class="input-wrap">
+                  <input
+                    id="password_confirmation"
+                    ref="confirmPasswordInput"
+                    v-model="password.password_confirmation"
+                    :type="showConfirmPassword ? 'text' : 'password'"
+                    autocomplete="new-password"
+                    :aria-invalid="
+                      passwordError('password_confirmation')
+                        ? 'true'
+                        : undefined
+                    "
+                    :aria-describedby="
+                      passwordError('password_confirmation')
+                        ? 'password-confirmation-error'
+                        : undefined
+                    "
+                    @input="passwordClientErrors.password_confirmation = ''"
+                  />
+                  <button
+                    type="button"
+                    class="pw-toggle"
+                    :aria-pressed="showConfirmPassword"
+                    :aria-label="
+                      showConfirmPassword
+                        ? tr('auth.hidePassword')
+                        : tr('auth.showPassword')
+                    "
+                    @click="showConfirmPassword = !showConfirmPassword"
+                  >
+                    <Eye v-if="!showConfirmPassword" aria-hidden="true" />
+                    <EyeOff v-else aria-hidden="true" />
+                  </button>
+                </div>
                 <span
-                  v-if="password.errors.password_confirmation"
+                  v-if="passwordError('password_confirmation')"
+                  id="password-confirmation-error"
                   class="err"
-                  >{{ password.errors.password_confirmation }}</span
+                  >{{ passwordError("password_confirmation") }}</span
                 >
               </div>
               <div class="account-actions">
@@ -274,6 +525,22 @@ function savePassword(): void {
               }}</Link>
             </p>
           </section>
+
+          <div class="account-block account-session">
+            <p v-if="account?.email" class="account-hint">
+              {{ tr("profile.sessionHint", { email: account.email }) }}
+            </p>
+            <button
+              type="button"
+              class="btn btn--ghost account-session__logout"
+              data-profile-logout
+              :disabled="loggingOut"
+              @click="logout"
+            >
+              <LogOut aria-hidden="true" />
+              <span>{{ tr("nav.logout") }}</span>
+            </button>
+          </div>
 
           <DeleteUser :active-bookings-count="props.activeBookingsCount" />
         </div>

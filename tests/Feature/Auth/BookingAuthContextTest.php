@@ -71,6 +71,23 @@ class BookingAuthContextTest extends TestCase
         $this->assertSame($intended, session('url.intended'));
     }
 
+    public function test_forgot_password_preserves_the_published_booking_context_without_consuming_the_redirect(): void
+    {
+        $intended = '/booking?service=nezuko&mode=regular&duration=90&date=2099-09-06&time=14%3A00';
+
+        $this->withSession(['url.intended' => $intended])
+            ->get('/forgot-password')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('auth/ForgotPassword')
+                ->where('bookingContext.hasBookingIntent', true)
+                ->where('bookingContext.slug', 'nezuko')
+                ->where('bookingContext.time', '14:00')
+                ->where('bookingContext.returnUrl', $intended));
+
+        $this->assertSame($intended, session('url.intended'));
+    }
+
     public function test_unpublished_or_invalid_booking_context_is_omitted_gracefully(): void
     {
         Service::query()->where('slug', 'nezuko')->update(['published_at' => null]);

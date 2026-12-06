@@ -124,6 +124,26 @@
 .package-configurator__dur {
   font-weight: 700;
 }
+@media (min-width: 350px) and (max-width: 520px) {
+  .package-configurator__group--durations:has(button:nth-of-type(3)) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .package-configurator__group--durations:has(button:nth-of-type(3))
+    .package-configurator__label {
+    grid-column: 1 / -1;
+  }
+  .package-configurator__group--durations:has(button:nth-of-type(3)) button {
+    padding: 0.6rem 0.5rem;
+    font-size: 0.875rem;
+  }
+  .package-configurator__group--durations:has(button:nth-of-type(3))
+    button
+    .price-amount {
+    font-size: 0.8125rem;
+  }
+}
 .package-configurator__group button .price-amount {
   font-size: 0.88rem;
   color: var(--config-muted);
@@ -142,6 +162,12 @@
 }
 .package-configurator__group button[aria-checked="true"] .price-amount {
   color: color-mix(in srgb, var(--config-on-selected) 90%, transparent);
+}
+.package-configurator__mode-hint {
+  margin: -0.35rem 0 0;
+  color: var(--config-muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
 }
 .package-configurator__extension {
   display: flex;
@@ -393,7 +419,7 @@
 .booking-row__meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.15rem 0.7rem;
+  gap: 0.15rem 0.35rem;
 }
 
 .booking-row__total {
@@ -840,12 +866,16 @@
 .booking-arrival__meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.2rem 0.75rem;
+  gap: 0.2rem 0.4rem;
   margin: 0;
   color: var(--ink);
   font-size: 0.92rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+.booking-arrival__price {
+  flex-basis: 100%;
 }
 
 .booking-arrival__hint {
@@ -893,7 +923,63 @@
 }
 
 .booking-arrival__map {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.booking-arrival__map-frame {
   position: relative;
+}
+
+.booking-arrival__map-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.65rem 0.95rem;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--r-md) - 2px);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.booking-arrival__map-toggle:hover {
+  border-color: var(--gold-deep);
+  background: var(--surface);
+}
+
+.booking-arrival__map-toggle:focus-visible {
+  outline: 2px solid var(--rose-strong);
+  outline-offset: 2px;
+}
+
+.booking-arrival__map-toggle-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.booking-arrival__map-toggle-icon {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  color: var(--gold-deep);
+}
+
+.booking-arrival__map-toggle-chevron {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  color: var(--text-muted);
 }
 
 .booking-arrival__map iframe,

@@ -236,6 +236,54 @@ const timeGroups = computed(() => {
     { key: "evening", label: tr("dtp.evening"), slots: evening },
   ].filter((group) => group.slots.length > 0);
 });
+const selectedGroupKey = ref("");
+const defaultGroupKey = computed(() => {
+  if (!timeGroups.value.length) return "";
+  if (props.time) {
+    const containing = timeGroups.value.find((group) =>
+      group.slots.includes(props.time),
+    );
+    if (containing) return containing.key;
+  }
+  const firstAvailable = timeGroups.value.find((group) =>
+    group.slots.some((slot) => props.timeStates[slot] !== "full"),
+  );
+  return firstAvailable?.key ?? timeGroups.value[0].key;
+});
+const activeGroupKey = computed(() => {
+  if (
+    selectedGroupKey.value &&
+    timeGroups.value.some((group) => group.key === selectedGroupKey.value)
+  ) {
+    return selectedGroupKey.value;
+  }
+  return defaultGroupKey.value;
+});
+watch(
+  () => props.time,
+  (time) => {
+    if (!time) return;
+    const containing = timeGroups.value.find((group) =>
+      group.slots.includes(time),
+    );
+    if (containing) selectedGroupKey.value = containing.key;
+  },
+  { immediate: true },
+);
+watch(
+  () => props.date,
+  () => {
+    selectedGroupKey.value = "";
+  },
+);
+function chooseGroup(key: string): void {
+  selectedGroupKey.value = key;
+}
+function groupAllFull(slots: readonly string[]): boolean {
+  return (
+    slots.length > 0 && slots.every((slot) => props.timeStates[slot] === "full")
+  );
+}
 const summary = computed(() =>
   chosen.value && props.time
     ? `${longDate(chosen.value)}, ${props.time} WIB`
@@ -349,17 +397,26 @@ const summary = computed(() =>
         class="dtp__foot"
         :class="{
           'dtp__foot--compact': !showDateInput,
-          'dtp__foot--with-legend': !showDateInput && hasFullInView,
+          'dtp__foot--with-legend': !showDateInput,
         }"
       >
-        <p
-          v-if="hasFullInView && !showDateInput"
-          class="dtp__legend dtp__legend--inline"
-          data-picker-full-legend
+        <div
+          v-if="!showDateInput"
+          class="dtp__legends"
         >
-          <span class="dtp__legend-swatch" aria-hidden="true" />
-          <span>{{ tr("dtp.full") }}</span>
-        </p>
+          <p class="dtp__legend dtp__legend--inline">
+            <span class="dtp__legend-dot" aria-hidden="true" />
+            <span>{{ tr("dtp.today") }}</span>
+          </p>
+          <p
+            v-if="hasFullInView"
+            class="dtp__legend dtp__legend--inline"
+            data-picker-full-legend
+          >
+            <span class="dtp__legend-swatch" aria-hidden="true" />
+            <span>{{ tr("dtp.full") }}</span>
+          </p>
+        </div>
         <input
           v-if="showDateInput"
           :id="dateId"
@@ -392,15 +449,54 @@ const summary = computed(() =>
       :aria-describedby="timeDescribedBy || undefined"
     >
       <p :id="timeLabelId" class="dtp__label">{{ timeLabel }}</p>
+      <div v-if="$slots['times-top-status']" class="dtp__status-slot">
+        <slot name="times-top-status" />
+      </div>
       <!-- Times show whenever the page has some: opening hours do not depend on the day. -->
       <p v-if="!times.length" class="dtp__empty">
         {{ emptyText ?? tr(chosen ? "dtp.noTimes" : "dtp.pickDay") }}
       </p>
-      <div v-else-if="groupTimes" class="dtp__groups" data-picker-time-groups>
+      <div
+        v-else-if="groupTimes"
+        class="dtp__groups"
+        :class="{ 'dtp__groups--tabbed': timeGroups.length > 1 }"
+        data-picker-time-groups
+      >
+        <div
+          v-if="timeGroups.length > 1"
+          class="dtp__band-tabs"
+          role="group"
+          :aria-label="timeLabel"
+          data-picker-band-tabs
+        >
+          <button
+            v-for="group in timeGroups"
+            :key="group.key"
+            type="button"
+            class="dtp__band-tab"
+            :class="{
+              'dtp__band-tab--active': activeGroupKey === group.key,
+              'dtp__band-tab--full': groupAllFull(group.slots),
+              'dtp__band-tab--selected':
+                Boolean(time) &&
+                group.slots.includes(time) &&
+                activeGroupKey !== group.key,
+            }"
+            :aria-pressed="activeGroupKey === group.key ? 'true' : 'false'"
+            :data-picker-tab="group.key"
+            @click="chooseGroup(group.key)"
+          >
+            {{ group.label }}
+          </button>
+        </div>
         <div
           v-for="group in timeGroups"
           :key="group.key"
           class="dtp__group"
+          :class="{
+            'dtp__group--inactive':
+              timeGroups.length > 1 && activeGroupKey !== group.key,
+          }"
           :data-picker-group="group.key"
         >
           <p class="dtp__group-label">{{ group.label }}</p>
@@ -424,6 +520,17 @@ const summary = computed(() =>
                 tr(timeStates[slot] === "full" ? "dtp.full" : "dtp.lastRoom")
               }}</span>
             </label>
+          </div>
+          <div
+            v-if="
+              $slots['selected-time-status'] &&
+              time &&
+              group.slots.includes(time)
+            "
+            class="dtp__group-status"
+            data-picker-group-status
+          >
+            <slot name="selected-time-status" />
           </div>
         </div>
       </div>
@@ -576,8 +683,12 @@ const summary = computed(() =>
   font-size: 0.9375rem;
   font-variant-numeric: tabular-nums;
 }
-.dtp__day--other {
-  color: color-mix(in srgb, var(--dtp-muted) 56%, var(--dtp-paper));
+.dtp__day--other:not(:disabled) {
+  color: color-mix(in srgb, var(--dtp-ink) 74%, var(--dtp-paper));
+  font-weight: 500;
+}
+.dtp__day--other:disabled {
+  color: color-mix(in srgb, var(--dtp-muted) 42%, var(--dtp-paper));
 }
 @media (hover: hover) {
   .dtp__day:hover:not(:disabled):not(.dtp__day--chosen) {
@@ -647,6 +758,19 @@ const summary = computed(() =>
   background: var(--dtp-muted);
   transform: translateY(-50%);
 }
+.dtp__legends {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+}
+.dtp__legend-dot {
+  display: inline-block;
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  background: var(--dtp-mark);
+}
 .dtp__legend--inline {
   margin: 0;
 }
@@ -667,6 +791,52 @@ const summary = computed(() =>
   display: grid;
   gap: 0.65rem;
 }
+.dtp__band-tabs {
+  display: none;
+}
+.dtp__band-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.45rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--dtp-muted);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    border-color 140ms ease;
+}
+.dtp__band-tab--active {
+  border-color: var(--dtp-accent);
+  background: var(--dtp-accent);
+  color: var(--dtp-on-accent);
+}
+.dtp__band-tab--full:not(.dtp__band-tab--active) {
+  opacity: 0.65;
+}
+.dtp__band-tab--selected::after {
+  content: "";
+  position: absolute;
+  bottom: 0.35rem;
+  left: 50%;
+  width: 0.3rem;
+  height: 0.3rem;
+  border-radius: 50%;
+  background: var(--dtp-accent);
+  transform: translateX(-50%);
+}
+.dtp__band-tab:focus-visible {
+  outline: 2px solid var(--dtp-accent);
+  outline-offset: 2px;
+}
 .dtp__group {
   display: grid;
   gap: 0.4rem;
@@ -677,6 +847,13 @@ const summary = computed(() =>
   font-weight: 700;
   color: var(--dtp-muted);
   letter-spacing: 0.02em;
+}
+.dtp__status-slot {
+  margin-bottom: 0.65rem;
+}
+.dtp__group-status {
+  margin-top: 0.25rem;
+  scroll-margin-bottom: 5.5rem;
 }
 .dtp__input {
   flex: 1;
@@ -782,6 +959,23 @@ const summary = computed(() =>
   margin: 0;
   font-weight: 700;
 }
+@media (max-width: 719px) {
+  .dtp__band-tabs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border: 1px solid var(--dtp-line);
+    border-radius: 0.6875rem;
+    background: var(--surface, var(--dtp-soft));
+  }
+  .dtp__groups--tabbed .dtp__group-label {
+    display: none;
+  }
+  .dtp__group--inactive {
+    display: none;
+  }
+}
 @media (max-width: 420px) {
   .dtp--site {
     gap: 0.75rem;
@@ -794,6 +988,20 @@ const summary = computed(() =>
     max-width: none;
     min-height: 2.75rem;
     aspect-ratio: auto;
+  }
+}
+@media (max-width: 360px) {
+  .dtp--site {
+    margin-inline: -1rem;
+    padding: 0.65rem 0.0625rem;
+    border-radius: 0.75rem;
+  }
+  .dtp--site .dtp__calendar > .dtp__label,
+  .dtp--site .dtp__head,
+  .dtp--site .dtp__foot,
+  .dtp--site .dtp__times,
+  .dtp--site .dtp__summary {
+    padding-inline: 0.5rem;
   }
 }
 @media (min-width: 720px) {

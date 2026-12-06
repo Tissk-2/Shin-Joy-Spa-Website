@@ -405,7 +405,8 @@ p {
   fill: var(--gold);
 }
 .site-header--overlay:not(.scrolled) .lang-toggle {
-  border-color: color-mix(in oklch, var(--on-plum) 45%, transparent);
+  background: var(--overlay-control-bg);
+  border-color: var(--overlay-control-border);
   color: var(--on-plum);
 }
 .site-header--overlay:not(.scrolled) .btn--ghost {
@@ -471,9 +472,9 @@ p {
   display: block;
 }
 .brand .wordmark span {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.32em;
+  letter-spacing: 0.28em;
   text-transform: uppercase;
   color: var(--gold-deep);
   display: block;
@@ -526,12 +527,12 @@ p {
 }
 
 /* The smallest phones: tighten the header so the wordmark stays on one line. */
-@media (max-width: 360px) {
+@media (max-width: 480px) {
   .site-header .bar {
-    gap: 0.75rem;
+    gap: 0.5rem;
   }
   .site-header .header-actions {
-    gap: 0.5rem;
+    gap: 0.35rem;
   }
   .site-header .brand {
     gap: 0.5rem;
@@ -540,16 +541,21 @@ p {
     width: 30px;
     height: 30px;
   }
+  .site-header .brand .wordmark b {
+    font-size: 1.32rem;
+    white-space: nowrap;
+  }
   .site-header .brand .wordmark span {
-    letter-spacing: 0.22em;
+    letter-spacing: 0.16em;
+    white-space: nowrap;
   }
 }
 @media (max-width: 340px) {
   .site-header .bar {
-    gap: 0.5rem;
+    gap: 0.4rem;
   }
   .site-header .brand .wordmark span {
-    letter-spacing: 0.16em;
+    letter-spacing: 0.12em;
   }
 }
 
@@ -635,6 +641,12 @@ p {
   color: var(--on-plum);
 }
 
+.nav-list__mobile-only {
+  display: none;
+}
+.header-account-link {
+  display: none;
+}
 .nav-toggle {
   display: none;
 }
@@ -644,6 +656,103 @@ p {
 
 /* Phone and tablet nav: the desktop bar needs about 1,040px without wrapping. */
 @media (max-width: 1100px) {
+  .nav-list__mobile-only {
+    display: block;
+  }
+  .header-account-link {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-inline: -3px;
+    flex: none;
+    border-radius: 50%;
+    text-decoration: none;
+  }
+  .header-account-link__icon {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--ink);
+    transition:
+      background-color 0.2s ease,
+      border-color 0.2s ease,
+      color 0.2s ease;
+  }
+  .header-account-link__icon svg {
+    width: 17px;
+    height: 17px;
+  }
+  .header-account-link[aria-current="page"] .header-account-link__icon {
+    border-color: var(--rose);
+    background: var(--rose-soft);
+    color: var(--rose-strong);
+  }
+  .site-header--overlay:not(.scrolled) .header-account-link__icon {
+    border-color: var(--overlay-control-border);
+    background: var(--overlay-control-bg);
+    color: var(--on-plum);
+  }
+  .header-account-link:focus-visible {
+    outline: 2px solid var(--rose-strong);
+    outline-offset: 2px;
+  }
+  .site-header--overlay:not(.scrolled) .header-account-link:focus-visible {
+    outline-color: var(--on-plum);
+  }
+  .nav-drawer-account {
+    display: grid;
+    gap: 0.15rem;
+    width: 100%;
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+  }
+  .nav-drawer-account__identity {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.35rem 0 0.55rem;
+  }
+  .nav-drawer-account__name {
+    min-width: 0;
+    color: var(--ink);
+    font-size: 0.95rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+  .nav-drawer-account__link,
+  .nav-drawer-account__logout {
+    display: flex;
+    align-items: center;
+    min-height: 46px;
+    width: 100%;
+    padding: 0.4rem 0.65rem;
+    border-radius: var(--r-sm);
+    font-size: 0.98rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .nav-drawer-account__link {
+    color: var(--ink);
+  }
+  .nav-drawer-account__link[aria-current="page"] {
+    background: var(--rose-soft);
+    color: var(--rose-strong);
+    font-weight: 700;
+  }
+  .nav-drawer-account__link:hover {
+    background: var(--surface);
+    color: var(--rose-strong);
+  }
+  .nav-drawer-account__logout {
+    margin-top: 0.25rem;
+    color: var(--rose-strong);
+  }
   .nav-toggle {
     display: inline-flex;
     align-items: center;
@@ -747,8 +856,8 @@ p {
   .nav-drawer-foot {
     display: grid;
     gap: 0.35rem;
-    margin-top: auto;
-    padding-top: 1.5rem;
+    margin-top: 1.75rem;
+    padding-top: 1.25rem;
     border-top: 1px solid var(--line);
     font-size: 0.85rem;
     color: var(--text-muted);
@@ -766,6 +875,11 @@ p {
     font-weight: 700;
     text-decoration: underline;
     text-underline-offset: 3px;
+  }
+}
+@media (max-width: 359px) {
+  .header-account-link {
+    display: none;
   }
 }
 
@@ -1854,6 +1968,26 @@ p {
   color: var(--ink);
   font-weight: 600;
 }
+.account-session {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+}
+.account-session__logout {
+  gap: 0.5rem;
+}
+.account-session__logout svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}
+@media (max-width: 560px) {
+  .account-session__logout {
+    width: 100%;
+  }
+}
 .account-danger-button {
   color: var(--rose-strong);
   border-color: var(--rose-strong);
@@ -2048,7 +2182,7 @@ p {
 .auth-booking-context__meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.15rem 0.65rem;
+  gap: 0.15rem 0.35rem;
   margin: 0;
   color: var(--text-muted);
   font-size: 0.82rem;

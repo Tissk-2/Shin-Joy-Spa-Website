@@ -3,7 +3,7 @@ import { Head, Link, router, usePage } from "@inertiajs/vue3";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { useContactInformation } from "@/composables/useContactInformation";
 import { useLanguage } from "@/composables/useLanguage";
-import { X } from "lucide-vue-next";
+import { CalendarDays, X } from "lucide-vue-next";
 import {
   accountInitial as deriveAccountInitial,
   initialHeaderMenuState,
@@ -330,6 +330,20 @@ onUnmounted(() => {
                 {{ link.label }}
               </Link>
             </li>
+            <li v-if="isMobileNavigation" class="nav-list__mobile-only">
+              <Link
+                class="nav-link"
+                href="/#faq"
+                :aria-current="
+                  isHome && (activeSection === 'faq' || currentUrl.hash === '#faq')
+                    ? 'page'
+                    : undefined
+                "
+                @click="setMenu(false, false)"
+              >
+                {{ tr("faq.eyebrow") }}
+              </Link>
+            </li>
           </ul>
 
           <Link
@@ -354,6 +368,64 @@ onUnmounted(() => {
             >
               {{ tr("nav.loginRegister") }}
             </Link>
+          </div>
+
+          <div
+            v-else-if="isMobileNavigation"
+            class="nav-drawer-account"
+            data-mobile-account-nav
+          >
+            <div class="nav-drawer-account__identity">
+              <span class="account-toggle__initial" aria-hidden="true">{{
+                accountInitial
+              }}</span>
+              <span class="nav-drawer-account__name">{{
+                currentUser?.name
+              }}</span>
+            </div>
+            <Link
+              class="nav-drawer-account__link"
+              href="/bookings"
+              :aria-current="
+                currentUrl.path.startsWith('/bookings') ? 'page' : undefined
+              "
+              @click="setMenu(false, false)"
+            >
+              {{ tr("nav.bookings") }}
+            </Link>
+            <Link
+              v-if="page.props.auth.canAccessAdmin"
+              class="nav-drawer-account__link"
+              href="/admin/bookings"
+              @click="setMenu(false, false)"
+            >
+              {{ tr("ad.panel") }}
+            </Link>
+            <Link
+              class="nav-drawer-account__link"
+              href="/profile"
+              :aria-current="
+                currentUrl.path === '/profile' ? 'page' : undefined
+              "
+              @click="setMenu(false, false)"
+            >
+              {{ tr("nav.profile") }}
+            </Link>
+            <button
+              type="button"
+              class="account-menu__logout nav-drawer-account__logout"
+              @click="handleLogout"
+            >
+              {{ tr("nav.logout") }}
+            </button>
+            <p
+              v-if="logoutError"
+              class="auth-notice account-menu__notice"
+              role="status"
+              aria-live="polite"
+            >
+              {{ tr("auth.error.storage") }}
+            </p>
           </div>
 
           <div v-else class="account-menu-wrapper">
@@ -467,6 +539,23 @@ onUnmounted(() => {
             href="/booking"
           >
             {{ tr("nav.book") }}
+          </Link>
+
+          <Link
+            v-if="isAuthenticated && isMobileNavigation"
+            class="header-account-link"
+            href="/bookings"
+            data-header-account-link
+            :aria-label="tr('nav.bookings')"
+            :title="tr('nav.bookings')"
+            :aria-current="
+              currentUrl.path.startsWith('/bookings') ? 'page' : undefined
+            "
+            @click="setMenu(false, false)"
+          >
+            <span class="header-account-link__icon" aria-hidden="true">
+              <CalendarDays />
+            </span>
           </Link>
 
           <button

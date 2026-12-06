@@ -9,6 +9,7 @@ import { projectRoot, resetTestingDatabase } from "./testing-environment";
 test.beforeAll(resetTestingDatabase);
 
 const builtInAddress = "Jalan Terusan Batubara No. 12, Lantai 2";
+const builtInMapQuery = `Shin Joy Spa, ${builtInAddress}, Malang`;
 const builtInPhone = "+62 895-3247-48530";
 
 async function expectMapQuery(page: Page, address: string): Promise<void> {
@@ -81,14 +82,14 @@ test("built-in contact details reach public links, booking action, and the downl
   );
   await expect(page.locator(".footer-contact")).toContainText(builtInAddress);
   await expect(page.locator(".footer-contact")).toContainText(builtInPhone);
-  await expectMapQuery(page, builtInAddress);
+  await expectMapQuery(page, builtInMapQuery);
 
   await page.getByRole("button", { name: "EN", exact: true }).click();
   await expect(page.locator("#contact")).toContainText(builtInAddress);
   await expect(page.locator("#contact")).toContainText(builtInPhone);
   await expect(page.locator(".footer-contact")).toContainText(builtInAddress);
   await expect(page.locator(".footer-contact")).toContainText(builtInPhone);
-  await expectMapQuery(page, builtInAddress);
+  await expectMapQuery(page, builtInMapQuery);
 
   await registerCustomer(page, "contact-consistency-guest@example.com");
   await verifyCustomer(page, "contact-consistency-guest@example.com");

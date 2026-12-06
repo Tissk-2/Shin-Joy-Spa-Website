@@ -18,7 +18,10 @@ async function logoutFromProfile(page: Page): Promise<void> {
       response.request().method() === "POST" &&
       new URL(response.url()).pathname === "/logout",
   );
-  await page.getByRole("button", { name: /keluar|log out/i }).click();
+  await page
+    .locator("#account-menu")
+    .getByRole("button", { name: /keluar|log out/i })
+    .click();
   const logoutResponse = await logoutResponsePromise;
 
   expect(logoutResponse.status()).toBeGreaterThanOrEqual(300);

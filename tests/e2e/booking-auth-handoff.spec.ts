@@ -204,9 +204,7 @@ test("new customers keep treatment and schedule context through registration err
 
   const verifyContext = page.locator(contextSelector);
   await expect(verifyContext.getByText("Nezuko", { exact: true })).toBeVisible();
-  await expect(verifyContext.locator("[data-booking-auth-change]")).toHaveCount(
-    0,
-  );
+  await expect(verifyContext.locator("[data-booking-auth-change]")).toBeVisible();
   await verifyCustomer(page, email, /\/booking\?(?=.*service=nezuko)/);
   const params = new URL(page.url()).searchParams;
   expect(params.get("service")).toBe("nezuko");

@@ -11,6 +11,7 @@ const inertia = vi.hoisted(() => ({
     data: Record<string, unknown>;
   }>,
   options: [] as Array<Record<string, unknown> | undefined>,
+  routerPost: vi.fn(),
 }));
 
 vi.mock("@inertiajs/vue3", async () => {
@@ -33,7 +34,7 @@ vi.mock("@inertiajs/vue3", async () => {
   return {
     Head: "span",
     Link: "a",
-    router: { post: vi.fn() },
+    router: { post: inertia.routerPost },
     usePage: () => page,
     // Models Inertia 3.7's useForm: a successful submit copies the submitted
     // data into the defaults (unless onSuccess set them), then runs onFinish;
@@ -209,6 +210,36 @@ describe("account page", () => {
     submit!.click();
     await flushPromises();
     expect(inertia.options.at(-1)?.preserveScroll).toBe("errors");
+    wrapper.unmount();
+  });
+
+  it("provides password visibility toggles, inline novalidate errors, and direct logout on the account page", async () => {
+    inertia.requests = [];
+    inertia.routerPost.mockReset();
+    const wrapper = mount(Profile, { global: { stubs } });
+
+    expect(wrapper.findAll("form[novalidate]")).toHaveLength(2);
+    const newPassword = wrapper.get("#password_new");
+    expect(newPassword.attributes("type")).toBe("password");
+    const newToggle = newPassword.element.parentElement!.querySelector(
+      "button.pw-toggle",
+    ) as HTMLButtonElement;
+    newToggle.click();
+    await flushPromises();
+    expect(wrapper.get("#password_new").attributes("type")).toBe("text");
+
+    await wrapper.get("#name").setValue("   ");
+    await wrapper.get("#name").element.form!.requestSubmit();
+    await flushPromises();
+    expect(inertia.requests).toEqual([]);
+    expect(wrapper.get("#name-error").text()).toContain("required");
+
+    await wrapper.get("[data-profile-logout]").trigger("click");
+    expect(inertia.routerPost).toHaveBeenCalledWith(
+      "/logout",
+      {},
+      expect.any(Object),
+    );
     wrapper.unmount();
   });
 

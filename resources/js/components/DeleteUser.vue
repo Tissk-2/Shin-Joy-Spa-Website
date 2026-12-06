@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useForm } from "@inertiajs/vue3";
+import { Eye, EyeOff } from "lucide-vue-next";
 import { DialogContent, DialogOverlay, DialogPortal } from "radix-vue";
 import { ref } from "vue";
 import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -13,6 +14,7 @@ const props = withDefaults(
 );
 const { tr } = useLanguage();
 const open = ref(false);
+const showPassword = ref(false);
 const passwordInput = ref<HTMLInputElement | null>(null);
 
 const form = useForm({
@@ -21,6 +23,7 @@ const form = useForm({
 
 function close(): void {
   open.value = false;
+  showPassword.value = false;
   form.clearErrors();
   form.reset();
 }
@@ -60,7 +63,7 @@ function deleteUser(): void {
       <DialogPortal>
         <DialogOverlay class="account-dialog-overlay" />
         <DialogContent class="account-dialog" role="alertdialog">
-          <form @submit.prevent="deleteUser">
+          <form novalidate @submit.prevent="deleteUser">
             <DialogTitle as-child>
               <h2>{{ tr("profile.delete.dialogTitle") }}</h2>
             </DialogTitle>
@@ -83,18 +86,34 @@ function deleteUser(): void {
               <label for="delete-password">{{
                 tr("profile.delete.password")
               }}</label>
-              <input
-                id="delete-password"
-                ref="passwordInput"
-                v-model="form.password"
-                type="password"
-                name="password"
-                autocomplete="current-password"
-                :aria-invalid="form.errors.password ? 'true' : undefined"
-                :aria-describedby="
-                  form.errors.password ? 'delete-password-error' : undefined
-                "
-              />
+              <div class="input-wrap">
+                <input
+                  id="delete-password"
+                  ref="passwordInput"
+                  v-model="form.password"
+                  :type="showPassword ? 'text' : 'password'"
+                  name="password"
+                  autocomplete="current-password"
+                  :aria-invalid="form.errors.password ? 'true' : undefined"
+                  :aria-describedby="
+                    form.errors.password ? 'delete-password-error' : undefined
+                  "
+                />
+                <button
+                  type="button"
+                  class="pw-toggle"
+                  :aria-pressed="showPassword"
+                  :aria-label="
+                    showPassword
+                      ? tr('auth.hidePassword')
+                      : tr('auth.showPassword')
+                  "
+                  @click="showPassword = !showPassword"
+                >
+                  <Eye v-if="!showPassword" aria-hidden="true" />
+                  <EyeOff v-else aria-hidden="true" />
+                </button>
+              </div>
               <span
                 v-if="form.errors.password"
                 id="delete-password-error"

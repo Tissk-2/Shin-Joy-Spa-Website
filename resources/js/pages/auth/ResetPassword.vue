@@ -4,10 +4,12 @@ import { computed, ref } from "vue";
 import { Eye, EyeOff } from "lucide-vue-next";
 import { useLanguage } from "@/composables/useLanguage";
 import AuthLayout from "@/layouts/AuthLayout.vue";
+import type { BookingAuthContext } from "@/types";
 
 const props = defineProps<{
   email: string;
   token: string;
+  bookingContext?: BookingAuthContext | null;
 }>();
 
 const { tr } = useLanguage();
@@ -44,6 +46,8 @@ function submit(): void {
   <AuthLayout
     :title="tr('auth.reset.title')"
     :description="tr('auth.reset.sub')"
+    :booking-context="bookingContext"
+    booking-step="forgot"
   >
     <form class="auth-form" novalidate @submit.prevent="submit">
       <p

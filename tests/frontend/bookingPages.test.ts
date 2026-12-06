@@ -511,7 +511,41 @@ describe("customer booking navigation and profile handoff", () => {
     await wrapper.get(".account-toggle").trigger("click");
     expect(
       wrapper.findAll("#account-menu a").map((link) => link.text()),
-    ).toEqual(["Reservasi Saya", "Akun saya"]);
+    ).toEqual(["Reservasi Saya", "Akun Saya"]);
+  });
+
+  it("renders signed-in account links flat inside the mobile drawer along with FAQ and a header bookings shortcut", async () => {
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: query === "(max-width: 1100px)",
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+
+    try {
+      const wrapper = mount(MainLayout, {
+        slots: { default: "<p>content</p>" },
+      });
+      await wrapper.vm.$nextTick();
+
+      expect(
+        wrapper.get("[data-header-account-link]").attributes("href"),
+      ).toBe("/bookings");
+      expect(wrapper.find(".account-toggle").exists()).toBe(false);
+      expect(
+        wrapper
+          .findAll("[data-mobile-account-nav] a")
+          .map((link) => link.attributes("href")),
+      ).toEqual(["/bookings", "/profile"]);
+      expect(
+        wrapper.find("[data-mobile-account-nav] button").text(),
+      ).toBe("Log out");
+      expect(wrapper.find('.nav-list a[href="/#faq"]').exists()).toBe(true);
+      wrapper.unmount();
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
   });
 
   it("keeps the account page on account settings and points booking history to My Bookings", async () => {

@@ -367,7 +367,7 @@ describe("room availability panel", () => {
       },
     });
     expect(guestContestedLastEn.get("[data-availability-waiting]").text()).toBe(
-      "Only 1 room is left for 09:00 WIB and another guest has already requested it. You can still send your request, or pick another time to be surer.",
+      "Only 1 room is left for 09:00 WIB, and another request is also awaiting review. Staff confirm in order received, or you can pick another time to be surer.",
     );
     expect(guestContestedLastEn.find(".availability-rooms").exists()).toBe(
       false,
@@ -383,7 +383,42 @@ describe("room availability panel", () => {
       },
     });
     expect(guestContestedLastId.get("[data-availability-waiting]").text()).toBe(
-      "Tinggal 1 ruangan di jam 09:00 WIB dan sudah ada tamu lain yang lebih dulu memesan. Anda tetap bisa mengirim pesanan, atau pilih jam lain agar lebih pasti.",
+      "Tinggal 1 ruangan di jam 09:00 WIB, dan ada permintaan lain yang juga menunggu. Staf mengonfirmasi sesuai urutan masuk, atau Anda bisa pilih jam lain agar lebih pasti.",
+    );
+
+    // Compact contested state places warning first and pairs refresh with checked-at timestamp (no orphan refresh).
+    const compactContested = mount(RoomAvailability, {
+      props: {
+        language: "id",
+        status: "success",
+        compact: true,
+        docked: true,
+        slots: [{ ...twoRoomLast, has_waiting_requests: true }],
+        selectedTime: "09:00",
+        generatedAt: "2099-09-05T12:00:00Z",
+      },
+    });
+    expect(compactContested.element.firstElementChild?.id).toBe(
+      "room-availability-waiting",
+    );
+    expect(compactContested.get(".room-availability__line--meta").text()).toContain(
+      "Diperiksa 19:00 WIB",
+    );
+    expect(compactContested.get("[data-availability-refresh]").text()).toBe(
+      "Muat ulang",
+    );
+    const compactNoTimestamp = mount(RoomAvailability, {
+      props: {
+        language: "id",
+        status: "success",
+        compact: true,
+        slots: [{ ...twoRoomLast, has_waiting_requests: true }],
+        selectedTime: "09:00",
+        generatedAt: null,
+      },
+    });
+    expect(compactNoTimestamp.get("[data-availability-refresh]").text()).toBe(
+      "Muat ulang ketersediaan",
     );
 
     // Guest: contested when not "last room" (e.g., 1-room slot or >=2 rooms free).
@@ -399,7 +434,7 @@ describe("room availability panel", () => {
     expect(
       guestContestedGeneral.get("[data-availability-waiting]").text(),
     ).toBe(
-      "Other guests have already requested 09:00 WIB. You can still send your request, or pick another time to be surer.",
+      "Another request is also awaiting review for 09:00 WIB. You can still send your request, or pick another time to be surer.",
     );
 
     // Staff (showRooms): renders room list as text (XSS-safe) plus exact singular/plural count.

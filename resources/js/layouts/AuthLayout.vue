@@ -11,7 +11,7 @@ const props = withDefaults(
     title?: string;
     description?: string;
     bookingContext?: BookingAuthContextData | null;
-    bookingStep?: "login" | "register" | "verify";
+    bookingStep?: "login" | "register" | "verify" | "forgot";
   }>(),
   {
     bookingContext: null,
@@ -20,16 +20,10 @@ const props = withDefaults(
 );
 
 const backHref = computed(() =>
-  props.bookingContext?.returnUrl && props.bookingStep !== "verify"
-    ? props.bookingContext.returnUrl
-    : "/",
+  props.bookingContext?.returnUrl ? props.bookingContext.returnUrl : "/",
 );
 const backLabel = computed(() =>
-  tr(
-    props.bookingContext?.returnUrl && props.bookingStep !== "verify"
-      ? "auth.backToBooking"
-      : "auth.back",
-  ),
+  tr(props.bookingContext?.returnUrl ? "auth.backToBooking" : "auth.back"),
 );
 
 const { language, setLanguage, tr } = useLanguage();

@@ -3,7 +3,8 @@ import { Head, Link, router } from "@inertiajs/vue3";
 import {
   ArrowLeft,
   CalendarPlus,
-  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
   MapPin,
   Navigation,
@@ -51,6 +52,7 @@ const contactInformation = useContactInformation();
 const downloading = ref(false);
 const downloadError = ref(false);
 const copied = ref(false);
+const copyFailed = ref(false);
 
 const dateLocale = computed(() =>
   language.value === "id" ? "id-ID" : "en-GB",
@@ -121,6 +123,22 @@ const isConfirmedUpcoming = computed(
   () => props.booking.status === "confirmed" && visitAhead.value,
 );
 const hasExtension = computed(() => Boolean(props.booking.extension));
+const showBaseSummaryRow = computed(
+  () =>
+    props.booking.base.durationMinutes !== props.booking.totalDurationMinutes ||
+    props.booking.base.priceIdr !== props.booking.totalPriceIdr,
+);
+const whatsappContactUrl = computed(() => {
+  const base = contactInformation.value.whatsappUrl;
+  if (!base) return null;
+  const message = tr("bookings.whatsappPrefill", {
+    reference: props.booking.reference,
+    packageName: localizedPackageName.value,
+    date: formatDate(props.booking.appointment.date),
+    time: `${props.booking.appointment.time} ${timezoneLabel(props.booking.appointment.timezone)}`,
+  });
+  return `${base}?text=${encodeURIComponent(message)}`;
+});
 const showVipBadge = computed(
   () =>
     props.booking.package.isVip && !/\bvip\b/i.test(localizedPackageName.value),
@@ -230,10 +248,15 @@ watch(
 // Lazy-load the arrival map on confirmed upcoming visits so initial render stays light.
 const mapLoaded = ref(false);
 const mapContainer = ref<HTMLElement | null>(null);
+const compactMap = ref(false);
+const mapExpanded = ref(false);
 let mapObserver: IntersectionObserver | null = null;
+let mapMediaQuery: MediaQueryList | null = null;
+
+const showMapFrame = computed(() => !compactMap.value || mapExpanded.value);
 
 function setupMapObserver(): void {
-  if (!isConfirmedUpcoming.value || mapLoaded.value) return;
+  if (!isConfirmedUpcoming.value || compactMap.value || mapLoaded.value) return;
   const container = mapContainer.value;
   if (!container) return;
   if (typeof IntersectionObserver === "undefined") {
@@ -253,9 +276,28 @@ function setupMapObserver(): void {
   mapObserver.observe(container);
 }
 
+function handleMapViewportChange(event: MediaQueryListEvent): void {
+  compactMap.value = event.matches;
+  if (!event.matches) {
+    setupMapObserver();
+  }
+}
+
+function toggleCompactMap(): void {
+  mapExpanded.value = !mapExpanded.value;
+  if (mapExpanded.value) {
+    mapLoaded.value = true;
+  }
+}
+
 onMounted(() => {
   if (typeof document !== "undefined") {
     document.addEventListener("visibilitychange", handleVisibilityChange);
+  }
+  if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
+    mapMediaQuery = window.matchMedia("(max-width: 819px)");
+    compactMap.value = mapMediaQuery.matches;
+    mapMediaQuery.addEventListener?.("change", handleMapViewportChange);
   }
   setupMapObserver();
 });
@@ -274,6 +316,8 @@ onUnmounted(() => {
   if (typeof document !== "undefined") {
     document.removeEventListener("visibilitychange", handleVisibilityChange);
   }
+  mapMediaQuery?.removeEventListener?.("change", handleMapViewportChange);
+  mapMediaQuery = null;
   mapObserver?.disconnect();
   mapObserver = null;
 });
@@ -571,12 +615,17 @@ function choiceMeta(choice: BookingChoiceData): string {
 }
 
 async function copyReference(): Promise<void> {
+  copyFailed.value = false;
   try {
+    if (!navigator.clipboard?.writeText) {
+      throw new Error("clipboard unavailable");
+    }
     await navigator.clipboard.writeText(props.booking.reference);
     copied.value = true;
     window.setTimeout(() => (copied.value = false), 2000);
   } catch {
     copied.value = false;
+    copyFailed.value = true;
   }
 }
 
@@ -640,6 +689,9 @@ async function downloadCard(): Promise<void> {
                 tr("bookings.copied")
               }}</span>
             </p>
+            <p v-if="copyFailed" class="err" role="status" data-copy-error>
+              {{ tr("bookings.copyFailed") }}
+            </p>
           </div>
           <span
             class="booking-status"
@@ -659,16 +711,7 @@ async function downloadCard(): Promise<void> {
           :data-booking-just-submitted="justSubmitted ? '' : undefined"
         >
           <div class="booking-pending-banner__head">
-            <CheckCircle2
-              v-if="justSubmitted"
-              class="booking-pending-banner__icon booking-pending-banner__icon--sent"
-              aria-hidden="true"
-            />
-            <Clock
-              v-else
-              class="booking-pending-banner__icon"
-              aria-hidden="true"
-            />
+            <Clock class="booking-pending-banner__icon" aria-hidden="true" />
             <h2>
               {{
                 justSubmitted
@@ -747,12 +790,11 @@ async function downloadCard(): Promise<void> {
                 formatDuration(props.booking.totalDurationMinutes)
               }}</span
               ><template v-if="props.booking.room"
-                >{{ " "
-                }}<span data-booking-room
+                ><span aria-hidden="true">·</span
+                ><span data-booking-room
                   >{{ tr("bookings.room") }}: {{ props.booking.room }}</span
                 ></template
-              >{{ " "
-              }}<span class="booking-arrival__price"
+              ><span class="booking-arrival__price"
                 >{{ formatPrice(props.booking.totalPriceIdr)
                 }}<template v-if="props.booking.paymentPreference === 'at_spa'">
                   · {{ tr("bookings.payment.atSpaShort") }}</template
@@ -797,23 +839,58 @@ async function downloadCard(): Promise<void> {
             </div>
           </div>
           <div ref="mapContainer" class="booking-arrival__map">
-            <div
-              class="booking-arrival__map-placeholder"
-              :class="{
-                'booking-arrival__map-placeholder--underlay': mapLoaded,
-              }"
-              aria-hidden="true"
+            <button
+              v-if="compactMap"
+              type="button"
+              class="booking-arrival__map-toggle"
+              data-booking-map-toggle
+              :aria-expanded="mapExpanded"
+              aria-controls="booking-arrival-map"
+              @click="toggleCompactMap"
             >
-              <MapPin aria-hidden="true" />
-              <p>{{ contactInformation.address }}</p>
+              <span class="booking-arrival__map-toggle-label">
+                <MapPin
+                  class="booking-arrival__map-toggle-icon"
+                  aria-hidden="true"
+                />
+                <span>{{
+                  mapExpanded ? tr("loc.hideMap") : tr("loc.showMap")
+                }}</span>
+              </span>
+              <ChevronUp
+                v-if="mapExpanded"
+                class="booking-arrival__map-toggle-chevron"
+                aria-hidden="true"
+              />
+              <ChevronDown
+                v-else
+                class="booking-arrival__map-toggle-chevron"
+                aria-hidden="true"
+              />
+            </button>
+            <div
+              v-if="showMapFrame"
+              id="booking-arrival-map"
+              class="booking-arrival__map-frame"
+            >
+              <div
+                class="booking-arrival__map-placeholder"
+                :class="{
+                  'booking-arrival__map-placeholder--underlay': mapLoaded,
+                }"
+                aria-hidden="true"
+              >
+                <MapPin aria-hidden="true" />
+                <p>{{ contactInformation.address }}</p>
+              </div>
+              <iframe
+                v-if="mapLoaded"
+                :title="tr('loc.title')"
+                :src="contactInformation.mapEmbedUrl"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+              ></iframe>
             </div>
-            <iframe
-              v-if="mapLoaded"
-              :title="tr('loc.title')"
-              :src="contactInformation.mapEmbedUrl"
-              loading="lazy"
-              referrerpolicy="no-referrer-when-downgrade"
-            ></iframe>
           </div>
         </article>
 
@@ -925,7 +1002,7 @@ async function downloadCard(): Promise<void> {
             </div>
             <h2 v-else>{{ tr("bookings.total") }}</h2>
             <dl v-if="!hasExtension" class="booking-total-panel__summary">
-              <div>
+              <div v-if="showBaseSummaryRow">
                 <dt>{{ tr("bookings.baseTreatment") }}</dt>
                 <dd>{{ choiceMeta(props.booking.base) }}</dd>
               </div>
@@ -1119,8 +1196,8 @@ async function downloadCard(): Promise<void> {
               {{ tr("bookings.cancel.tooLate") }}
             </p>
             <a
-              v-if="contactInformation.whatsappUrl"
-              :href="contactInformation.whatsappUrl"
+              v-if="whatsappContactUrl"
+              :href="whatsappContactUrl"
               class="btn btn--ghost booking-changes-panel__contact"
               target="_blank"
               rel="noopener noreferrer"

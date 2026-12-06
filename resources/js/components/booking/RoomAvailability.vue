@@ -27,6 +27,8 @@ const props = defineProps<{
   showRooms?: boolean;
   // Single concise status line under the time picker on the customer booking form.
   compact?: boolean;
+  // Tighter spacing when docked inline beneath the active mobile time band.
+  docked?: boolean;
   // What is still missing, so the prompt does not ask for a choice already made.
   needs?: "treatment" | "date";
   // Time restored after sign-in/verification that became full before the customer returned.
@@ -73,9 +75,9 @@ const copy = computed(() =>
         caveat:
           "Ketersediaan dapat berubah. Persetujuan staf memesan ruangan yang sesuai dan memastikan terapisnya.",
         waitingGuest:
-          "Sudah ada tamu lain yang lebih dulu memesan jam {time} WIB. Anda tetap bisa mengirim pesanan, atau pilih jam lain agar lebih pasti.",
+          "Ada permintaan lain yang juga menunggu untuk jam {time} WIB. Anda tetap bisa mengirim pesanan, atau pilih jam lain agar lebih pasti.",
         waitingGuestLast:
-          "Tinggal 1 ruangan di jam {time} WIB dan sudah ada tamu lain yang lebih dulu memesan. Anda tetap bisa mengirim pesanan, atau pilih jam lain agar lebih pasti.",
+          "Tinggal 1 ruangan di jam {time} WIB, dan ada permintaan lain yang juga menunggu. Staf mengonfirmasi sesuai urutan masuk, atau Anda bisa pilih jam lain agar lebih pasti.",
         waitingOne:
           "{count} permintaan sedang menunggu konfirmasi untuk waktu ini.",
         waitingCount:
@@ -118,9 +120,9 @@ const copy = computed(() =>
         caveat:
           "Availability can change. Staff approval reserves a suitable room and confirms the therapist.",
         waitingGuest:
-          "Other guests have already requested {time} WIB. You can still send your request, or pick another time to be surer.",
+          "Another request is also awaiting review for {time} WIB. You can still send your request, or pick another time to be surer.",
         waitingGuestLast:
-          "Only 1 room is left for {time} WIB and another guest has already requested it. You can still send your request, or pick another time to be surer.",
+          "Only 1 room is left for {time} WIB, and another request is also awaiting review. Staff confirm in order received, or you can pick another time to be surer.",
         waitingOne:
           "1 pending request is waiting for confirmation at this time.",
         waitingCount:
@@ -220,17 +222,34 @@ const compactVisible = computed(
     data-room-availability
     data-room-availability-compact
     class="room-availability room-availability--compact"
-    :class="{ 'room-availability--review': reviewing }"
+    :class="{
+      'room-availability--review': reviewing,
+      'room-availability--docked': docked,
+    }"
     :aria-busy="status === 'loading'"
   >
-    <div v-if="!reviewing" class="room-availability__line">
+    <p
+      v-if="!reviewing && waitingNote"
+      id="room-availability-waiting"
+      data-availability-waiting
+      class="room-availability__waiting"
+      role="status"
+      aria-live="polite"
+    >
+      {{ waitingNote }}
+    </p>
+    <div
+      v-if="!reviewing"
+      class="room-availability__line"
+      :class="{ 'room-availability__line--meta': Boolean(waitingNote) }"
+    >
       <p
         v-if="guestSummary || message"
         id="room-availability-status"
         :data-availability-restored-lost="restoredLostMessage ? '' : undefined"
         :class="
           restoredLostMessage
-            ? 'room-availability__waiting'
+            ? 'room-availability__waiting room-availability__waiting--full'
             : guestSummary
               ? 'room-availability__summary'
               : 'room-availability__note'
@@ -249,6 +268,12 @@ const compactVisible = computed(
           {{ copy.updated }} {{ checkedAt.time }} WIB
         </span>
       </p>
+      <span
+        v-else-if="waitingNote && checkedAt"
+        class="room-availability__checked room-availability__note"
+      >
+        {{ copy.updated }} {{ checkedAt.time }} WIB
+      </span>
       <a
         v-if="status === 'auth'"
         href="/login"
@@ -265,7 +290,7 @@ const compactVisible = computed(
         :disabled="status === 'loading'"
         @click="$emit('refresh')"
       >
-        {{ copy.refreshShort }}
+        {{ waitingNote && !checkedAt ? copy.refresh : copy.refreshShort }}
       </button>
     </div>
     <p
@@ -278,7 +303,7 @@ const compactVisible = computed(
       {{ guestSummary }}
     </p>
     <p
-      v-if="waitingNote"
+      v-if="reviewing && waitingNote"
       id="room-availability-waiting"
       data-availability-waiting
       class="room-availability__waiting"
@@ -417,6 +442,10 @@ const compactVisible = computed(
   margin-top: 0.35rem;
   gap: 0.45rem;
 }
+.room-availability--docked {
+  margin-top: 0;
+  gap: 0.25rem;
+}
 .room-availability--review {
   margin-top: 1.25rem;
   padding-top: 0.9rem;
@@ -428,6 +457,12 @@ const compactVisible = computed(
   align-items: center;
   justify-content: space-between;
   gap: 0.25rem 0.85rem;
+}
+.room-availability__line--meta {
+  padding-inline: 0.125rem;
+}
+.room-availability__waiting--full {
+  flex: 1 1 100%;
 }
 .room-availability p {
   margin: 0;

@@ -509,4 +509,51 @@ describe("PackageConfigurator", () => {
       ).toEqual([doubleTherapist, extension]);
     },
   );
+
+  it("links every published regular and double-therapist duration row straight to booking with mode and duration pre-selected", () => {
+    inertia.props.locale = "id";
+    const wrapper = mount(PackageMenuCard, {
+      props: { servicePackage: nezuko },
+    });
+
+    expect(
+      wrapper.get('[data-quick-book="nezuko-regular-90"]').attributes("href"),
+    ).toBe("/booking?service=nezuko&mode=regular&duration=90");
+    expect(
+      wrapper.get('[data-quick-book="nezuko-double-60"]').attributes("href"),
+    ).toBe("/booking?service=nezuko&mode=double_therapist&duration=60");
+    wrapper.unmount();
+  });
+
+  it("explains double-therapist sessions inside the card disclosure and configurator without adding copy to regular mode", async () => {
+    inertia.props.locale = "id";
+    const card = mount(PackageMenuCard, {
+      props: { servicePackage: nezuko },
+    });
+    expect(card.get("[data-double-therapist-hint]").text()).toContain(
+      "Dua terapis menangani satu tamu",
+    );
+    card.unmount();
+
+    const configurator = mount(PackageConfigurator, {
+      props: {
+        servicePackage: nezuko,
+        modelValue: {
+          service: "nezuko",
+          mode: "regular",
+          duration: 60,
+          extension: "",
+        },
+      },
+    });
+    expect(configurator.find("[data-double-therapist-hint]").exists()).toBe(
+      false,
+    );
+
+    await configurator.get('button[data-mode="double_therapist"]').trigger("click");
+    expect(configurator.get("[data-double-therapist-hint]").text()).toContain(
+      "Dua terapis menangani satu tamu",
+    );
+    configurator.unmount();
+  });
 });

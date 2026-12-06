@@ -25,7 +25,9 @@ const inertia = vi.hoisted(() => ({
   forms: [] as FormDouble[],
   page: { props: { locale: "en" } },
   posts: [] as Array<{ url: string; data?: Record<string, unknown> }>,
+  gets: [] as Array<{ url: string; data?: Record<string, unknown> }>,
   nextPostError: null as Record<string, string> | null,
+  nextGetComponent: "auth/VerifyEmail",
 }));
 
 vi.mock("@inertiajs/vue3", async () => {
@@ -37,6 +39,20 @@ vi.mock("@inertiajs/vue3", async () => {
     Head: "span",
     Link: "a",
     router: {
+      get: (
+        url: string,
+        data?: Record<string, unknown>,
+        options?: {
+          onStart?: () => void;
+          onSuccess?: (visitPage: { component: string }) => void;
+          onFinish?: () => void;
+        },
+      ) => {
+        inertia.gets.push({ url, data });
+        options?.onStart?.();
+        options?.onSuccess?.({ component: inertia.nextGetComponent });
+        options?.onFinish?.();
+      },
       post: (url: string, data?: Record<string, unknown>) => {
         if (url === "/locale" && typeof data?.locale === "string") {
           inertia.page.props.locale = data.locale;
@@ -86,6 +102,7 @@ vi.mock("@inertiajs/vue3", async () => {
         (
           url: string,
           options?: {
+            onSuccess?: () => void;
             onError?: (errors: Record<string, string>) => void;
             onFinish?: () => void;
           },
@@ -100,6 +117,8 @@ vi.mock("@inertiajs/vue3", async () => {
             form.errors = inertia.nextPostError;
             options?.onError?.(inertia.nextPostError);
             inertia.nextPostError = null;
+          } else {
+            options?.onSuccess?.();
           }
           options?.onFinish?.();
         },
@@ -146,8 +165,10 @@ function fieldError(field: string, message: string): Record<string, string> {
 beforeEach(() => {
   inertia.forms = [];
   inertia.posts = [];
+  inertia.gets = [];
   inertia.page.props.locale = "en";
   inertia.nextPostError = null;
+  inertia.nextGetComponent = "auth/VerifyEmail";
   document.body.className = "";
 });
 
@@ -686,5 +707,116 @@ describe("branded Laravel auth pages", () => {
       "already your current email address",
     );
     wrapper.unmount();
+  });
+
+  it("preserves registration passwords on non-password validation errors and clears them on password errors", async () => {
+    const wrapper = mountPage(Register);
+    await wrapper.get("input[name='name']").setValue("Ayu Lestari");
+    await wrapper.get("input[name='email']").setValue("ayu@example.com");
+    await wrapper.get("input[name='phone']").setValue("123");
+    await wrapper.get("input[name='password']").setValue("calmspa9");
+    await wrapper
+      .get("input[name='password_confirmation']")
+      .setValue("calmspa9");
+
+    inertia.nextPostError = { phone: "Invalid WhatsApp number" };
+    await wrapper.get("form").trigger("submit");
+    await wrapper.vm.$nextTick();
+    expect(
+      (wrapper.get("input[name='password']").element as HTMLInputElement).value,
+    ).toBe("calmspa9");
+    expect(
+      (
+        wrapper.get("input[name='password_confirmation']")
+          .element as HTMLInputElement
+      ).value,
+    ).toBe("calmspa9");
+
+    inertia.nextPostError = { password: "Too short" };
+    await wrapper.get("form").trigger("submit");
+    await wrapper.vm.$nextTick();
+    expect(
+      (wrapper.get("input[name='password']").element as HTMLInputElement).value,
+    ).toBe("");
+    expect(
+      (
+        wrapper.get("input[name='password_confirmation']")
+          .element as HTMLInputElement
+      ).value,
+    ).toBe("");
+    wrapper.unmount();
+  });
+
+  it("promotes verified-continue on VerifyEmail, demotes resend with cooldown, restores back/change links, and preserves booking context on ForgotPassword", async () => {
+    vi.useFakeTimers();
+    try {
+      const bookingContext = {
+        hasBookingIntent: true as const,
+        slug: "nezuko",
+        nameId: "Nezuko",
+        nameEn: "Nezuko",
+        startingPriceIdr: 199000,
+        mode: "regular" as const,
+        durationMinutes: 90,
+        totalDurationMinutes: 90,
+        extensionCode: null,
+        date: "2099-09-06",
+        time: "14:00",
+        guests: 1,
+        totalPriceIdr: 265000,
+        pricingVerified: true,
+        returnUrl:
+          "/booking?service=nezuko&mode=regular&duration=90&date=2099-09-06&time=14%3A00",
+      };
+
+      const verify = mountPage(VerifyEmail, { bookingContext });
+      expect(verify.get("a.auth-back").attributes("href")).toBe(
+        bookingContext.returnUrl,
+      );
+      expect(verify.get("[data-booking-auth-change]").attributes("href")).toBe(
+        bookingContext.returnUrl,
+      );
+      expect(verify.get("[data-verify-check]").classes()).toContain(
+        "btn--primary",
+      );
+      expect(verify.get("[data-verify-resend]").classes()).toContain(
+        "btn--ghost",
+      );
+
+      // Clicking "I've verified, continue" checks /verify-email and explains if not yet verified.
+      await verify.get("[data-verify-check]").trigger("click");
+      await verify.vm.$nextTick();
+      expect(inertia.gets).toContainEqual({ url: "/verify-email", data: {} });
+      expect(verify.get("[role='status']").text()).toContain(
+        "isn't verified yet",
+      );
+
+      // Resending starts a 60s cooldown so accidental duplicate taps are prevented.
+      await verify.get("form").trigger("submit");
+      await verify.vm.$nextTick();
+      expect(
+        verify.get("[data-verify-resend]").attributes("disabled"),
+      ).toBeDefined();
+      expect(verify.get("[data-verify-resend]").text()).toContain("60s");
+      vi.advanceTimersByTime(60_000);
+      await verify.vm.$nextTick();
+      expect(
+        verify.get("[data-verify-resend]").attributes("disabled"),
+      ).toBeUndefined();
+
+      verify.unmount();
+
+      // ForgotPassword preserves BookingAuthContext and back-to-booking link.
+      const forgot = mountPage(ForgotPassword, { bookingContext });
+      expect(forgot.get("[data-booking-auth-context]").text()).toContain(
+        "Nezuko",
+      );
+      expect(forgot.get("a.auth-back").attributes("href")).toBe(
+        bookingContext.returnUrl,
+      );
+      forgot.unmount();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
