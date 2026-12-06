@@ -183,7 +183,7 @@ export default {
     "nav.login": "Masuk",
     "nav.loginRegister": "Masuk / Daftar",
     "nav.bookings": "Reservasi Saya",
-    "nav.bookingsShort": "Reservasi",
+    "nav.bookingsShort": "Jadwal",
     "nav.profile": "Akun Saya",
     "nav.logout": "Keluar",
     "nav.account": "Menu akun",
@@ -323,7 +323,8 @@ export default {
     "b.total": "Perkiraan total",
     "b.totalGuest": "Untuk {count} tamu",
     "b.totalGuests": "Untuk {count} tamu",
-    "b.guestPayAtSpa": "Bayar di spa saat berkunjung · tanpa biaya sekarang.",
+    "b.guestPayAtSpa":
+      "Bayar di spa saat berkunjung (tunai, kartu, atau QRIS) · tanpa biaya sekarang.",
     "b.timeClearedByChange":
       "Jam {time} WIB tidak tersedia untuk pilihan perawatan baru. Pilih waktu lain di bawah.",
     "b.unverifiedCheck": "Saya sudah verifikasi, lanjutkan",
@@ -333,6 +334,16 @@ export default {
     "b.reviewGroupTreatment": "Perawatan",
     "b.reviewGroupSchedule": "Jadwal & pembayaran",
     "b.reviewGroupGuest": "Data tamu",
+    "b.reviewEdit": "Ubah",
+    "b.reviewPackage": "Paket",
+    "b.notesHint":
+      "Bisa tulis preferensi terapis pria/wanita, area fokus, atau tekanan pijat.",
+    "b.handoffError":
+      "Tidak dapat melanjutkan sekarang. Periksa koneksi Anda lalu coba lagi.",
+    "b.unverifiedError":
+      "Gagal memeriksa status verifikasi. Coba lagi sebentar.",
+    "b.unverifiedResend": "Kirim ulang email verifikasi",
+    "b.unverifiedResent": "Tautan verifikasi baru telah dikirim ke email Anda.",
     "menu.pricesPerPerson": "Harga per orang · {min}–{max} tamu",
     "menu.pricesPerPersonExact": "Harga per orang · {count} tamu",
     "menu.pricesPerBooking": "Harga per reservasi · {min}–{max} tamu",
@@ -491,6 +502,10 @@ export default {
     "bookings.changesBody":
       "Reservasi tidak dapat diubah secara online. Untuk membatalkan, hubungi spa dan staf akan mencatatnya. Untuk waktu lain, buat reservasi baru dan minta spa membatalkan reservasi ini.",
     "bookings.contactSpa": "Hubungi spa lewat WhatsApp",
+    "bookings.newBooking": "Buat reservasi baru",
+    "bookings.copyReferenceLabel": "Salin kode reservasi {reference}",
+    "bookings.poll.error":
+      "Gagal memeriksa status terbaru. Periksa koneksi lalu coba lagi.",
     "bookings.newTab": "(membuka tab baru)",
     "bookings.priceEstimate":
       "Total ini mencakup perawatan yang dipilih dan tambahan apa pun. Jumlah tamu tidak mengalikannya; staf akan mengonfirmasi total untuk semua tamu.",
@@ -558,7 +573,7 @@ export default {
     "bookings.cancel.tooLate":
       "Pembatalan online sudah ditutup untuk reservasi ini. Hubungi spa lewat WhatsApp.",
     "b.err.name": "Mohon isi nama Anda.",
-    "b.err.phone": "Mohon isi nomor WhatsApp yang valid.",
+    "b.err.phone": "Masukkan nomor WhatsApp yang valid (8–15 digit).",
     "b.err.service": "Mohon pilih perawatan.",
     "b.err.mode": "Mohon pilih jenis perawatan.",
     "b.err.duration": "Mohon pilih durasi.",
@@ -679,7 +694,9 @@ export default {
       "Penyimpanan browser tidak tersedia. Silakan coba lagi.",
     "auth.error.required": "Bagian ini wajib diisi.",
     "auth.error.email": "Masukkan alamat email yang valid.",
-    "auth.error.phone": "Masukkan nomor WhatsApp yang valid (minimal 8 digit).",
+    "auth.error.phone": "Masukkan nomor WhatsApp yang valid (8–15 digit).",
+    "auth.error.logout":
+      "Gagal keluar sekarang. Periksa koneksi Anda lalu coba lagi.",
     "auth.error.passwordMin":
       "Kata sandi minimal 8 karakter dengan huruf dan angka.",
     "auth.error.passwordMatch": "Konfirmasi kata sandi belum cocok.",
@@ -1631,7 +1648,8 @@ export default {
     "b.total": "Estimated total",
     "b.totalGuest": "For {count} guest",
     "b.totalGuests": "For {count} guests",
-    "b.guestPayAtSpa": "Pay at the spa on your visit · no charge now.",
+    "b.guestPayAtSpa":
+      "Pay at the spa on your visit (cash, card, or QRIS) · no charge now.",
     "b.timeClearedByChange":
       "{time} WIB is not available for the new treatment selection. Choose another time below.",
     "b.unverifiedCheck": "I've verified, continue",
@@ -1641,6 +1659,16 @@ export default {
     "b.reviewGroupTreatment": "Treatment",
     "b.reviewGroupSchedule": "Schedule & payment",
     "b.reviewGroupGuest": "Guest details",
+    "b.reviewEdit": "Edit",
+    "b.reviewPackage": "Package",
+    "b.notesHint":
+      "You can note therapist preference (male/female), focus areas, or massage pressure.",
+    "b.handoffError":
+      "Couldn't continue right now. Check your connection and try again.",
+    "b.unverifiedError":
+      "Couldn't check verification status. Please try again in a moment.",
+    "b.unverifiedResend": "Resend verification email",
+    "b.unverifiedResent": "A fresh verification link has been sent to your email.",
     "menu.pricesPerPerson": "Prices per person · {min}–{max} guests",
     "menu.pricesPerPersonExact":
       "Prices per person · {count} guest|Prices per person · {count} guests",
@@ -1801,6 +1829,10 @@ export default {
     "bookings.changesBody":
       "Bookings can't be changed online. To cancel, contact the spa and staff will record it. For another time, make a new booking and ask the spa to cancel this one.",
     "bookings.contactSpa": "Contact the spa on WhatsApp",
+    "bookings.newBooking": "Make a new booking",
+    "bookings.copyReferenceLabel": "Copy booking reference {reference}",
+    "bookings.poll.error":
+      "Couldn't refresh status. Check your connection and try again.",
     "bookings.newTab": "(opens in a new tab)",
     "bookings.priceEstimate":
       "This total covers the selected treatment and any extension. Guest count does not multiply it; staff confirm the total for all guests.",
@@ -1868,7 +1900,7 @@ export default {
     "bookings.cancel.tooLate":
       "Online cancellation has closed for this booking. Contact the spa on WhatsApp.",
     "b.err.name": "Please enter your name.",
-    "b.err.phone": "Please enter a valid WhatsApp number.",
+    "b.err.phone": "Enter a valid WhatsApp number (8–15 digits).",
     "b.err.service": "Please choose a treatment.",
     "b.err.mode": "Please choose a treatment type.",
     "b.err.duration": "Please choose a duration.",
@@ -1986,7 +2018,9 @@ export default {
     "auth.error.storage": "Browser storage is unavailable. Please try again.",
     "auth.error.required": "This field is required.",
     "auth.error.email": "Enter a valid email address.",
-    "auth.error.phone": "Enter a valid WhatsApp number (at least 8 digits).",
+    "auth.error.phone": "Enter a valid WhatsApp number (8–15 digits).",
+    "auth.error.logout":
+      "Couldn't log out right now. Check your connection and try again.",
     "auth.error.passwordMin":
       "Use at least 8 characters with letters and numbers.",
     "auth.error.passwordMatch": "Password confirmation does not match.",

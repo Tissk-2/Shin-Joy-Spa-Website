@@ -439,102 +439,111 @@ const summary = computed(() =>
         </button>
       </div>
     </div>
-    <div
-      :id="timeId"
-      class="dtp__times"
-      role="radiogroup"
-      tabindex="-1"
-      :aria-labelledby="timeLabelId"
-      :aria-invalid="timeInvalid ? 'true' : undefined"
-      :aria-describedby="timeDescribedBy || undefined"
-    >
+    <div class="dtp__times">
       <p :id="timeLabelId" class="dtp__label">{{ timeLabel }}</p>
       <div v-if="$slots['times-top-status']" class="dtp__status-slot">
         <slot name="times-top-status" />
       </div>
-      <!-- Times show whenever the page has some: opening hours do not depend on the day. -->
-      <p v-if="!times.length" class="dtp__empty">
-        {{ emptyText ?? tr(chosen ? "dtp.noTimes" : "dtp.pickDay") }}
-      </p>
       <div
-        v-else-if="groupTimes"
-        class="dtp__groups"
-        :class="{ 'dtp__groups--tabbed': timeGroups.length > 1 }"
-        data-picker-time-groups
+        v-if="times.length && groupTimes && timeGroups.length > 1"
+        class="dtp__band-tabs"
+        role="group"
+        :aria-label="timeLabel"
+        data-picker-band-tabs
       >
-        <div
-          v-if="timeGroups.length > 1"
-          class="dtp__band-tabs"
-          role="group"
-          :aria-label="timeLabel"
-          data-picker-band-tabs
-        >
-          <button
-            v-for="group in timeGroups"
-            :key="group.key"
-            type="button"
-            class="dtp__band-tab"
-            :class="{
-              'dtp__band-tab--active': activeGroupKey === group.key,
-              'dtp__band-tab--full': groupAllFull(group.slots),
-              'dtp__band-tab--selected':
-                Boolean(time) &&
-                group.slots.includes(time) &&
-                activeGroupKey !== group.key,
-            }"
-            :aria-pressed="activeGroupKey === group.key ? 'true' : 'false'"
-            :data-picker-tab="group.key"
-            @click="chooseGroup(group.key)"
-          >
-            {{ group.label }}
-          </button>
-        </div>
-        <div
+        <button
           v-for="group in timeGroups"
           :key="group.key"
-          class="dtp__group"
+          type="button"
+          class="dtp__band-tab"
           :class="{
-            'dtp__group--inactive':
-              timeGroups.length > 1 && activeGroupKey !== group.key,
+            'dtp__band-tab--active': activeGroupKey === group.key,
+            'dtp__band-tab--full': groupAllFull(group.slots),
+            'dtp__band-tab--selected':
+              Boolean(time) &&
+              group.slots.includes(time) &&
+              activeGroupKey !== group.key,
           }"
-          :data-picker-group="group.key"
+          :aria-pressed="activeGroupKey === group.key ? 'true' : 'false'"
+          :aria-label="
+            groupAllFull(group.slots)
+              ? `${group.label}, ${tr('dtp.full')}`
+              : Boolean(time) &&
+                  group.slots.includes(time) &&
+                  activeGroupKey !== group.key
+                ? `${group.label}, ${time}`
+                : undefined
+          "
+          :data-picker-tab="group.key"
+          @click="chooseGroup(group.key)"
         >
-          <p class="dtp__group-label">{{ group.label }}</p>
-          <div class="dtp__slots">
-            <label
-              v-for="slot in group.slots"
-              :key="slot"
-              class="dtp__slot"
-              :class="{ 'dtp__slot--full': timeStates[slot] === 'full' }"
-            >
-              <input
-                type="radio"
-                :name="timeId"
-                :value="slot"
-                :checked="slot === time"
-                :disabled="timeStates[slot] === 'full'"
-                @change="pickTime(slot, $event)"
-              />
-              <span>{{ slot }}</span>
-              <span v-if="timeStates[slot]" class="dtp__state">{{
-                tr(timeStates[slot] === "full" ? "dtp.full" : "dtp.lastRoom")
-              }}</span>
-            </label>
-          </div>
+          {{ group.label }}
+        </button>
+      </div>
+      <div
+        :id="timeId"
+        role="radiogroup"
+        tabindex="-1"
+        :aria-labelledby="timeLabelId"
+        :aria-invalid="timeInvalid ? 'true' : undefined"
+        :aria-describedby="timeDescribedBy || undefined"
+      >
+        <!-- Times show whenever the page has some: opening hours do not depend on the day. -->
+        <p v-if="!times.length" class="dtp__empty">
+          {{ emptyText ?? tr(chosen ? "dtp.noTimes" : "dtp.pickDay") }}
+        </p>
+        <div
+          v-else-if="groupTimes"
+          class="dtp__groups"
+          :class="{ 'dtp__groups--tabbed': timeGroups.length > 1 }"
+          data-picker-time-groups
+        >
           <div
-            v-if="
-              $slots['selected-time-status'] &&
-              time &&
-              group.slots.includes(time)
-            "
-            class="dtp__group-status"
-            data-picker-group-status
+            v-for="group in timeGroups"
+            :key="group.key"
+            class="dtp__group"
+            :class="{
+              'dtp__group--inactive':
+                timeGroups.length > 1 && activeGroupKey !== group.key,
+            }"
+            :data-picker-group="group.key"
           >
-            <slot name="selected-time-status" />
+            <p class="dtp__group-label">{{ group.label }}</p>
+            <div class="dtp__slots">
+              <label
+                v-for="slot in group.slots"
+                :key="slot"
+                class="dtp__slot"
+                :class="{ 'dtp__slot--full': timeStates[slot] === 'full' }"
+              >
+                <input
+                  type="radio"
+                  :name="timeId"
+                  :value="slot"
+                  :checked="slot === time"
+                  :disabled="timeStates[slot] === 'full'"
+                  @change="pickTime(slot, $event)"
+                />
+                <span>{{ slot }}</span>
+                <span v-if="timeStates[slot]" class="dtp__state">{{
+                  tr(timeStates[slot] === "full" ? "dtp.full" : "dtp.lastRoom")
+                }}</span>
+              </label>
+            </div>
+            <div
+              v-if="
+                $slots['selected-time-status'] &&
+                time &&
+                group.slots.includes(time)
+              "
+              class="dtp__group-status"
+              data-picker-group-status
+            >
+              <slot name="selected-time-status" />
+            </div>
           </div>
         </div>
-      </div>
-      <div v-else class="dtp__slots">
+        <div v-else class="dtp__slots">
         <label
           v-for="slot in times"
           :key="slot"
@@ -554,6 +563,7 @@ const summary = computed(() =>
             tr(timeStates[slot] === "full" ? "dtp.full" : "dtp.lastRoom")
           }}</span>
         </label>
+        </div>
       </div>
     </div>
     <p class="dtp__summary" aria-live="polite">{{ summary }}</p>
@@ -684,8 +694,9 @@ const summary = computed(() =>
   font-variant-numeric: tabular-nums;
 }
 .dtp__day--other:not(:disabled) {
-  color: color-mix(in srgb, var(--dtp-ink) 74%, var(--dtp-paper));
-  font-weight: 500;
+  color: var(--dtp-muted);
+  background: color-mix(in srgb, var(--dtp-line) 28%, transparent);
+  font-weight: 400;
 }
 .dtp__day--other:disabled {
   color: color-mix(in srgb, var(--dtp-muted) 42%, var(--dtp-paper));
@@ -820,7 +831,10 @@ const summary = computed(() =>
   color: var(--dtp-on-accent);
 }
 .dtp__band-tab--full:not(.dtp__band-tab--active) {
-  opacity: 0.65;
+  border-color: var(--dtp-line);
+  border-style: dashed;
+  text-decoration: line-through;
+  text-decoration-thickness: 1.2px;
 }
 .dtp__band-tab--selected::after {
   content: "";
@@ -848,15 +862,12 @@ const summary = computed(() =>
   color: var(--dtp-muted);
   letter-spacing: 0.02em;
 }
-.dtp__group-status {
-  scroll-margin-bottom: 7rem;
-}
 .dtp__status-slot {
   margin-bottom: 0.65rem;
 }
 .dtp__group-status {
   margin-top: 0.25rem;
-  scroll-margin-bottom: 5.5rem;
+  scroll-margin-bottom: 7rem;
 }
 .dtp__input {
   flex: 1;
@@ -967,6 +978,7 @@ const summary = computed(() =>
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
     gap: 0.25rem;
+    margin-bottom: 0.65rem;
     padding: 0.25rem;
     border: 1px solid var(--dtp-line);
     border-radius: 0.6875rem;

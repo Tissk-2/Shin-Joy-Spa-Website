@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link } from "@inertiajs/vue3";
 import { useMediaQuery } from "@vueuse/core";
+import { ArrowLeft } from "lucide-vue-next";
 import { computed, onMounted, onUnmounted } from "vue";
 import BookingAuthContext from "@/components/BookingAuthContext.vue";
 import { useLanguage } from "@/composables/useLanguage";
@@ -54,7 +55,7 @@ onUnmounted(() => {
     <section class="auth__panel" :aria-labelledby="'auth-title'">
       <div class="auth-bar">
         <Link class="auth-back" :href="backHref">
-          <span aria-hidden="true">‹</span>
+          <ArrowLeft aria-hidden="true" :size="16" />
           <span>{{ backLabel }}</span>
         </Link>
 

@@ -115,9 +115,8 @@ const formattedPrice = computed(() => {
       >
         <span class="sr-only">{{ tr("auth.booking.schedule") }}</span>
         <strong v-if="scheduleDateText">{{ scheduleDateText }}</strong
-        ><template v-if="scheduleDateText && scheduleTimeText">{{
-          " "
-        }}</template
+        ><template v-if="scheduleDateText && scheduleTimeText"
+          >{{ " " }}<span aria-hidden="true">·</span>{{ " " }}</template
         ><strong v-if="scheduleTimeText">{{ scheduleTimeText }}</strong>
       </p>
       <p v-if="formattedPrice" class="auth-booking-context__price">

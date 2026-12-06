@@ -1047,4 +1047,83 @@ describe("Booking detail pending states, 60s polling, and confirmed arrival lead
     });
     guestWrapper.unmount();
   });
+
+  it("supports per-group Review edit jumps, omits outer review live region, validates 8-15 digit phone formatting, allows unverified handoff without a time, and provides a new-booking link on Show", async () => {
+    const { isValidPhoneNumber } = await import("@/lib/phone");
+    expect(isValidPhoneNumber("(0812) 3456.7890")).toBe(true);
+    expect(isValidPhoneNumber("+62 812-3456-7890")).toBe(true);
+    expect(isValidPhoneNumber("1234567")).toBe(false);
+    expect(isValidPhoneNumber("+62812345678901234")).toBe(false);
+
+    inertia.routerPosts = [];
+    inertia.page.props.auth.user = {
+      id: 7,
+      name: "Nadia",
+      email: "nadia@example.test",
+      phone: "+6281234567890",
+      email_verified_at: "2099-09-01",
+    };
+    const verified = mount(Booking, {
+      attachTo: document.body,
+      props: {
+        packages,
+        selection: {
+          service: "nezuko",
+          mode: "regular",
+          duration: 60,
+          extension: "",
+        },
+        draft: { date: "2099-09-06", time: "14:00", guests: 1 },
+        submissionKey: "018f2f7c-9d0a-7b1b-9a45-3c1f9d0b5a11",
+        accountState: "verified",
+      },
+    });
+    await verified.get("form").trigger("submit");
+    await nextTick();
+    expect(verified.get("section.form-success").attributes("role")).toBeUndefined();
+    expect(verified.find("[data-booking-edit-treatment]").exists()).toBe(true);
+    expect(verified.find("[data-booking-edit-schedule]").exists()).toBe(true);
+    expect(verified.find("[data-booking-edit-guest]").exists()).toBe(true);
+    await verified.get("[data-booking-edit-treatment]").trigger("click");
+    await nextTick();
+    expect(verified.find("[data-booking-confirm]").exists()).toBe(false);
+    expect(
+      document.activeElement?.hasAttribute("data-booking-service-group"),
+    ).toBe(true);
+    verified.unmount();
+
+    inertia.page.props.auth.user = {
+      id: 9,
+      name: "Unverified",
+      email: "unverified@example.test",
+      phone: "",
+      email_verified_at: null,
+    };
+    const unverified = mount(Booking, {
+      props: {
+        packages,
+        selection: {
+          service: "nezuko",
+          mode: "regular",
+          duration: 60,
+          extension: "",
+        },
+        submissionKey: "",
+        accountState: "unverified",
+      },
+    });
+    expect(unverified.find("[data-booking-resend-inline]").exists()).toBe(true);
+    await unverified.get("[data-booking-handoff-verify]").trigger("click");
+    expect(inertia.routerPosts[0]?.url).toBe("/booking/handoff");
+    unverified.unmount();
+
+    const pendingShow = mount(Show, {
+      props: { booking: { ...baseDetail, status: "pending" } },
+    });
+    expect(pendingShow.find("[data-booking-again]").exists()).toBe(false);
+    expect(pendingShow.get("[data-booking-new-request]").attributes("href")).toContain(
+      "/booking?",
+    );
+    pendingShow.unmount();
+  });
 });

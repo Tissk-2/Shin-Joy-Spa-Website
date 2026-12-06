@@ -65,8 +65,13 @@ async function enterReviewByKeyboard(page: Page): Promise<void> {
 
 async function confirmByKeyboard(page: Page): Promise<void> {
   const confirm = page.locator("[data-booking-confirm]");
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
+  // Tab across the 3 per-group edit links + Edit details + Confirm (bounded so loops fail fast).
+  for (let i = 0; i < 6; i += 1) {
+    await page.keyboard.press("Tab");
+    if (await confirm.evaluate((element) => document.activeElement === element)) {
+      break;
+    }
+  }
   await expect
     .poll(() => confirm.evaluate((element) => document.activeElement === element))
     .toBe(true);

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from "@inertiajs/vue3";
-import { computed, ref } from "vue";
+import { computed, nextTick, onMounted, ref } from "vue";
 import { Eye, EyeOff } from "lucide-vue-next";
 import { useLanguage } from "@/composables/useLanguage";
 import AuthLayout from "@/layouts/AuthLayout.vue";
@@ -13,6 +13,8 @@ const props = defineProps<{
 }>();
 
 const { tr } = useLanguage();
+const passwordInput = ref<HTMLInputElement | null>(null);
+const passwordConfirmationInput = ref<HTMLInputElement | null>(null);
 const showPassword = ref(false);
 const showPasswordConfirmation = ref(false);
 const form = useForm({
@@ -21,6 +23,44 @@ const form = useForm({
   password: "",
   password_confirmation: "",
 });
+const clientErrors = ref<
+  Partial<Record<"password" | "password_confirmation", string>>
+>({});
+
+function focusField(el: HTMLElement | null): void {
+  if (!el) return;
+  const reduced =
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView?.({
+    behavior: reduced ? "auto" : "smooth",
+    block: "center",
+  });
+  el.focus();
+}
+
+onMounted(() => {
+  if (
+    !props.bookingContext?.hasBookingIntent &&
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(pointer: fine)").matches
+  ) {
+    passwordInput.value?.focus({ preventScroll: true });
+  }
+});
+
+const fieldError = (field: "password" | "password_confirmation"): string =>
+  clientErrors.value[field] || form.errors[field] || "";
+
+function clearFieldError(field: "password" | "password_confirmation"): void {
+  if (clientErrors.value[field]) {
+    delete clientErrors.value[field];
+  }
+  form.clearErrors?.(field);
+}
+
 const pageTitle = computed(
   () => `${tr("auth.reset.title")} · ${tr("auth.brand")}`,
 );
@@ -34,7 +74,45 @@ const passwordConfirmationLabel = computed(() =>
 );
 
 function submit(): void {
+  const nextErrors: Partial<
+    Record<"password" | "password_confirmation", string>
+  > = {};
+  if (!form.password) {
+    nextErrors.password = tr("auth.error.required");
+  } else if (
+    form.password.length < 8 ||
+    !/[A-Za-z]/.test(form.password) ||
+    !/\d/.test(form.password)
+  ) {
+    nextErrors.password = tr("auth.error.passwordMin");
+  }
+  if (!form.password_confirmation) {
+    nextErrors.password_confirmation = tr("auth.error.required");
+  } else if (form.password !== form.password_confirmation) {
+    nextErrors.password_confirmation = tr("auth.error.passwordMatch");
+  }
+  clientErrors.value = nextErrors;
+  if (Object.keys(nextErrors).length > 0) {
+    focusField(
+      nextErrors.password
+        ? passwordInput.value
+        : passwordConfirmationInput.value,
+    );
+    return;
+  }
+
   form.post("/reset-password", {
+    onError: (errors) => {
+      void nextTick(() =>
+        focusField(
+          errors.password
+            ? passwordInput.value
+            : errors.password_confirmation
+              ? passwordConfirmationInput.value
+              : passwordInput.value,
+        ),
+      );
+    },
     onFinish: () => form.reset("password", "password_confirmation"),
   });
 }
@@ -60,19 +138,20 @@ function submit(): void {
         {{ form.errors.email || form.errors.token }}
       </p>
 
-      <div class="field" :class="{ invalid: form.errors.password }">
+      <div class="field" :class="{ invalid: fieldError('password') }">
         <label for="password">{{ tr("auth.password") }}</label>
         <div class="input-wrap">
           <input
             id="password"
+            ref="passwordInput"
             v-model="form.password"
             name="password"
             :type="showPassword ? 'text' : 'password'"
             autocomplete="new-password"
             required
-            autofocus
-            :aria-invalid="Boolean(form.errors.password)"
-            :aria-describedby="'password-error'"
+            :aria-invalid="Boolean(fieldError('password'))"
+            aria-describedby="password-hint password-error"
+            @input="clearFieldError('password')"
           />
           <button
             type="button"
@@ -85,14 +164,17 @@ function submit(): void {
             <EyeOff v-else aria-hidden="true" />
           </button>
         </div>
+        <span id="password-hint" class="field-hint">{{
+          tr("auth.register.passwordHint")
+        }}</span>
         <span id="password-error" class="err" aria-live="polite">{{
-          form.errors.password || ""
+          fieldError("password")
         }}</span>
       </div>
 
       <div
         class="field"
-        :class="{ invalid: form.errors.password_confirmation }"
+        :class="{ invalid: fieldError('password_confirmation') }"
       >
         <label for="password_confirmation">{{
           tr("auth.confirmPassword")
@@ -100,13 +182,15 @@ function submit(): void {
         <div class="input-wrap">
           <input
             id="password_confirmation"
+            ref="passwordConfirmationInput"
             v-model="form.password_confirmation"
             name="password_confirmation"
             :type="showPasswordConfirmation ? 'text' : 'password'"
             autocomplete="new-password"
             required
-            :aria-invalid="Boolean(form.errors.password_confirmation)"
-            :aria-describedby="'password-confirmation-error'"
+            :aria-invalid="Boolean(fieldError('password_confirmation'))"
+            aria-describedby="password-confirmation-error"
+            @input="clearFieldError('password_confirmation')"
           />
           <button
             type="button"
@@ -120,7 +204,7 @@ function submit(): void {
           </button>
         </div>
         <span id="password-confirmation-error" class="err" aria-live="polite">{{
-          form.errors.password_confirmation || ""
+          fieldError("password_confirmation")
         }}</span>
       </div>
 

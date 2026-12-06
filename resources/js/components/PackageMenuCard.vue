@@ -208,9 +208,11 @@ function revealOpenedDisclosure(event: Event): void {
     <img
       v-if="servicePackage.image"
       :src="servicePackage.image"
-      :alt="name"
+      alt=""
+      aria-hidden="true"
       class="sr-only"
       loading="lazy"
+      decoding="async"
       @error="applyImageFallback"
     />
     <p

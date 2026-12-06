@@ -200,13 +200,19 @@ function savePassword(): void {
   });
 }
 
+const logoutError = ref(false);
+
 function logout(): void {
   if (loggingOut.value) return;
   loggingOut.value = true;
+  logoutError.value = false;
   router.post(
     "/logout",
     {},
     {
+      onError: () => {
+        logoutError.value = true;
+      },
       onFinish: () => {
         loggingOut.value = false;
       },
@@ -362,10 +368,15 @@ function logout(): void {
                   autocomplete="tel"
                   :aria-invalid="detailError('phone') ? 'true' : undefined"
                   :aria-describedby="
-                    detailError('phone') ? 'phone-error' : undefined
+                    detailError('phone')
+                      ? 'phone-hint phone-error'
+                      : 'phone-hint'
                   "
                   @input="clearDetailError('phone')"
                 />
+                <p id="phone-hint" class="account-hint">
+                  {{ tr("auth.register.phoneHint") }}
+                </p>
                 <span
                   v-if="detailError('phone')"
                   id="phone-error"
@@ -592,6 +603,15 @@ function logout(): void {
               <LogOut aria-hidden="true" />
               <span>{{ tr("nav.logout") }}</span>
             </button>
+            <p
+              v-if="logoutError"
+              class="err"
+              role="alert"
+              aria-live="polite"
+              data-profile-logout-error
+            >
+              {{ tr("auth.error.logout") }}
+            </p>
           </div>
 
           <DeleteUser :active-bookings-count="props.activeBookingsCount" />

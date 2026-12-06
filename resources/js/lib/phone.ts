@@ -1,4 +1,4 @@
-const PHONE_PATTERN = /^[+\d][\d\s-]{7,}$/;
+const PHONE_PATTERN = /^\+?[\d\s().-]{8,}$/;
 
 export function isValidPhoneNumber(value: unknown): boolean {
   if (typeof value !== "string") {
@@ -6,6 +6,10 @@ export function isValidPhoneNumber(value: unknown): boolean {
   }
 
   const phone = value.trim();
+  if (!PHONE_PATTERN.test(phone)) {
+    return false;
+  }
 
-  return PHONE_PATTERN.test(phone) && phone.replace(/\D/g, "").length >= 8;
+  const digits = phone.replace(/\D/g, "");
+  return digits.length >= 8 && digits.length <= 15;
 }

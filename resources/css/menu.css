@@ -584,6 +584,17 @@
   white-space: nowrap;
 }
 
+@media (max-width: 480px) {
+  .booking-detail-title__when {
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+
+  .booking-detail-title__sep {
+    display: none;
+  }
+}
+
 .booking-reference {
   display: flex;
   flex-wrap: wrap;
@@ -1141,6 +1152,26 @@
   background: var(--panel);
 }
 
+.booking-panel h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.booking-changes-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 0.35rem;
+}
+
+@media (max-width: 620px) {
+  .booking-changes-panel__actions > * {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
 .booking-panel__header {
   display: grid;
   gap: 0.35rem;
@@ -1385,7 +1416,6 @@
 }
 
 .booking-changes-panel__contact {
-  margin-top: 1rem;
   width: fit-content;
 }
 

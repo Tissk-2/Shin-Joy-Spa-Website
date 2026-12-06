@@ -85,7 +85,6 @@
 .package-menu-card.package-menu-card--vip {
   border-color: var(--gold);
   background: #f9f3ea;
-  box-shadow: inset 0 3px 0 0 var(--gold-deep);
 }
 
 .package-menu-card.package-menu-card--vip .package-menu-card__type {

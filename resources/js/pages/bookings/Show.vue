@@ -188,6 +188,7 @@ const channelText = computed(() => {
 // Pending requests poll every 60 seconds while the tab is visible.
 const POLL_INTERVAL_MS = 60_000;
 const checkingStatus = ref(false);
+const pollError = ref(false);
 const lastCheckedAt = ref(Date.now());
 const lastCheckedTime = computed(() =>
   new Intl.DateTimeFormat("en-GB", {
@@ -202,10 +203,16 @@ let pollTimer: number | null = null;
 function checkStatusNow(): void {
   if (checkingStatus.value || !isPending.value) return;
   checkingStatus.value = true;
+  pollError.value = false;
   router.reload({
     only: ["booking", "reviewExpectation"],
-    onFinish: () => {
+    onSuccess: () => {
       lastCheckedAt.value = Date.now();
+    },
+    onError: () => {
+      pollError.value = true;
+    },
+    onFinish: () => {
       checkingStatus.value = false;
     },
   });
@@ -667,6 +674,9 @@ async function downloadCard(): Promise<void> {
                 formatDate(props.booking.appointment.date)
               }}</span
               >{{ " "
+              }}<span class="booking-detail-title__sep" aria-hidden="true"
+                >·</span
+              >{{ " "
               }}<span class="booking-detail-title__time"
                 >{{ props.booking.appointment.time }}
                 {{ timezoneLabel(props.booking.appointment.timezone) }}</span
@@ -681,6 +691,11 @@ async function downloadCard(): Promise<void> {
                 type="button"
                 class="booking-reference__copy"
                 data-booking-copy-reference
+                :aria-label="
+                  tr('bookings.copyReferenceLabel', {
+                    reference: props.booking.reference,
+                  })
+                "
                 @click="copyReference"
               >
                 {{ copied ? tr("bookings.copied") : tr("bookings.copy") }}
@@ -773,6 +788,15 @@ async function downloadCard(): Promise<void> {
               }}
             </button>
           </div>
+          <p
+            v-if="pollError"
+            class="err"
+            role="status"
+            aria-live="polite"
+            data-booking-poll-error
+          >
+            {{ tr("bookings.poll.error") }}
+          </p>
         </article>
 
         <article
@@ -1182,23 +1206,30 @@ async function downloadCard(): Promise<void> {
             >
               {{ tr("bookings.cancel.tooLate") }}
             </p>
-            <a
-              v-if="whatsappContactUrl"
-              :href="whatsappContactUrl"
-              class="btn btn--ghost booking-changes-panel__contact"
-              target="_blank"
-              rel="noopener noreferrer"
-              data-booking-contact
-              >{{ tr("bookings.contactSpa") }}
-              <span class="sr-only">{{ tr("bookings.newTab") }}</span></a
-            >
-            <p v-else>
+            <div class="booking-changes-panel__actions">
               <a
-                class="ulink"
+                v-if="whatsappContactUrl"
+                :href="whatsappContactUrl"
+                class="btn btn--ghost booking-changes-panel__contact"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-booking-contact
+                >{{ tr("bookings.contactSpa") }}
+                <span class="sr-only">{{ tr("bookings.newTab") }}</span></a
+              >
+              <a
+                v-else
+                class="btn btn--ghost booking-changes-panel__contact"
                 :href="'tel:' + contactInformation.phone.replace(/[^+\d]/g, '')"
                 >{{ contactInformation.phone }}</a
               >
-            </p>
+              <Link
+                class="btn btn--ghost"
+                :href="bookAgainUrl"
+                data-booking-new-request
+                >{{ tr("bookings.newBooking") }}</Link
+              >
+            </div>
           </article>
         </div>
 

@@ -37,7 +37,7 @@ class StoreBookingRequest extends FormRequest
                 'nullable',
                 'string',
                 'max:32',
-                'regex:/\A[+\d][\d\s-]{7,}\z/',
+                'regex:/\A\+?[\d\s().-]{8,}\z/',
                 fn (string $attribute, mixed $value, callable $fail) => $this->validatePhoneDigits($attribute, $value, $fail),
             ],
             'service' => ['bail', 'required', 'string', 'max:'.BookingSelectionLimits::CODE_LENGTH],
@@ -191,8 +191,11 @@ class StoreBookingRequest extends FormRequest
 
     private function validatePhoneDigits(string $attribute, mixed $value, callable $fail): void
     {
-        if (is_string($value) && strlen(preg_replace('/\D+/', '', $value) ?? '') >= 8) {
-            return;
+        if (is_string($value)) {
+            $digits = strlen(preg_replace('/\D+/', '', $value) ?? '');
+            if ($digits >= 8 && $digits <= 15) {
+                return;
+            }
         }
 
         $fail(__('validation.regex', ['attribute' => $attribute]));

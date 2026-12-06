@@ -4,17 +4,19 @@ import type { BookingSummaryData, Locale } from "@/types";
 
 const width = 1080;
 const height = 1350;
-const sans = '"Plus Jakarta Sans", Arial, sans-serif';
-const display = '"Playfair Display", Georgia, serif';
+const sans = '"Mulish", Arial, sans-serif';
+const display = '"Marcellus", Georgia, serif';
+const logoMarkPath =
+  "M276.9 125.5C449.2 132.2 505.1 4.5 607.5 0.8A161.6 161.6 0 1 1 600.3 323.4C479.7 313.7 448.6 150.5 276.9 125.5ZM1.1 368.5C173.3 375.3 229.2 247.5 331.7 243.9A161.6 161.6 0 1 1 324.4 566.4C203.8 556.7 172.7 393.6 1.1 368.5ZM1.1 659.6C108.0 663.8 170.0 616.2 226.2 578.6A195.6 195.6 0 0 0 456.5 587.3A161.6 161.6 0 0 1 324.4 857.5C203.8 847.8 172.7 684.7 1.1 659.6Z";
 const colors = {
-  background: "#faf7f3",
-  paper: "#ffffff",
-  ink: "#302827",
-  muted: "#776d69",
+  background: "#faf7f2",
+  paper: "#fdfbf7",
+  ink: "#241a18",
+  muted: "#655a56",
   rose: "#8c3b43",
-  gold: "#b49768",
-  line: "#e8ded4",
-  inset: "#f8f3ed",
+  gold: "#806340",
+  line: "#e6dcd2",
+  inset: "#f4efea",
 } as const;
 
 function label(
@@ -90,9 +92,11 @@ function statusColors(status: BookingSummaryData["status"]): {
   }
 }
 
+type BookingCardData = BookingSummaryData & { room?: string | null };
+
 function drawBookingCard(
   ctx: CanvasRenderingContext2D,
-  booking: BookingSummaryData,
+  booking: BookingCardData,
   locale: Locale,
   contact: ContactInformation,
 ): void {
@@ -116,12 +120,21 @@ function drawBookingCard(
   ctx.fillStyle = colors.rose;
   ctx.fillRect(108, 192, 864, 3);
 
+  if (typeof Path2D !== "undefined") {
+    ctx.save();
+    ctx.translate(108, 86);
+    ctx.scale(0.092, 0.092);
+    ctx.fillStyle = colors.rose;
+    ctx.fill(new Path2D(logoMarkPath));
+    ctx.restore();
+  }
+  const wordmarkX = typeof Path2D !== "undefined" ? 198 : 108;
   ctx.fillStyle = colors.ink;
   ctx.font = `400 58px ${display}`;
-  ctx.fillText("Shin Joy", 108, 131);
+  ctx.fillText("Shin Joy", wordmarkX, 131);
   ctx.fillStyle = colors.gold;
   ctx.font = `700 20px ${sans}`;
-  ctx.fillText("SPA · MALANG", 111, 163);
+  ctx.fillText("SPA · MALANG", wordmarkX + 3, 163);
 
   ctx.fillStyle = colors.rose;
   ctx.font = `800 23px ${sans}`;
@@ -172,8 +185,12 @@ function drawBookingCard(
     798,
     30,
   );
+  const assignedRoomName = booking.room?.trim() || "";
   label(ctx, tr("bookings.guests"), 141, 918);
-  label(ctx, tr("bookings.totalDuration"), 567, 918);
+  label(ctx, tr("bookings.totalDuration"), assignedRoomName ? 415 : 567, 918);
+  if (assignedRoomName) {
+    label(ctx, tr("bookings.room"), 689, 918);
+  }
   value(
     ctx,
     tr(booking.guests === 1 ? "bookings.guestOne" : "bookings.guestMany", {
@@ -181,17 +198,20 @@ function drawBookingCard(
     }),
     141,
     955,
-    370,
+    assignedRoomName ? 245 : 370,
     28,
   );
   value(
     ctx,
     `${booking.totalDurationMinutes} ${tr("bookings.minutes")}`,
-    567,
+    assignedRoomName ? 415 : 567,
     955,
-    370,
+    assignedRoomName ? 245 : 370,
     28,
   );
+  if (assignedRoomName) {
+    value(ctx, assignedRoomName, 689, 955, 250, 28);
+  }
 
   label(ctx, tr("bookings.totalPrice"), 108, 1045);
   value(
@@ -214,7 +234,7 @@ function drawBookingCard(
 }
 
 export async function downloadBookingCard(
-  booking: BookingSummaryData,
+  booking: BookingCardData,
   locale: Locale,
   contact: ContactInformation,
 ): Promise<void> {

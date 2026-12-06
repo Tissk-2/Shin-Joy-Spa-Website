@@ -122,8 +122,29 @@ function suspendTourLoop(): void {
   el.pause();
 }
 
+function shouldSaveData(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const conn = (
+    navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    }
+  ).connection;
+  if (!conn) return false;
+  return (
+    conn.saveData === true ||
+    conn.effectiveType === "slow-2g" ||
+    conn.effectiveType === "2g" ||
+    conn.effectiveType === "3g"
+  );
+}
+
 function resumeTourLoop(): void {
-  if (!tourSuspended.value || tourPausedByUser.value || prefersReducedMotion())
+  if (
+    !tourSuspended.value ||
+    tourPausedByUser.value ||
+    prefersReducedMotion() ||
+    shouldSaveData()
+  )
     return;
   tourSuspended.value = false;
   startTourPlayback();
@@ -136,7 +157,11 @@ function setupTourObserver(): void {
     (entries) => {
       const visible = entries.some((entry) => entry.isIntersecting);
       if (visible) {
-        if (!tourPausedByUser.value && !prefersReducedMotion()) {
+        if (
+          !tourPausedByUser.value &&
+          !prefersReducedMotion() &&
+          !shouldSaveData()
+        ) {
           startTourPlayback();
         }
       } else if (tourPlaying.value) {

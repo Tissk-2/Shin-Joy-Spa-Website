@@ -549,9 +549,6 @@ p {
     letter-spacing: 0.11em;
     white-space: nowrap;
   }
-  .site-header:has(.header-account-link) .brand .wordmark span {
-    display: none;
-  }
   .site-header .header-account-link__pill {
     gap: 0.25rem;
     padding: 0.36rem 0.54rem;
@@ -566,6 +563,11 @@ p {
   .site-header .nav-toggle {
     width: 44px;
     margin-right: -8px;
+  }
+}
+@media (min-width: 360px) and (max-width: 480px) {
+  .site-header:has(.header-account-link) .brand .wordmark span {
+    display: none;
   }
 }
 @media (max-width: 340px) {
@@ -653,6 +655,17 @@ p {
   top: 50%;
   transform: translate(-50%, -50%);
 }
+/* Extend each 44px hit box outward from the inner gap so adjacent pills never overlap. */
+.lang-toggle > :first-child::before {
+  left: auto;
+  right: 0;
+  transform: translateY(-50%);
+}
+.lang-toggle > :last-child::before {
+  left: 0;
+  right: auto;
+  transform: translateY(-50%);
+}
 .lang-toggle button[aria-pressed="true"],
 .lang-toggle a[aria-pressed="true"] {
   background: var(--rose-strong);
@@ -678,6 +691,8 @@ p {
     display: block;
   }
   .header-account-link {
+    position: relative;
+    z-index: 1;
     display: inline-flex;
     align-items: center;
     min-height: 44px;
@@ -1528,6 +1543,12 @@ p {
   padding-bottom: clamp(2.5rem, 5vw, 4rem);
   background: var(--surface);
 }
+@media (max-width: 620px) {
+  .page-hero {
+    padding-top: calc(78px + 0.85rem);
+    padding-bottom: 1.35rem;
+  }
+}
 .page-hero .breadcrumb {
   font-size: 0.85rem;
   color: var(--text-muted);
@@ -1707,12 +1728,36 @@ p {
 .field .err {
   color: var(--rose-strong);
   font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.4;
   min-height: 1em;
+}
+.field .err:not(:empty) {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+}
+.field .err:not(:empty)::before {
+  content: "!";
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0.95rem;
+  height: 0.95rem;
+  margin-top: 0.14rem;
+  border-radius: 999px;
+  background: var(--rose-strong);
+  color: var(--on-plum);
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1;
 }
 .field.invalid input,
 .field.invalid select,
 .field.invalid textarea {
   border-color: var(--rose-strong);
+  background: color-mix(in srgb, var(--rose-soft) 45%, var(--panel));
 }
 .booking-layout {
   display: grid;

@@ -688,7 +688,10 @@ const labels = computed(() =>
         s1sub: "Pilih paket, jenis perawatan, durasi, dan tambahan bila perlu.",
         packageChoice: "Paket",
         s2: "Jadwal kunjungan",
-        s2sub: "Pilih hari, waktu mulai, dan jumlah tamu.",
+        s2sub:
+          guestOptions.value.length === 1
+            ? "Pilih hari dan waktu mulai kunjungan."
+            : "Pilih hari, waktu mulai, dan jumlah tamu.",
         s3: "Data tamu dan catatan",
         s3sub:
           "Staf dapat menggunakan nomor ini untuk menghubungi Anda tentang reservasi.",
@@ -752,7 +755,10 @@ const labels = computed(() =>
           "Choose the package, treatment type, duration and any extension.",
         packageChoice: "Package",
         s2: "Visit schedule",
-        s2sub: "Choose the day, start time and number of guests.",
+        s2sub:
+          guestOptions.value.length === 1
+            ? "Choose the day and start time."
+            : "Choose the day, start time and number of guests.",
         s3: "Your details and notes",
         s3sub: "Staff may use this number to contact you about your booking.",
         help: "Need booking help?",
@@ -870,7 +876,7 @@ const availabilityPlacement = computed<
   }
   return "below";
 });
-const selectedHasWaitingWarning = computed(() => {
+const selectedHasSlotNotice = computed(() => {
   if (
     !availabilityEnabled.value ||
     availabilityStatus.value !== "success" ||
@@ -881,9 +887,9 @@ const selectedHasWaitingWarning = computed(() => {
   const match = roomSlots.value.find(
     (slot) => jakartaAppointment(slot.start_at).time === bookingForm.time,
   );
-  return Boolean(
-    match && slotFreeRooms(match) > 0 && match.has_waiting_requests === true,
-  );
+  if (!match) return false;
+  const free = slotFreeRooms(match);
+  return free > 0 && (free === 1 || match.has_waiting_requests === true);
 });
 const stickyActionLabel = computed(() => {
   if (bookingForm.processing) return labels.value.pending;
@@ -1045,9 +1051,9 @@ watch(
   },
 );
 watch(
-  [() => bookingForm.time, selectedHasWaitingWarning, availabilityPlacement],
-  async ([time, hasWarning, placement]) => {
-    if (!time || !hasWarning || placement !== "in-group") return;
+  [() => bookingForm.time, selectedHasSlotNotice, availabilityPlacement],
+  async ([time, hasNotice, placement]) => {
+    if (!time || !hasNotice || placement !== "in-group") return;
     await nextTick();
     const reduced =
       typeof window !== "undefined" &&
@@ -1092,6 +1098,10 @@ onUnmounted(() => {
   }
   compactStackMedia?.removeEventListener?.("change", syncCompactStack);
   compactStackMedia = null;
+  if (resendTimer !== null) {
+    window.clearInterval(resendTimer);
+    resendTimer = null;
+  }
 });
 function scrollToSchedule(): void {
   const reduced =
@@ -1193,23 +1203,75 @@ const stickyScheduleLabel = computed(() => {
 });
 const checkingVerification = ref(false);
 const unverifiedStillPending = ref(false);
+const unverifiedError = ref(false);
+const handoffError = ref(false);
+const resendingVerification = ref(false);
+const verificationResent = ref(false);
+const resendCooldown = ref(0);
+let resendTimer: number | null = null;
+function startResendCooldown(): void {
+  if (typeof window === "undefined") return;
+  if (resendTimer !== null) window.clearInterval(resendTimer);
+  resendCooldown.value = 60;
+  resendTimer = window.setInterval(() => {
+    if (resendCooldown.value <= 1) {
+      resendCooldown.value = 0;
+      if (resendTimer !== null) {
+        window.clearInterval(resendTimer);
+        resendTimer = null;
+      }
+      return;
+    }
+    resendCooldown.value -= 1;
+  }, 1000);
+}
+function resendVerificationInline(): void {
+  if (resendingVerification.value || resendCooldown.value > 0) return;
+  resendingVerification.value = true;
+  verificationResent.value = false;
+  unverifiedError.value = false;
+  router.post(
+    "/email/verification-notification",
+    {},
+    {
+      preserveScroll: true,
+      onSuccess: () => {
+        verificationResent.value = true;
+        startResendCooldown();
+      },
+      onError: () => {
+        unverifiedError.value = true;
+      },
+      onFinish: () => {
+        resendingVerification.value = false;
+      },
+    },
+  );
+}
 function checkVerificationInline(): void {
   if (checkingVerification.value) return;
   checkingVerification.value = true;
   unverifiedStillPending.value = false;
+  unverifiedError.value = false;
   router.reload({
     only: ["accountState", "auth"],
-    onFinish: () => {
-      checkingVerification.value = false;
+    onSuccess: () => {
       if (!isVerified.value) {
         unverifiedStillPending.value = true;
       }
+    },
+    onError: () => {
+      unverifiedError.value = true;
+    },
+    onFinish: () => {
+      checkingVerification.value = false;
     },
   });
 }
 function postHandoff(intent: "register" | "login"): void {
   if (handoffBusy.value) return;
   handoffBusy.value = true;
+  handoffError.value = false;
   router.post(
     "/booking/handoff",
     {
@@ -1229,6 +1291,9 @@ function postHandoff(intent: "register" | "login"): void {
       preserveScroll: false,
       onSuccess: () => {
         window.scrollTo?.({ top: 0, left: 0, behavior: "instant" });
+      },
+      onError: () => {
+        handoffError.value = true;
       },
       onFinish: () => {
         handoffBusy.value = false;
@@ -1272,6 +1337,24 @@ function submit(): void {
   }
 
   focusFirstLocalError(localErrors.value);
+}
+function editSection(section: "treatment" | "schedule" | "guest"): void {
+  if (bookingForm.processing) return;
+  reviewing.value = false;
+  popReviewHistory();
+  void focusAfterRender(() => {
+    if (section === "treatment") {
+      return document.querySelector<HTMLElement>(
+        "[data-booking-service-group]",
+      );
+    }
+    if (section === "schedule") {
+      return (
+        document.querySelector<HTMLElement>("#f-time") ?? scheduleSection.value
+      );
+    }
+    return nameInput.value;
+  }, section === "guest" ? "center" : "start");
 }
 function edit(): void {
   if (bookingForm.processing) return;
@@ -1347,17 +1430,11 @@ function confirm(): void {
 
     <section class="section bk-main">
       <div class="container">
-        <section
-          v-if="reviewing"
-          class="form-success show"
-          role="status"
-          aria-live="polite"
-          aria-atomic="true"
-        >
+        <section v-if="reviewing" class="form-success show">
           <h2 ref="reviewHeading" class="h3" tabindex="-1">
             {{ labels.review }}
           </h2>
-          <p class="bk-review__status">
+          <p class="bk-review__status" role="status" aria-live="polite">
             {{ bookingForm.processing ? labels.pending : labels.noReservation }}
           </p>
           <p class="bk-review__note" data-booking-approval-note>
@@ -1365,11 +1442,23 @@ function confirm(): void {
           </p>
           <div class="booking-recap">
             <div class="booking-recap__group">
-              <p class="booking-recap__group-title">
-                {{ tr("b.reviewGroupTreatment") }}
-              </p>
+              <div class="booking-recap__group-head">
+                <p class="booking-recap__group-title">
+                  {{ tr("b.reviewGroupTreatment") }}
+                </p>
+                <button
+                  type="button"
+                  class="booking-recap__group-edit"
+                  data-booking-edit-treatment
+                  :disabled="bookingForm.processing"
+                  :aria-label="`${tr('b.reviewEdit')} ${tr('b.reviewGroupTreatment')}`"
+                  @click="editSection('treatment')"
+                >
+                  {{ tr("b.reviewEdit") }}
+                </button>
+              </div>
               <div class="summary-row">
-                <span>{{ tr("b.sumservice") }}</span
+                <span>{{ tr("b.reviewPackage") }}</span
                 ><span>{{ packageName }}</span>
               </div>
               <div class="summary-row">
@@ -1390,9 +1479,21 @@ function confirm(): void {
               </div>
             </div>
             <div class="booking-recap__group">
-              <p class="booking-recap__group-title">
-                {{ tr("b.reviewGroupSchedule") }}
-              </p>
+              <div class="booking-recap__group-head">
+                <p class="booking-recap__group-title">
+                  {{ tr("b.reviewGroupSchedule") }}
+                </p>
+                <button
+                  type="button"
+                  class="booking-recap__group-edit"
+                  data-booking-edit-schedule
+                  :disabled="bookingForm.processing"
+                  :aria-label="`${tr('b.reviewEdit')} ${tr('b.reviewGroupSchedule')}`"
+                  @click="editSection('schedule')"
+                >
+                  {{ tr("b.reviewEdit") }}
+                </button>
+              </div>
               <div class="summary-row">
                 <span>{{ tr("b.sumdate") }}</span
                 ><span>{{ displayDate }}</span>
@@ -1416,9 +1517,21 @@ function confirm(): void {
               </div>
             </div>
             <div class="booking-recap__group">
-              <p class="booking-recap__group-title">
-                {{ tr("b.reviewGroupGuest") }}
-              </p>
+              <div class="booking-recap__group-head">
+                <p class="booking-recap__group-title">
+                  {{ tr("b.reviewGroupGuest") }}
+                </p>
+                <button
+                  type="button"
+                  class="booking-recap__group-edit"
+                  data-booking-edit-guest
+                  :disabled="bookingForm.processing"
+                  :aria-label="`${tr('b.reviewEdit')} ${tr('b.reviewGroupGuest')}`"
+                  @click="editSection('guest')"
+                >
+                  {{ tr("b.reviewEdit") }}
+                </button>
+              </div>
               <div class="summary-row summary-row--name">
                 <span>{{ tr("b.fname") }}</span
                 ><span>{{ bookingForm.name }}</span>
@@ -1874,21 +1987,29 @@ function confirm(): void {
                     fieldError("name")
                   }}</span>
                 </div>
-                <div class="field">
+                <div class="field" :class="{ invalid: fieldError('phone') }">
                   <label for="f-phone">{{ tr("b.fphone") }}</label
                   ><input
                     id="f-phone"
                     v-model="bookingForm.phone"
                     type="tel"
+                    inputmode="tel"
                     maxlength="32"
                     autocomplete="tel"
                     :aria-invalid="fieldError('phone') ? 'true' : undefined"
-                    :aria-describedby="describedBy('phone')"
-                  /><span id="f-phone-error" class="err">{{
+                    :aria-describedby="describedBy('phone', ['f-phone-hint'])"
+                  />
+                  <span id="f-phone-hint" class="bk-field-hint">{{
+                    tr("auth.register.phoneHint")
+                  }}</span>
+                  <span id="f-phone-error" class="err">{{
                     fieldError("phone")
                   }}</span>
                 </div>
-                <div class="field bk-fields__wide">
+                <div
+                  class="field bk-fields__wide"
+                  :class="{ invalid: fieldError('notes') }"
+                >
                   <label for="f-notes">{{ tr("b.fnotes") }}</label
                   ><textarea
                     id="f-notes"
@@ -1896,8 +2017,11 @@ function confirm(): void {
                     maxlength="1000"
                     :placeholder="tr('b.fnotesph')"
                     :aria-invalid="fieldError('notes') ? 'true' : undefined"
-                    :aria-describedby="describedBy('notes')"
+                    :aria-describedby="describedBy('notes', ['f-notes-hint'])"
                   ></textarea>
+                  <span id="f-notes-hint" class="bk-field-hint">{{
+                    tr("b.notesHint")
+                  }}</span>
                   <span id="f-notes-error" class="err">{{
                     fieldError("notes")
                   }}</span>
@@ -1921,6 +2045,15 @@ function confirm(): void {
                 data-booking-guest-pay-note
               >
                 {{ tr("b.guestPayAtSpa") }}
+              </p>
+              <p
+                v-if="handoffError"
+                class="err"
+                role="alert"
+                aria-live="polite"
+                data-booking-handoff-error
+              >
+                {{ tr("b.handoffError") }}
               </p>
               <div class="bk-account-gate__actions">
                 <button
@@ -1975,12 +2108,34 @@ function confirm(): void {
               >
                 {{ tr("b.unverifiedNotYet") }}
               </p>
+              <p
+                v-if="verificationResent"
+                class="bk-time-notice"
+                role="status"
+                aria-live="polite"
+                data-booking-unverified-resent
+              >
+                {{ tr("b.unverifiedResent") }}
+              </p>
+              <p
+                v-if="unverifiedError || handoffError"
+                class="err"
+                role="alert"
+                aria-live="polite"
+                data-booking-unverified-error
+              >
+                {{
+                  handoffError ? tr("b.handoffError") : tr("b.unverifiedError")
+                }}
+              </p>
               <div class="bk-account-gate__actions">
                 <button
                   type="button"
                   class="btn btn--primary btn--lg"
                   data-booking-check-verified
-                  :disabled="checkingVerification || handoffBusy"
+                  :disabled="
+                    checkingVerification || handoffBusy || resendingVerification
+                  "
                   @click="checkVerificationInline"
                 >
                   {{
@@ -1992,9 +2147,29 @@ function confirm(): void {
                 <button
                   type="button"
                   class="btn btn--ghost btn--lg"
+                  data-booking-resend-inline
+                  :disabled="
+                    resendingVerification ||
+                    resendCooldown > 0 ||
+                    checkingVerification ||
+                    handoffBusy
+                  "
+                  @click="resendVerificationInline"
+                >
+                  {{
+                    resendCooldown > 0
+                      ? `${tr("b.unverifiedResend")} (${resendCooldown}s)`
+                      : tr("b.unverifiedResend")
+                  }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn--ghost btn--lg"
                   data-booking-handoff-verify
-                  :disabled="handoffBusy || checkingVerification"
-                  @click="startHandoff('register')"
+                  :disabled="
+                    handoffBusy || checkingVerification || resendingVerification
+                  "
+                  @click="postHandoff('register')"
                 >
                   {{
                     handoffBusy ? labels.redirecting : labels.unverifiedAction
@@ -2630,13 +2805,52 @@ function confirm(): void {
   padding-top: 0.75rem;
   border-top: 1px solid var(--line);
 }
+.booking-recap__group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.1rem;
+}
 .booking-recap__group-title {
-  margin: 0 0 0.2rem;
+  margin: 0;
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-muted);
+}
+.booking-recap__group-edit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -0.6rem -0.25rem -0.5rem 0;
+  padding: 0 0.25rem;
+  border: 0;
+  background: transparent;
+  color: var(--rose-strong);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.booking-recap__group-edit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.booking-recap__group-edit:focus-visible {
+  outline: 2px solid var(--rose-strong);
+  outline-offset: 2px;
+  border-radius: 0.25rem;
+}
+.bk-field-hint {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  line-height: 1.45;
 }
 .booking-recap__group .summary-row:last-child {
   border-bottom: 0;
@@ -2826,7 +3040,7 @@ function confirm(): void {
     padding: 0.65rem 0.85rem;
   }
   .summary-card {
-    padding: 1.1rem 1rem;
+    padding: 0.65rem 1rem;
   }
   .form-success {
     padding: 1.25rem 1rem;

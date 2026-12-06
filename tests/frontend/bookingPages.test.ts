@@ -272,7 +272,7 @@ describe("customer booking detail", () => {
     // The visit leads: treatment as the title, then the day and time.
     expect(wrapper.get("h1").text()).toBe("Nezuko VIP");
     expect(wrapper.get(".booking-detail-title__when").text()).toBe(
-      "Wednesday, 7 October 2026 13:30 WIB",
+      "Wednesday, 7 October 2026 · 13:30 WIB",
     );
     expect(wrapper.get("[data-booking-reference]").text()).toBe(
       "SJ-01K4DR9M7JQ2ABCD3EFGHJKL11",

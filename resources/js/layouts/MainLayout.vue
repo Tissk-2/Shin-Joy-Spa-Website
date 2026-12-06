@@ -62,32 +62,53 @@ const catalogPackages = computed(() => page.props.catalog.packages);
 // The booking page is the destination itself, so it needs no button to it.
 const showsBookingLink = computed(() => currentUrl.value.path !== "/booking");
 
-const links = computed(() => {
-  const hash = currentUrl.value.hash;
-  const isHashMatch = (targetHash: string) =>
-    isHome.value &&
-    (activeSection.value === targetHash.substring(1) || hash === targetHash);
-  return [
-    {
-      label: tr("nav.home"),
-      to: "/",
-      active:
-        isHome.value &&
-        (!hash || activeSection.value === "home" || activeSection.value === ""),
-    },
-    {
-      label: tr("nav.services"),
-      to: "/services",
-      active: currentUrl.value.path.startsWith("/services"),
-    },
-    { label: tr("nav.about"), to: "/#about", active: isHashMatch("#about") },
-    {
-      label: tr("nav.contact"),
-      to: "/#contact",
-      active: isHashMatch("#contact"),
-    },
-  ];
+const activeHomeSection = computed(() => {
+  if (!isHome.value) return "";
+  const raw = activeSection.value || currentUrl.value.hash.replace(/^#/, "");
+  if (raw === "about" || raw === "faq" || raw === "contact") return raw;
+  return "home";
 });
+
+const links = computed(() => [
+  {
+    label: tr("nav.home"),
+    to: "/",
+    active: isHome.value && activeHomeSection.value === "home",
+    mobileOnly: false,
+  },
+  {
+    label: tr("nav.services"),
+    to: "/services",
+    active: currentUrl.value.path.startsWith("/services"),
+    mobileOnly: false,
+  },
+  {
+    label: tr("nav.about"),
+    to: "/#about",
+    active: isHome.value && activeHomeSection.value === "about",
+    mobileOnly: false,
+  },
+  ...(isMobileNavigation.value
+    ? [
+        {
+          label: tr("faq.eyebrow"),
+          to: "/#faq",
+          active: isHome.value && activeHomeSection.value === "faq",
+          mobileOnly: true,
+        },
+      ]
+    : []),
+  {
+    label: tr("nav.contact"),
+    to: "/#contact",
+    active: isHome.value && activeHomeSection.value === "contact",
+    mobileOnly: false,
+  },
+]);
+
+const drawerBlocksBackground = computed(
+  () => isMobileNavigation.value && isMenuOpen.value,
+);
 
 function onGuestAuthClick(event: MouseEvent): void {
   setMenu(false, false);
@@ -297,7 +318,12 @@ onUnmounted(() => {
         :content="tr('meta.tagline')"
       />
     </Head>
-    <a class="skip-link" href="#main">{{ tr("skip") }}</a>
+    <a
+      class="skip-link"
+      href="#main"
+      :inert="drawerBlocksBackground || undefined"
+      >{{ tr("skip") }}</a
+    >
 
     <header
       class="site-header"
@@ -311,6 +337,7 @@ onUnmounted(() => {
           class="brand"
           href="/"
           aria-label="Shin Joy Spa Malang"
+          :inert="drawerBlocksBackground || undefined"
           @click="setMenu(false, false)"
         >
           <!-- The three drops from the Shin Joy logo, traced as vectors. The same
@@ -334,11 +361,15 @@ onUnmounted(() => {
           ref="navElement"
           class="nav"
           :class="{ open: isMenuOpen }"
-          :inert="isMobileNavigation && !isMenuOpen"
+          :inert="(isMobileNavigation && !isMenuOpen) || undefined"
           :aria-label="tr('nav.primary')"
         >
           <ul class="nav-list">
-            <li v-for="link in links" :key="link.to">
+            <li
+              v-for="link in links"
+              :key="link.to"
+              :class="{ 'nav-list__mobile-only': link.mobileOnly }"
+            >
               <Link
                 class="nav-link"
                 :href="link.to"
@@ -346,20 +377,6 @@ onUnmounted(() => {
                 @click="setMenu(false, false)"
               >
                 {{ link.label }}
-              </Link>
-            </li>
-            <li v-if="isMobileNavigation" class="nav-list__mobile-only">
-              <Link
-                class="nav-link"
-                href="/#faq"
-                :aria-current="
-                  isHome && (activeSection === 'faq' || currentUrl.hash === '#faq')
-                    ? 'page'
-                    : undefined
-                "
-                @click="setMenu(false, false)"
-              >
-                {{ tr("faq.eyebrow") }}
               </Link>
             </li>
           </ul>
@@ -442,7 +459,7 @@ onUnmounted(() => {
               role="status"
               aria-live="polite"
             >
-              {{ tr("auth.error.storage") }}
+              {{ tr("auth.error.logout") }}
             </p>
           </div>
 
@@ -509,7 +526,7 @@ onUnmounted(() => {
                 role="status"
                 aria-live="polite"
               >
-                {{ tr("auth.error.storage") }}
+                {{ tr("auth.error.logout") }}
               </p>
             </div>
           </div>
@@ -534,6 +551,7 @@ onUnmounted(() => {
             class="lang-toggle"
             role="group"
             :aria-label="tr('nav.language')"
+            :inert="drawerBlocksBackground || undefined"
           >
             <button
               type="button"
@@ -564,6 +582,7 @@ onUnmounted(() => {
             class="header-account-link"
             href="/bookings"
             data-header-account-link
+            :inert="drawerBlocksBackground || undefined"
             :aria-label="tr('nav.bookings')"
             :aria-current="
               currentUrl.path.startsWith('/bookings') ? 'page' : undefined
@@ -617,7 +636,7 @@ onUnmounted(() => {
       ></div>
     </header>
 
-    <main id="main">
+    <main id="main" :inert="drawerBlocksBackground || undefined">
       <slot />
     </main>
 
@@ -633,7 +652,10 @@ onUnmounted(() => {
       </button>
     </p>
 
-    <footer class="site-footer">
+    <footer
+      class="site-footer"
+      :inert="drawerBlocksBackground || undefined"
+    >
       <div class="container">
         <div class="footer-grid">
           <div class="footer-about">

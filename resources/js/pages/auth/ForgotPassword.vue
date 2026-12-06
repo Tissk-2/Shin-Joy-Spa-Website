@@ -1,19 +1,32 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from "@inertiajs/vue3";
-import { computed, onMounted, ref } from "vue";
+import { computed, nextTick, onMounted, ref } from "vue";
 import { useLanguage } from "@/composables/useLanguage";
 import AuthLayout from "@/layouts/AuthLayout.vue";
 import type { BookingAuthContext } from "@/types";
 
-defineProps<{
+const props = defineProps<{
   status?: string;
   bookingContext?: BookingAuthContext | null;
 }>();
 
 const { tr } = useLanguage();
 const emailInput = ref<HTMLInputElement | null>(null);
+function focusField(el: HTMLElement | null): void {
+  if (!el) return;
+  const reduced =
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView?.({
+    behavior: reduced ? "auto" : "smooth",
+    block: "center",
+  });
+  el.focus();
+}
 onMounted(() => {
   if (
+    !props.bookingContext?.hasBookingIntent &&
     typeof window !== "undefined" &&
     typeof window.matchMedia === "function" &&
     window.matchMedia("(pointer: fine)").matches
@@ -44,13 +57,17 @@ function submit(): void {
       ? ""
       : tr("auth.error.email");
   if (emailClientError.value) {
-    emailInput.value?.focus();
+    focusField(emailInput.value);
     return;
   }
 
   form
     .transform((data) => ({ ...data, email: data.email.trim() }))
-    .post("/forgot-password");
+    .post("/forgot-password", {
+      onError: () => {
+        void nextTick(() => focusField(emailInput.value));
+      },
+    });
 }
 </script>
 
