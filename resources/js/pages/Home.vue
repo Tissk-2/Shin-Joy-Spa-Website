@@ -520,18 +520,22 @@ onUnmounted(() => {
       </div>
       <div class="hero__scrim"></div>
       <div class="container hero__inner">
-        <h1 class="hero-title reveal" data-delay="1">
-          {{ tr("hero.heading") }}
-          <span class="hero-title__accent">{{ tr("hero.headingAccent") }}</span>
-        </h1>
-        <p class="reveal" data-delay="2">{{ tr("hero.sub") }}</p>
-        <div class="hero__cta reveal" data-delay="3">
-          <Link class="btn btn--primary btn--lg" href="/booking">{{
-            tr("hero.cta1")
-          }}</Link>
-          <Link class="btn btn--on-dark btn--lg" href="/#menu">{{
-            tr("hero.cta2")
-          }}</Link>
+        <div class="hero__card">
+          <h1 class="hero-title reveal" data-delay="1">
+            {{ tr("hero.heading") }}
+            <span class="hero-title__accent">{{
+              tr("hero.headingAccent")
+            }}</span>
+          </h1>
+          <p class="reveal" data-delay="2">{{ tr("hero.sub") }}</p>
+          <div class="hero__cta reveal" data-delay="3">
+            <Link class="btn btn--primary btn--lg" href="/booking">{{
+              tr("hero.cta1")
+            }}</Link>
+            <Link class="btn btn--ghost btn--lg" href="/#menu">{{
+              tr("hero.cta2")
+            }}</Link>
+          </div>
         </div>
       </div>
     </section>
