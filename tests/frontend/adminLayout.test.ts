@@ -485,9 +485,9 @@ describe("administrator layout", () => {
       ...css.matchAll(/([^{}]+)\{[^}]*font-family:\s*var\(--sj-serif\)/g),
     ].map((match) => match[1].trim().split("\n").pop());
 
-    // The serif is the "Shin Joy" name and its mark only; page titles, labels,
-    // buttons, section headings and data all use the UI font.
-    expect(serifRules).toEqual([".admin-brand-mark", ".admin-brand-name"]);
+    // The serif is the "Shin Joy" name only (the mark is the logo SVG); page
+    // titles, labels, buttons, section headings and data all use the UI font.
+    expect(serifRules).toEqual([".admin-brand-name"]);
     expect(css).toMatch(
       /:where\(\.admin-shell\) :is\(h1, h2, h3, h4\)\s*\{[^}]*font-family:\s*var\(--sj-font\)/,
     );
@@ -511,6 +511,14 @@ describe("administrator layout", () => {
     }
     // No coloured stripes on one side of a box.
     expect(css).not.toMatch(/border-(left|right|top|bottom):\s*[2-9]px solid/);
+  });
+
+  it("renders the three-drops logo mark instead of SJ initials", () => {
+    const wrapper = mount(AdminLayout, { props: { title: "Bookings" } });
+    const mark = wrapper.get(".admin-sidebar .admin-brand-mark");
+
+    expect(mark.text()).toBe("");
+    expect(mark.find('svg[viewBox="0 0 776 859"] path').exists()).toBe(true);
   });
 
   it("keeps client routing and browser auth storage out of the layout", () => {

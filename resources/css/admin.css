@@ -6,7 +6,7 @@
    space and 1px lines group things. Ink marks the one action that matters on a
    screen; a status is a small coloured dot beside its word; the brand rose is
    kept for the logo mark and the "now" line. Mulish carries all text; the
-   Marcellus serif is the "Shin Joy" name and its mark only.
+   Marcellus serif is the "Shin Joy" name only.
 
    Tokens live on .admin-shell. Dialogs teleported to <body> carry the class
    themselves so they see the same tokens. */
@@ -340,14 +340,18 @@
 .admin-brand-mark {
   display: inline-grid;
   place-items: center;
+  flex: none;
   width: 1.75rem;
   height: 1.75rem;
   border-radius: var(--sj-r-sm);
   background: var(--sj-rose);
   color: #ffffff;
-  font-family: var(--sj-serif);
-  font-size: 0.75rem;
-  letter-spacing: 0.02em;
+}
+.admin-brand-mark svg {
+  display: block;
+  width: 1.1875rem;
+  height: 1.3125rem;
+  fill: currentColor;
 }
 .admin-brand-name {
   display: block;
@@ -663,7 +667,6 @@
   .admin-mobilebar .admin-brand-mark {
     width: 1.75rem;
     height: 1.75rem;
-    font-size: 0.75rem;
   }
   .admin-mobilebar .admin-brand-name {
     font-size: 1.125rem;

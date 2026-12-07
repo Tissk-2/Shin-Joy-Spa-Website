@@ -22,6 +22,9 @@ import { computed, nextTick, ref, watch, type Component } from "vue";
 import { useLanguage } from "@/composables/useLanguage";
 import type { AppPageProps } from "@/types";
 
+const brandMarkPath =
+  "M276.9 125.5C449.2 132.2 505.1 4.5 607.5 0.8A161.6 161.6 0 1 1 600.3 323.4C479.7 313.7 448.6 150.5 276.9 125.5ZM1.1 368.5C173.3 375.3 229.2 247.5 331.7 243.9A161.6 161.6 0 1 1 324.4 566.4C203.8 556.7 172.7 393.6 1.1 368.5ZM1.1 659.6C108.0 663.8 170.0 616.2 226.2 578.6A195.6 195.6 0 0 0 456.5 587.3A161.6 161.6 0 0 1 324.4 857.5C203.8 847.8 172.7 684.7 1.1 659.6Z";
+
 // hideTabbar: form pages drop the phone bottom bar so the form keeps the screen.
 const props = defineProps<{
   title: string;
@@ -209,7 +212,12 @@ function logout(): void {
       :inert="drawerOpen || undefined"
     >
       <Link href="/admin" class="admin-brand admin-brand--compact">
-        <span class="admin-brand-mark" aria-hidden="true">SJ</span>
+        <!-- The three drops from the Shin Joy logo, same path as MainLayout.vue, AuthLayout.vue and favicon.svg. -->
+        <span class="admin-brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 776 859" focusable="false">
+            <path :d="brandMarkPath" />
+          </svg>
+        </span>
         <span class="admin-brand-name">Shin Joy</span>
       </Link>
       <div
@@ -246,7 +254,11 @@ function logout(): void {
     >
       <div class="admin-brand-row">
         <Link href="/admin" class="admin-brand">
-          <span class="admin-brand-mark" aria-hidden="true">SJ</span>
+          <span class="admin-brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 776 859" focusable="false">
+              <path :d="brandMarkPath" />
+            </svg>
+          </span>
           <span>
             <span class="admin-brand-name">Shin Joy</span>
             <span class="admin-brand-caption">{{ tr("ad.panel") }}</span>
