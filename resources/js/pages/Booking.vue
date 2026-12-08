@@ -44,6 +44,7 @@ import MainLayout from "@/layouts/MainLayout.vue";
 import type {
   AppPageProps,
   BookingAccountState,
+  BookingServiceStatusData,
   PackageData,
   PaymentPreference,
   TreatmentMode,
@@ -90,6 +91,7 @@ const props = defineProps<{
   onlinePaymentsEnabled?: boolean;
   customerEmailsEnabled?: boolean;
   accountState?: BookingAccountState;
+  bookingService?: BookingServiceStatusData;
   // Saved from an expired session or restored after sign-in/email verification.
   draft?: {
     date: string | null;
@@ -256,8 +258,8 @@ function isInStep3(target: EventTarget | null): boolean {
   if (!(target instanceof Node)) return false;
   return Boolean(
     detailsSection.value?.contains(target) ||
-      submitButton.value?.contains(target) ||
-      gateSection.value?.contains(target),
+    submitButton.value?.contains(target) ||
+    gateSection.value?.contains(target),
   );
 }
 function onFormFocusIn(event: FocusEvent): void {
@@ -480,7 +482,13 @@ const pricingBasisLabel = computed(() =>
     count: bookingForm.guests,
   }),
 );
-const availabilityEnabled = computed(() => props.availabilityEnabled === true);
+const bookingPaused = computed(() => props.bookingService?.isPaused === true);
+const bookingPausedReason = computed(
+  () => props.bookingService?.reason?.trim() || null,
+);
+const availabilityEnabled = computed(
+  () => !bookingPaused.value && props.availabilityEnabled === true,
+);
 const onlinePaymentsEnabled = computed(
   () => props.onlinePaymentsEnabled === true,
 );
@@ -1031,7 +1039,7 @@ function onReviewPopstate(event: PopStateEvent): boolean {
 }
 
 function onDrawerBookingHandoff(event: Event): void {
-  if (!isGuest.value) return;
+  if (bookingPaused.value || !isGuest.value) return;
   if (!bookingForm.service && !bookingForm.date && !bookingForm.time) {
     return;
   }
@@ -1044,10 +1052,7 @@ onMounted(() => {
   setupGateObserver();
   if (typeof window !== "undefined") {
     unregisterPopstate = registerPopstateInterceptor(onReviewPopstate);
-    window.addEventListener(
-      "shinjoy:booking-handoff",
-      onDrawerBookingHandoff,
-    );
+    window.addEventListener("shinjoy:booking-handoff", onDrawerBookingHandoff);
   }
   if (
     typeof window !== "undefined" &&
@@ -1239,9 +1244,7 @@ const unverifiedError = ref(false);
 const handoffError = ref(false);
 const submitFailureKind = ref<MutationFailureKind | null>(null);
 const submitFailureMessage = computed(() =>
-  submitFailureKind.value
-    ? tr(`b.submitError.${submitFailureKind.value}`)
-    : "",
+  submitFailureKind.value ? tr(`b.submitError.${submitFailureKind.value}`) : "",
 );
 const resendingVerification = ref(false);
 const verificationResent = ref(false);
@@ -1415,19 +1418,23 @@ function editSection(section: "treatment" | "schedule" | "guest"): void {
   submitFailureKind.value = null;
   reviewing.value = false;
   popReviewHistory();
-  void focusAfterRender(() => {
-    if (section === "treatment") {
-      return document.querySelector<HTMLElement>(
-        "[data-booking-service-group]",
-      );
-    }
-    if (section === "schedule") {
-      return (
-        document.querySelector<HTMLElement>("#f-time") ?? scheduleSection.value
-      );
-    }
-    return nameInput.value;
-  }, section === "guest" ? "center" : "start");
+  void focusAfterRender(
+    () => {
+      if (section === "treatment") {
+        return document.querySelector<HTMLElement>(
+          "[data-booking-service-group]",
+        );
+      }
+      if (section === "schedule") {
+        return (
+          document.querySelector<HTMLElement>("#f-time") ??
+          scheduleSection.value
+        );
+      }
+      return nameInput.value;
+    },
+    section === "guest" ? "center" : "start",
+  );
 }
 function edit(): void {
   if (bookingForm.processing) return;
@@ -1491,7 +1498,7 @@ function confirm(): void {
     <header class="bk-head">
       <div class="container">
         <button
-          v-if="reviewing"
+          v-if="reviewing && !bookingPaused"
           type="button"
           class="bk-head__back bk-head__back--button"
           data-booking-back-edit
@@ -1503,14 +1510,69 @@ function confirm(): void {
         <Link v-else class="bk-head__back" href="/services">
           <ArrowLeft aria-hidden="true" />{{ labels.back }}
         </Link>
-        <h1>{{ tr("b.title") }}</h1>
-        <p>{{ reviewing ? labels.reviewIntro : labels.intro }}</p>
+        <h1>{{ bookingPaused ? tr("b.closedTitle") : tr("b.title") }}</h1>
+        <p>
+          {{
+            bookingPaused
+              ? tr("b.closedIntro")
+              : reviewing
+                ? labels.reviewIntro
+                : labels.intro
+          }}
+        </p>
       </div>
     </header>
 
     <section class="section bk-main">
       <div class="container">
-        <section v-if="reviewing" class="form-success show">
+        <section
+          v-if="bookingPaused"
+          class="bk-closed"
+          role="status"
+          data-booking-closed
+        >
+          <p class="bk-closed__badge">{{ tr("b.closedBadge") }}</p>
+          <h2 class="h3">{{ tr("b.closedHeading") }}</h2>
+          <p class="bk-closed__body">{{ tr("b.closedBody") }}</p>
+          <div
+            v-if="bookingPausedReason"
+            class="bk-closed__note"
+            data-booking-closed-reason
+          >
+            <p class="bk-closed__note-label">{{ tr("b.closedNoteLabel") }}</p>
+            <p class="bk-closed__note-text">{{ bookingPausedReason }}</p>
+          </div>
+          <div class="bk-closed__actions">
+            <Link class="btn btn-primary" href="/services">
+              {{ tr("b.closedBrowseServices") }}
+            </Link>
+            <Link v-if="isVerified" class="btn btn-outline" href="/bookings">
+              {{ tr("b.closedMyBookings") }}
+            </Link>
+          </div>
+          <div
+            v-if="contactInformation.phones.length"
+            class="bk-closed__contact"
+          >
+            <p class="bk-closed__contact-label">
+              {{ tr("b.closedContactHeading") }}
+            </p>
+            <div class="bk-closed__contact-links">
+              <a
+                v-for="item in contactInformation.phones"
+                :key="item.phone"
+                class="bk-closed__contact-link"
+                :href="item.whatsappUrl || item.phoneUrl"
+                :target="item.whatsappUrl ? '_blank' : undefined"
+                :rel="item.whatsappUrl ? 'noopener noreferrer' : undefined"
+              >
+                <span>{{ item.label }} · {{ item.phone }}</span>
+                <ExternalLink v-if="item.whatsappUrl" aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+        </section>
+        <section v-else-if="reviewing" class="form-success show">
           <h2 ref="reviewHeading" class="h3" tabindex="-1">
             {{ labels.review }}
           </h2>
@@ -1581,7 +1643,9 @@ function confirm(): void {
               <div class="summary-row">
                 <span>{{ tr("b.sumtime") }}</span
                 ><span>{{
-                  bookingForm.time ? `${bookingForm.time} WIB` : tr("b.sumempty")
+                  bookingForm.time
+                    ? `${bookingForm.time} WIB`
+                    : tr("b.sumempty")
                 }}</span>
               </div>
               <div
@@ -2284,10 +2348,7 @@ function confirm(): void {
               >
                 {{ tr("b.unverifiedSentTo") }} <strong>{{ user.email }}</strong>
               </p>
-              <p
-                class="bk-account-gate__hint"
-                data-booking-unverified-spam
-              >
+              <p class="bk-account-gate__hint" data-booking-unverified-spam>
                 {{ tr("auth.verify.spamHint") }}
               </p>
               <p
@@ -3051,6 +3112,110 @@ function confirm(): void {
 .bk-recovery .bk-review__actions {
   margin-top: 1rem;
 }
+.bk-closed {
+  max-width: 42rem;
+  display: grid;
+  gap: 1.15rem;
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  border-radius: 1.25rem;
+  background: var(--surface, #fff);
+  text-align: left;
+}
+.bk-closed__badge {
+  width: fit-content;
+  margin: 0;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--gold, #b08b4f) 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--rose, #f3e4e0) 55%, transparent);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.bk-closed h2 {
+  margin: 0;
+}
+.bk-closed__body {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.65;
+}
+.bk-closed__note {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1rem 1.15rem;
+  border-left: 3px solid var(--gold, #b08b4f);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--rose, #f3e4e0) 38%, transparent);
+}
+.bk-closed__note-label {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.bk-closed__note-text {
+  margin: 0;
+  color: var(--ink);
+  line-height: 1.6;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.bk-closed__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding-top: 0.25rem;
+}
+.bk-closed__actions .btn {
+  min-height: 44px;
+}
+.bk-closed__contact {
+  display: grid;
+  gap: 0.55rem;
+  padding-top: 1rem;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.bk-closed__contact-label {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.bk-closed__contact-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.bk-closed__contact-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  border-radius: 0.75rem;
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+.bk-closed__contact-link:hover {
+  border-color: var(--ink);
+  background: color-mix(in srgb, var(--rose, #f3e4e0) 45%, transparent);
+}
+.bk-closed__contact-link svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  flex-shrink: 0;
+}
 .form-success {
   text-align: left;
   padding: clamp(1.5rem, 4vw, 2.25rem);
@@ -3327,6 +3492,17 @@ function confirm(): void {
   }
   .summary-card {
     padding: 0.65rem 1rem;
+  }
+  .bk-closed {
+    padding: 1.25rem 1rem;
+  }
+  .bk-closed__actions {
+    flex-direction: column;
+  }
+  .bk-closed__actions .btn,
+  .bk-closed__contact-link {
+    width: 100%;
+    justify-content: center;
   }
   .form-success {
     padding: 1.25rem 1rem;

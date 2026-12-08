@@ -5,6 +5,7 @@ namespace App\Actions;
 use App\Enums\BookingStatus;
 use App\Enums\PaymentState;
 use App\Models\Booking;
+use App\Models\BookingServiceStatus;
 use App\Models\Payment;
 use App\Models\User;
 use App\Support\BookingQuoteResolver;
@@ -63,6 +64,12 @@ class CreateBooking
 
         if ($existing instanceof Booking) {
             return $this->matchingBooking($existing, $fingerprint);
+        }
+
+        if (BookingServiceStatus::isPaused()) {
+            throw ValidationException::withMessages([
+                'submission_key' => __('validation.booking.service_paused'),
+            ]);
         }
 
         if ($online) {

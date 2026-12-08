@@ -40,6 +40,7 @@ return [
         'pricing_archived' => 'Restore this archived package before verifying its pricing.',
         'pricing_requires_active_variant' => 'Add and activate at least one duration option before verifying pricing.',
         'stale_submission' => 'This booking form has already been used. Reload the page before sending a new request.',
+        'service_paused' => 'Online booking is temporarily closed. Please check back later or contact us on WhatsApp.',
         'online_unavailable' => 'Online payment is not available right now. Please choose to pay at the spa.',
         'unpaid_checkout_exists' => 'You already have an unpaid online booking awaiting payment. Complete or cancel that payment before starting another online checkout.',
         'self_cancel_unavailable' => 'This booking can no longer be cancelled online. Please contact us if you need to change or cancel it.',

@@ -13,12 +13,16 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  PauseCircle,
   Search,
   Settings,
   Users,
   X,
 } from "lucide-vue-next";
 import { computed, nextTick, ref, watch, type Component } from "vue";
+import BookingServiceStatusDialog, {
+  type BookingServiceDialogMode,
+} from "@/components/admin/BookingServiceStatusDialog.vue";
 import { useLanguage } from "@/composables/useLanguage";
 import type { AppPageProps } from "@/types";
 
@@ -56,6 +60,47 @@ interface NavItem {
 }
 
 const waiting = computed(() => page.props.adminNav?.pendingBookings ?? 0);
+const bookingService = computed(() => page.props.adminBookingService ?? null);
+const serviceDialogMode = ref<BookingServiceDialogMode | null>(null);
+const serviceDialogTrigger = ref<HTMLElement | null>(null);
+const pausedSinceLabel = computed(() => {
+  const iso = bookingService.value?.pausedAt;
+  if (!iso) return null;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  const formatted = new Intl.DateTimeFormat(
+    language.value === "id" ? "id-ID" : "en-GB",
+    {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      timeZone: "Asia/Jakarta",
+    },
+  ).format(date);
+  return `${formatted} WIB`;
+});
+
+function openServiceDialog(
+  mode: BookingServiceDialogMode,
+  event: MouseEvent,
+): void {
+  serviceDialogTrigger.value = event.currentTarget as HTMLElement | null;
+  serviceDialogMode.value = mode;
+}
+
+function closeServiceDialog(changed: boolean): void {
+  serviceDialogMode.value = null;
+  if (!changed) {
+    void nextTick(() => {
+      if (serviceDialogTrigger.value?.isConnected) {
+        serviceDialogTrigger.value.focus();
+      }
+    });
+  }
+}
 // Only people who may see bookings get the search; adminNav is null otherwise.
 // The bookings list has its own search, so the sidebar one steps aside there.
 const canSearch = computed(
@@ -389,8 +434,78 @@ function logout(): void {
           <slot name="actions" />
         </div>
       </header>
+      <div v-if="bookingService?.isPaused" class="admin-service-banner-wrap">
+        <section
+          class="admin-service-banner"
+          role="status"
+          data-booking-service-banner
+        >
+          <div class="admin-service-banner__body">
+            <p class="admin-service-banner__title">
+              <PauseCircle aria-hidden="true" />{{
+                tr("ad.servicePause.bannerTitle")
+              }}
+            </p>
+            <p class="admin-service-banner__meta">
+              <template v-if="pausedSinceLabel && bookingService.updatedByName">
+                {{
+                  tr("ad.servicePause.bannerMetaBySince", {
+                    name: bookingService.updatedByName,
+                    since: pausedSinceLabel,
+                  })
+                }}
+              </template>
+              <template v-else-if="pausedSinceLabel">
+                {{
+                  tr("ad.servicePause.bannerMetaSince", {
+                    since: pausedSinceLabel,
+                  })
+                }}
+              </template>
+              <template v-else>
+                {{ tr("ad.servicePause.bannerMetaDefault") }}
+              </template>
+            </p>
+            <p
+              v-if="bookingService.reason"
+              class="admin-service-banner__note"
+              data-booking-service-banner-note
+            >
+              {{ bookingService.reason }}
+            </p>
+          </div>
+          <div
+            v-if="bookingService.canToggle"
+            class="admin-service-banner__actions"
+          >
+            <button
+              type="button"
+              class="admin-button admin-button--compact"
+              data-edit-pause-note
+              @click="openServiceDialog('edit-note', $event)"
+            >
+              {{ tr("ad.servicePause.editNoteButton") }}
+            </button>
+            <button
+              type="button"
+              class="admin-button admin-button--primary admin-button--compact"
+              data-resume-booking-service
+              @click="openServiceDialog('resume', $event)"
+            >
+              {{ tr("ad.servicePause.resumeButton") }}
+            </button>
+          </div>
+        </section>
+      </div>
       <main id="main" tabindex="-1" class="admin-main"><slot /></main>
     </div>
+
+    <BookingServiceStatusDialog
+      v-if="serviceDialogMode !== null"
+      :mode="serviceDialogMode"
+      :current-reason="bookingService?.reason ?? null"
+      @close="closeServiceDialog"
+    />
 
     <nav
       v-if="isMobile && !props.hideTabbar"

@@ -7,6 +7,7 @@ use App\Actions\CustomerCancelBooking;
 use App\Enums\BookingStatus;
 use App\Http\Requests\StoreBookingRequest;
 use App\Models\Booking;
+use App\Models\BookingServiceStatus;
 use App\Models\BookingSettings;
 use App\Queries\PublicCatalogQuery;
 use App\Support\ActionContext;
@@ -50,9 +51,11 @@ class BookingController extends Controller
             ? 'guest'
             : ($user->hasVerifiedEmail() ? 'verified' : 'unverified');
 
+        $bookingService = BookingServiceStatus::publicPayload();
+
         // Only pull a saved expired-session draft once the account is verified so personal notes
         // wait safely until the customer can actually submit.
-        $draft = $accountState === 'verified' ? BookingDraft::pull($request) : null;
+        $draft = ! $bookingService['isPaused'] && $accountState === 'verified' ? BookingDraft::pull($request) : null;
 
         $availabilityEnabled = config('booking.scheduling_enabled') === true;
         $onlinePaymentsEnabled = config('booking.online_payments_enabled') === true && $availabilityEnabled;
@@ -82,6 +85,7 @@ class BookingController extends Controller
             'onlinePaymentsEnabled' => $onlinePaymentsEnabled,
             'customerEmailsEnabled' => config('booking.customer_notices_enabled') === true,
             'accountState' => $accountState,
+            'bookingService' => $bookingService,
         ]);
     }
 
@@ -94,6 +98,10 @@ class BookingController extends Controller
         PublicCatalogQuery $catalog,
         BookingSelectionResolver $selectionResolver,
     ): RedirectResponse {
+        if (BookingServiceStatus::isPaused()) {
+            return redirect()->route('booking', status: 303);
+        }
+
         $services = $catalog->categories()->flatMap->services;
         $availabilityEnabled = config('booking.scheduling_enabled') === true;
         $onlinePaymentsEnabled = config('booking.online_payments_enabled') === true && $availabilityEnabled;

@@ -26,6 +26,11 @@ final class BookingPolicy
         return $this->updateStatus($user, new Booking);
     }
 
+    public function toggleOnlineBooking(User $user): bool
+    {
+        return $this->updateStatus($user, new Booking);
+    }
+
     public function updateStatus(User $user, Booking $booking): bool
     {
         $actor = $this->current($user, lock: true);

@@ -6,6 +6,11 @@ return [
         'unavailable' => 'Booking permission changes are temporarily unavailable. Please try again later.',
         'updated' => 'Booking permission updated successfully.',
     ],
+    'booking_service' => [
+        'paused' => 'Online booking has been paused.',
+        'note_updated' => 'The closure notice for online booking has been updated.',
+        'resumed' => 'Online booking is open again.',
+    ],
     'booking_settings' => [
         'saved' => 'Booking settings saved successfully.',
         'unavailable' => 'Booking settings are unavailable. Ask the administrator to repair the required setup, then reload.',

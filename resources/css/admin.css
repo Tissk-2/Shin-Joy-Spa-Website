@@ -4241,6 +4241,63 @@ a.admin-slot__body:hover .admin-slot__name {
   margin-top: 0.15rem;
 }
 
+/* Global online booking pause banner */
+.admin-service-banner-wrap {
+  width: 100%;
+  max-width: calc(var(--sj-content-max) + 2 * var(--sj-gutter));
+  margin: 0 auto;
+  padding: 1rem var(--sj-gutter) 0;
+}
+.admin-service-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--sj-danger-line);
+  border-radius: var(--sj-r);
+  background: var(--sj-danger-bg);
+}
+.admin-service-banner__body {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+  flex: 1 1 18rem;
+}
+.admin-service-banner__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  color: var(--sj-danger-ink);
+  font-size: var(--sj-text-md);
+  font-weight: 700;
+}
+.admin-service-banner__title svg {
+  width: 1.05rem;
+  height: 1.05rem;
+  flex-shrink: 0;
+}
+.admin-service-banner__meta {
+  margin: 0;
+  color: var(--sj-ink-soft);
+  font-size: var(--sj-text-sm);
+}
+.admin-service-banner__note {
+  margin: 0.2rem 0 0;
+  color: var(--sj-ink);
+  font-size: var(--sj-text-sm);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.admin-service-banner__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 /* Touch screens: fields get 16px text, because iOS Safari zooms into a
    smaller field on focus. Desktop keeps the compact size. */
 @media (pointer: coarse) {

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminBookingController;
+use App\Http\Controllers\Admin\AdminBookingServiceStatusController;
 use App\Http\Controllers\Admin\AdminBookingSettingsController;
 use App\Http\Controllers\Admin\AdminCatalogController;
 use App\Http\Controllers\Admin\AdminCatalogPackageController;
@@ -34,6 +35,9 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::get('/settings/booking', [AdminBookingSettingsController::class, 'edit'])->name('settings.booking.edit');
         Route::patch('/settings/booking', [AdminBookingSettingsController::class, 'update'])
             ->middleware('throttle:room-write')->name('settings.booking.update');
+        Route::patch('/booking-service-status', [AdminBookingServiceStatusController::class, 'update'])
+            ->middleware('throttle:admin-booking-status')
+            ->name('booking-service-status.update');
         Route::get('/guide', AdminGuideController::class)->name('guide');
         Route::get('/catalog', [AdminCatalogController::class, 'index'])->name('catalog.index');
         Route::get('/catalog/packages/{service:slug}/edit', [AdminCatalogPackageController::class, 'edit'])

@@ -292,6 +292,17 @@ export default {
     "d.notfounds": "Maaf, perawatan yang Anda cari tidak tersedia.",
     "d.min": "menit",
     "b.title": "Reservasi perawatan",
+    "b.closedTitle": "Pemesanan online sementara ditutup",
+    "b.closedIntro":
+      "Permintaan reservasi melalui website sedang dijeda untuk sementara waktu.",
+    "b.closedBadge": "Tutup sementara",
+    "b.closedHeading": "Kami belum menerima pemesanan online saat ini",
+    "b.closedBody":
+      "Anda tetap dapat melihat katalog perawatan dan harga kami, atau memeriksa reservasi yang sudah Anda buat sebelumnya. Silakan kembali lagi nanti atau hubungi kami via WhatsApp bila ada keperluan mendesak.",
+    "b.closedNoteLabel": "Informasi dari Shin Joy Spa",
+    "b.closedBrowseServices": "Lihat layanan & harga",
+    "b.closedMyBookings": "Lihat reservasi saya",
+    "b.closedContactHeading": "Perlu bantuan? Hubungi kami melalui WhatsApp:",
     "b.fname": "Nama lengkap",
     "b.fphone": "Nomor WhatsApp (opsional)",
     "b.phoneEmptyWarning":
@@ -867,6 +878,33 @@ export default {
     "ad.rooms.mapSchedulingOff":
       "Tamu hanya tampil di denah saat penjadwalan ruangan aktif.",
     "ad.today.title": "Hari ini",
+    "ad.servicePause.pauseButton": "Tutup booking sementara",
+    "ad.servicePause.resumeButton": "Buka kembali",
+    "ad.servicePause.editNoteButton": "Ubah catatan",
+    "ad.servicePause.bannerTitle": "Pemesanan online sedang ditutup sementara",
+    "ad.servicePause.bannerMetaBySince":
+      "Ditutup oleh {name} sejak {since}. Halaman /booking menampilkan info tutup sementara.",
+    "ad.servicePause.bannerMetaSince":
+      "Ditutup sejak {since}. Halaman /booking menampilkan info tutup sementara.",
+    "ad.servicePause.bannerMetaDefault":
+      "Halaman /booking sedang menampilkan info tutup sementara kepada pelanggan.",
+    "ad.servicePause.pauseTitle": "Tutup pemesanan online sementara?",
+    "ad.servicePause.pauseDesc":
+      "Pelanggan yang membuka halaman /booking akan melihat informasi tutup sementara hingga Anda membukanya kembali. Reservasi yang sudah ada tetap dapat dilihat pelanggan, dan staf tetap bisa membuat reservasi manual.",
+    "ad.servicePause.pauseConfirm": "Tutup sementara",
+    "ad.servicePause.editNoteTitle": "Ubah catatan penutupan",
+    "ad.servicePause.editNoteDesc":
+      "Perbarui catatan opsional yang tampil di halaman /booking selama pemesanan online ditutup.",
+    "ad.servicePause.editNoteConfirm": "Simpan catatan",
+    "ad.servicePause.resumeTitle": "Buka kembali pemesanan online?",
+    "ad.servicePause.resumeDesc":
+      "Halaman /booking akan langsung kembali aktif dan menerima permintaan reservasi dari pelanggan.",
+    "ad.servicePause.resumeConfirm": "Buka kembali",
+    "ad.servicePause.reasonLabel": "Catatan untuk pelanggan (opsional)",
+    "ad.servicePause.reasonHint":
+      "Ditampilkan di halaman /booking. Biarkan kosong untuk memakai pesan bawaan.",
+    "ad.servicePause.reasonPlaceholder":
+      "Contoh: Libur Hari Raya, buka kembali 15 April pukul 10.30 WIB.",
     "ad.today.queue": "Perlu tanggapan",
     "ad.today.queueNote": "Permintaan terlama di atas.",
     "ad.today.queueEmpty": "Tidak ada permintaan yang menunggu.",
@@ -1643,6 +1681,17 @@ export default {
     "d.notfounds": "Sorry, the treatment you're looking for isn't available.",
     "d.min": "min",
     "b.title": "Reserve a treatment",
+    "b.closedTitle": "Online booking temporarily closed",
+    "b.closedIntro":
+      "Booking requests through the website are paused for the moment.",
+    "b.closedBadge": "Temporarily closed",
+    "b.closedHeading": "We are not taking online bookings right now",
+    "b.closedBody":
+      "You can still browse our treatment catalog and prices, or check any existing bookings you already placed. Please check back later or contact us on WhatsApp if you need assistance.",
+    "b.closedNoteLabel": "Notice from Shin Joy Spa",
+    "b.closedBrowseServices": "Browse services & prices",
+    "b.closedMyBookings": "View my bookings",
+    "b.closedContactHeading": "Need help? Contact us on WhatsApp:",
     "b.fname": "Full name",
     "b.fphone": "WhatsApp number (optional)",
     "b.phoneEmptyWarning":
@@ -1707,7 +1756,8 @@ export default {
     "b.unverifiedError":
       "Couldn't check verification status. Please try again in a moment.",
     "b.unverifiedResend": "Resend verification email",
-    "b.unverifiedResent": "A fresh verification link has been sent to your email.",
+    "b.unverifiedResent":
+      "A fresh verification link has been sent to your email.",
     "menu.pricesPerPerson": "Prices per person · {min}–{max} guests",
     "menu.pricesPerPersonExact":
       "Prices per person · {count} guest|Prices per person · {count} guests",
@@ -1764,7 +1814,8 @@ export default {
     "bookings.reference": "Booking code",
     "bookings.copy": "Copy",
     "bookings.copied": "Copied",
-    "bookings.copyFailed": "Could not copy. Please copy the code above manually.",
+    "bookings.copyFailed":
+      "Could not copy. Please copy the code above manually.",
     "bookings.upcomingHeading": "Upcoming bookings ({count})",
     "bookings.pastHeading": "Past bookings ({count})",
     "bookings.emptyUpcoming":
@@ -2214,6 +2265,33 @@ export default {
     "ad.rooms.mapSchedulingOff":
       "Guests show on the map only while room scheduling is on.",
     "ad.today.title": "Today",
+    "ad.servicePause.pauseButton": "Pause online booking",
+    "ad.servicePause.resumeButton": "Reopen booking",
+    "ad.servicePause.editNoteButton": "Edit notice",
+    "ad.servicePause.bannerTitle": "Online booking is temporarily closed",
+    "ad.servicePause.bannerMetaBySince":
+      "Paused by {name} since {since}. Visitors on /booking see a temporarily closed notice.",
+    "ad.servicePause.bannerMetaSince":
+      "Paused since {since}. Visitors on /booking see a temporarily closed notice.",
+    "ad.servicePause.bannerMetaDefault":
+      "Visitors on /booking currently see a temporarily closed notice.",
+    "ad.servicePause.pauseTitle": "Pause online booking?",
+    "ad.servicePause.pauseDesc":
+      "Visitors opening /booking will see a temporarily closed notice until you reopen it. Customers can still view existing bookings, and staff can still enter manual bookings.",
+    "ad.servicePause.pauseConfirm": "Pause booking",
+    "ad.servicePause.editNoteTitle": "Edit closure notice",
+    "ad.servicePause.editNoteDesc":
+      "Update the optional note shown on /booking while online booking is paused.",
+    "ad.servicePause.editNoteConfirm": "Save notice",
+    "ad.servicePause.resumeTitle": "Reopen online booking?",
+    "ad.servicePause.resumeDesc":
+      "The /booking page will immediately accept customer booking requests again.",
+    "ad.servicePause.resumeConfirm": "Reopen booking",
+    "ad.servicePause.reasonLabel": "Note for customers (optional)",
+    "ad.servicePause.reasonHint":
+      "Shown on /booking. Leave blank to show the default notice only.",
+    "ad.servicePause.reasonPlaceholder":
+      "Example: Holiday closure — reopening 15 April at 10:30 WIB.",
     "ad.today.queue": "Needs a response",
     "ad.today.queueNote": "Oldest request first.",
     "ad.today.queueEmpty": "No requests are waiting.",

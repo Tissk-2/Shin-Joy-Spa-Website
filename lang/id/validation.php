@@ -40,6 +40,7 @@ return [
         'pricing_archived' => 'Pulihkan paket yang diarsipkan ini sebelum memverifikasi harganya.',
         'pricing_requires_active_variant' => 'Tambahkan dan aktifkan setidaknya satu pilihan durasi sebelum memverifikasi harga.',
         'stale_submission' => 'Formulir reservasi ini sudah pernah dikirim. Muat ulang halaman sebelum mengirim permintaan baru.',
+        'service_paused' => 'Pemesanan online sedang ditutup sementara. Silakan coba lagi nanti atau hubungi kami melalui WhatsApp.',
         'online_unavailable' => 'Pembayaran online belum tersedia saat ini. Silakan pilih bayar di spa.',
         'unpaid_checkout_exists' => 'Anda masih memiliki reservasi online yang belum dibayar dan menunggu pembayaran. Selesaikan atau batalkan pembayaran tersebut sebelum memulai pembayaran online lainnya.',
         'self_cancel_unavailable' => 'Reservasi ini tidak dapat dibatalkan secara online lagi. Silakan hubungi kami jika ingin mengubah atau membatalkannya.',

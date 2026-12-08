@@ -6,6 +6,11 @@ return [
         'unavailable' => 'Perubahan izin pemesanan sementara tidak tersedia. Silakan coba lagi nanti.',
         'updated' => 'Izin pemesanan berhasil diperbarui.',
     ],
+    'booking_service' => [
+        'paused' => 'Pemesanan online berhasil ditutup sementara.',
+        'note_updated' => 'Catatan penutupan pemesanan online berhasil diperbarui.',
+        'resumed' => 'Pemesanan online telah dibuka kembali.',
+    ],
     'booking_settings' => [
         'saved' => 'Pengaturan pemesanan berhasil disimpan.',
         'unavailable' => 'Pengaturan pemesanan tidak tersedia. Minta administrator memperbaiki penyiapan yang diperlukan, lalu muat ulang.',

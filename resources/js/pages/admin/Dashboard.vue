@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { Link, usePage } from "@inertiajs/vue3";
-import { Plus } from "lucide-vue-next";
+import { PauseCircle, Plus } from "lucide-vue-next";
 import { computed, nextTick, ref } from "vue";
 
 import AdminReportSection from "@/components/admin/AdminReportSection.vue";
+import BookingServiceStatusDialog, {
+  type BookingServiceDialogMode,
+} from "@/components/admin/BookingServiceStatusDialog.vue";
 import BookingStatusDialog from "@/components/admin/BookingStatusDialog.vue";
 import { useLanguage } from "@/composables/useLanguage";
 import AdminLayout from "@/layouts/admin/AdminLayout.vue";
@@ -44,6 +47,33 @@ const props = withDefaults(
 
 const { language, tr } = useLanguage();
 const page = usePage<AppPageProps>();
+const bookingService = computed(() => page.props.adminBookingService ?? null);
+const serviceDialogMode = ref<BookingServiceDialogMode | null>(null);
+const serviceDialogTrigger = ref<HTMLElement | null>(null);
+const canPauseOnlineBooking = computed(
+  () =>
+    bookingService.value?.canToggle === true &&
+    bookingService.value?.isPaused === false,
+);
+const hasHeaderActions = computed(
+  () => props.canCreate || canPauseOnlineBooking.value,
+);
+
+function openPauseDialog(event: MouseEvent): void {
+  serviceDialogTrigger.value = event.currentTarget as HTMLElement | null;
+  serviceDialogMode.value = "pause";
+}
+
+function closePauseDialog(changed: boolean): void {
+  serviceDialogMode.value = null;
+  if (!changed) {
+    void nextTick(() => {
+      if (serviceDialogTrigger.value?.isConnected) {
+        serviceDialogTrigger.value.focus();
+      }
+    });
+  }
+}
 const answering = ref<{
   booking: AdminBookingSummaryData;
   next: BookingStatus;
@@ -273,8 +303,20 @@ function onQueueKeydown(event: KeyboardEvent): void {
 <template>
   <div class="admin-shell">
     <AdminLayout :title="tr('ad.today.title')" :subtitle="todayLabel">
-      <template v-if="canCreate" #actions>
+      <template v-if="hasHeaderActions" #actions>
+        <button
+          v-if="canPauseOnlineBooking"
+          type="button"
+          class="admin-button admin-button--danger"
+          data-pause-booking-service
+          @click="openPauseDialog"
+        >
+          <PauseCircle aria-hidden="true" />{{
+            tr("ad.servicePause.pauseButton")
+          }}
+        </button>
         <Link
+          v-if="canCreate"
           href="/admin/bookings/create"
           class="admin-button admin-button--primary"
           data-new-booking
@@ -653,6 +695,11 @@ function onQueueKeydown(event: KeyboardEvent): void {
       :room-scheduling-enabled="roomSchedulingEnabled"
       return-to="today"
       @close="answered"
+    />
+    <BookingServiceStatusDialog
+      :mode="serviceDialogMode"
+      :current-reason="bookingService?.reason ?? null"
+      @close="closePauseDialog"
     />
   </div>
 </template>

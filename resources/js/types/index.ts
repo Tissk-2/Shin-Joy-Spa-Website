@@ -442,12 +442,24 @@ export interface AdminStaffPage {
   next_page_url: string | null;
 }
 
+export interface BookingServiceStatusData {
+  readonly isPaused: boolean;
+  readonly reason: string | null;
+  readonly pausedAt: string | null;
+}
+
+export interface AdminBookingServiceStatusData extends BookingServiceStatusData {
+  readonly updatedByName: string | null;
+  readonly canToggle: boolean;
+}
+
 export interface AppPageProps extends PageProps {
   auth: { user: PublicUser | null; canAccessAdmin: boolean; isOwner?: boolean };
   locale: Locale;
   flash: { status?: string };
   catalog: { packages: PackageLinkData[] };
   adminNav?: { pendingBookings: number } | null;
+  adminBookingService?: AdminBookingServiceStatusData | null;
 }
 
 export interface BreadcrumbItem {
