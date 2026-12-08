@@ -128,15 +128,13 @@ describe("Laravel-owned public pages", () => {
     expect(toggle.attributes("aria-label")).toContain("Nadia Lestari");
   });
 
-  it("lets visitors call or message the spa from the footer", () => {
+  it("lets visitors message the spa on WhatsApp from the footer", () => {
     const wrapper = mount(MainLayout, { slots: { default: "<h1>Page</h1>" } });
     const links = wrapper
       .findAll(".footer-contact a")
       .map((link) => link.attributes("href"));
 
     expect(links).toEqual([
-      "tel:+6287777892888",
-      "tel:+628113331232",
       "https://wa.me/6287777892888",
       "https://wa.me/628113331232",
     ]);

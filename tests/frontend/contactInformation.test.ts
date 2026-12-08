@@ -244,8 +244,14 @@ describe("public contact information", () => {
     expect(wrapper.get("#contact").text()).toContain(secondaryPhone);
     expect(wrapper.find(".catalog-menu-footer").exists()).toBe(false);
     expect(wrapper.get(".footer-contact").text()).toContain(address);
-    expect(wrapper.get(".footer-contact").text()).toContain(phone);
-    expect(wrapper.get(".footer-contact").text()).toContain(secondaryPhone);
+    expect(wrapper.get(".footer-contact").text()).toContain(
+      "WhatsApp (Admin 1)",
+    );
+    expect(wrapper.get(".footer-contact").text()).toContain(
+      "WhatsApp (Admin 2)",
+    );
+    expect(wrapper.get(".footer-contact").text()).not.toContain(phone);
+    expect(wrapper.get(".footer-contact").text()).not.toContain(secondaryPhone);
 
     const servicesWrapper = mount(Services, { props: { categories: [] } });
     expect(servicesWrapper.get(".catalog-menu-footer").text()).toContain(

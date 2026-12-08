@@ -83,8 +83,14 @@ test("built-in contact details reach public links, booking action, and the downl
     "/services",
   );
   await expect(page.locator(".footer-contact")).toContainText(builtInAddress);
-  await expect(page.locator(".footer-contact")).toContainText(builtInPhone);
   await expect(page.locator(".footer-contact")).toContainText(
+    "WhatsApp (Admin 1)",
+  );
+  await expect(page.locator(".footer-contact")).toContainText(
+    "WhatsApp (Admin 2)",
+  );
+  await expect(page.locator(".footer-contact")).not.toContainText(builtInPhone);
+  await expect(page.locator(".footer-contact")).not.toContainText(
     builtInSecondaryPhone,
   );
   await expectMapQuery(page, builtInMapQuery);
@@ -93,7 +99,10 @@ test("built-in contact details reach public links, booking action, and the downl
   await expect(page.locator("#contact")).toContainText(builtInAddress);
   await expect(page.locator("#contact")).toContainText(builtInPhone);
   await expect(page.locator(".footer-contact")).toContainText(builtInAddress);
-  await expect(page.locator(".footer-contact")).toContainText(builtInPhone);
+  await expect(page.locator(".footer-contact")).toContainText(
+    "WhatsApp (Admin 1)",
+  );
+  await expect(page.locator(".footer-contact")).not.toContainText(builtInPhone);
   await expectMapQuery(page, builtInMapQuery);
 
   await registerCustomer(page, "contact-consistency-guest@example.com");
@@ -105,7 +114,9 @@ test("built-in contact details reach public links, booking action, and the downl
   await expect(page.locator(".catalog-menu-footer")).toContainText(
     builtInAddress,
   );
-  await expect(page.locator(".footer-contact")).toContainText(builtInPhone);
+  await expect(page.locator(".footer-contact")).toContainText(
+    "WhatsApp (Admin 1)",
+  );
 
   await page.goto("/booking?service=nezuko");
   await expect(page.locator(".summary-card__help a")).toHaveAttribute(
